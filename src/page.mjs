@@ -60,7 +60,7 @@ function readWeek(board,services) {
     missing:pair.every(Boolean)?explain(x,pair).missing:null
   }
 }
-function weekNotes(boards,index,picked,trial) {
+function weekNotes(boards,index,picked,trial,web) {
   const b=boards[index], week=i=>boards[i].week
   const others=currentIndices(boards).filter(i=>boards[i].slug===b.slug&&week(i)!==b.week).sort((x,y)=>week(x).localeCompare(week(y)))
   const near=[['이전 측정',others.filter(i=>week(i)<b.week).at(-1)],['다음 측정',others.find(i=>week(i)>b.week)]].filter(([,i])=>i!==undefined)
@@ -89,11 +89,21 @@ function weekNotes(boards,index,picked,trial) {
     ${inkBtn('board-'+i,`${label} ${safeText(other.week)} 판 열기 →`,'line')}</div>`
   }).join('')
   const fixed=weeklyPairs(boards,index,picked)
+  const maxGap=fixed&&Math.max(...fixed.weeks.map(w=>w.best-w.mine))
+  const proposal=j=>'제안'+(fixed.pairs.length>1?' '+(j+1):'')
   const report=fixed?`<div class="fixed-choices"><h4>매주 같은 두 장</h4>
-    <p>${fixed.weeks.length}주간 15가지 조합을 비교했습니다. <b>${fixed.loss===0?'매주 최고 기록과 같은 수의 항목을 남긴 조합이 있습니다.':`이 조합은 어느 주에도 그 주의 최고 기록보다 ${fixed.loss}개 넘게 뒤처지지 않았습니다.`}</b></p>
-    <p>${fixed.pairs.map((c,j)=>`<b>제안${fixed.pairs.length>1?' '+(j+1):''} · ${c.services.map(safeText).join(' + ')}</b>`).join('<br>')}</p>
-    <p>가장 차이가 컸던 주를 열어 한 장만 바꿔 보세요.</p>
-    ${fixed.weeks.map((w,i)=>`<p>${source(boards[w.index])}<br>내 선택 ${w.mine}개 · ${fixed.pairs.map((c,j)=>`제안${fixed.pairs.length>1?' '+(j+1):''} ${c.scores[i]}개`).join(' · ')} · 최고 ${w.best}개 ${inkBtn('board-'+w.index,'판 열기 →','line')}</p>`).join('')}</div>`:''
+    <p>${fixed.weeks.length}주간 15가지 조합을 비교했습니다. ${fixed.loss===0?'매주 최고 기록과 같은 수의 항목을 남긴 조합입니다.':`아래 조합은 어느 주에도 그 주의 최고 기록보다 ${fixed.loss}개 넘게 뒤처지지 않았습니다.`}</p>
+    <p>${fixed.pairs.map((c,j)=>`<b>${c.pair===picked?'내 선택 · ':''}${proposal(j)} · ${c.services.map(safeText).join(' + ')}</b>`).join('<br>')}</p>
+    ${fixed.weeks.map((w,i)=>{
+      const gap=w.best-w.mine, worst=gap>0&&gap===maxGap
+      const other=fixed.pairs.flatMap((c,j)=>c.pair===picked?[]:[proposal(j)+' '+c.scores[i]+'개'])
+      const x=boards[w.index]
+      return `<div class="week-row">
+        <div class="row">${inkBtn('board-'+w.index,safeText(w.week)+' 판 열기 →','line')}
+        <b class="${worst?'loss':''}">${worst?'가장 큰 차이 '+gap+'개':gap?'차이 '+gap+'개':'최고와 동점'}</b></div>
+        <span>${['내 선택 '+w.mine+'개',...other,'최고 '+w.best+'개'].join(' · ')}</span>
+        <small>${archiveLink({...x,question:'GenRank 원본'})}${web?`　<a href="/review/${x.week}/${x.slug}/${x.revision}/">해당 주 해설</a>`:''}</small></div>`
+    }).join('')}</div>`:''
   return `<details class="weeks"><summary>다른 주에도 이 두 장이 통할까요?</summary>
     <p>확정 ${picked} · <b>${services.map(safeText).join(' + ')}</b>${trial&&trial!==picked?`<br>교체 ${trial} · <b>${servicesOf(trial).map(safeText).join(' + ')}</b>`:''}<br>원본 기준 · 같은 질문의 이름을 원본 주소별로 비교합니다.<br><small>GenRank 원본은 최신 결과로 바뀔 수 있습니다. 당시 기록은 해당 판을 열어 확인하세요.</small></p><div class="week-grid">${cards}</div>${report}<details class="mini"><summary>측정 판본 확인</summary>${currentIndices(boards).map(i=>boards[i]).filter(x=>x.slug===b.slug).map(x=>`<p>${safeText(x.week)} · 판본 ${safeText(x.revision)}</p>`).join('')}</details></details>`
 }
@@ -165,7 +175,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
     ${gone.map(id=>`<span class="reason">${missed&&id===firstLost?'<b>약속한 이름 · </b>':''}${archiveLink(b,data.find(x=>x.id===id))} → ${result.sources[id].join('·')}</span>`).join('')}
     <h3>2. 한 장만 바꾼다면?</h3><p>다른 조합을 눌러도 처음 선택은 유지됩니다.</p>${!win&&tally.scores[swaps[0]]<=result.kept.length?'<p>한 장으로 늘릴 수 없어요. 두 장 모두 바꿔 보세요.</p>':''}
     ${swaps.slice(0,2).map(differences).join('')}
-    <details><summary>나머지 교체와 15가지 조합</summary>${swaps.slice(2).map(differences).join('')}<div class="pairs">${Object.entries(tally.scores).sort().map(([k,n])=>inkBtn('pair-'+k,k+' · '+n,k===pair?'primary':'line')).join('')}</div></details>${experiment}${weekNotes(boards,index,picked,trial)}</section>`
+    <details><summary>나머지 교체와 15가지 조합</summary>${swaps.slice(2).map(differences).join('')}<div class="pairs">${Object.entries(tally.scores).sort().map(([k,n])=>inkBtn('pair-'+k,k+' · '+n,k===pair?'primary':'line')).join('')}</div></details>${experiment}${weekNotes(boards,index,picked,trial,web)}</section>`
   }
   const feed=status?`<p class="feed" role="status">${safeText(status)}</p>`:''
   const updated=!/실패|못|오류/.test(status)&&/추가했습니다|재검증/.test(status)

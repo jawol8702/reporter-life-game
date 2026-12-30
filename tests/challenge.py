@@ -95,6 +95,8 @@ with sync_playwright() as p:
                 assert '3주간' in report.inner_text() and 'Claude + 구글 AI 개요' in report.inner_text()
                 assert '3개 넘게' in report.inner_text()
                 assert report.locator('a[href*="genrank.com/ko-kr/q/"]').count()==3
+                assert report.locator('.week-row .loss').all_inner_texts()==['가장 큰 차이 3개']*2
+                assert '제안 8개' not in report.inner_text()
                 report.screenshot(path=out/'weekly.png')
                 tab.locator('.weeks .mini summary').click()
                 assert tab.locator('.weeks .mini').inner_text().count('판본 api-')==3
