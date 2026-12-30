@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -375,6 +375,50 @@ test('v13에서 저장한 발행은 당시 규칙으로 재생하고 새 규칙 
   assert.deepEqual([old[7].views,old[7].cash,old[7].decision],[4425,392,v13])
   assert.deepEqual(publish(1,()=>['CD','honest','',false,'',fresh])[0].decision,fresh)
   assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:9}),null)
+})
+
+// 매 호 이름을 가장 많이 싣는 신문. 광고를 받는 호에는 지정된 원고를 피한다.
+const fullest=(count,rules,ads=()=>false)=>{
+  const records=[]
+  while(records.length<count){
+    const ad=ads(records.length)
+    records.push(allPairs.map(p=>lifeIssue(life,records,p,'honest','',ad,'',rules)).filter(Boolean).sort((a,b)=>b.kept.length-a.kept.length)[0])
+  }
+  return records
+}
+const allPairs=['AB','AC','AD','AE','AF','BC','BD','BE','BF','CD','CE','CF','DE','DF','EF']
+
+test('높은 신뢰는 더디게 쌓이고 광고 한 번에 크게 무너지며 한 호 만에 돌아오지 않는다',()=>{
+  const now={...fresh,rules:3},records=fullest(6,now),prior=records.at(-1).trust
+  assert.ok(prior>=90)
+  const pair=allPairs.find(p=>!p.includes(pressFacts(life[6]).ban))
+  const plain=lifeIssue(life,records,pair,'honest','',false,'',now)
+  const deal=lifeIssue(life,records,pair,'honest','',true,'',now)
+  assert.equal(adHurt(records.at(-1)),Math.floor((prior-50)/2))
+  assert.ok(deal.trust<80&&plain.trust>=80,`${plain.trust} ${deal.trust}`)
+  // 같은 선택이 이전 규칙에서는 신뢰를 거의 잃지 않았다.
+  assert.ok(lifeIssue(life,records,pair,'honest','',true,'',fresh).trust-deal.trust>=15)
+  assert.ok(allPairs.every(p=>lifeIssue(life,[...records,deal],p,'honest','',false,'',now).trust<prior))
+  assert.equal(adHurt({trust:50}),0)
+})
+
+test('광고와 큰 제목 없이 신뢰를 지키면 구독료가 쌓이고 깨지면 처음부터 다시 쌓는다',()=>{
+  const now={...fresh,rules:3},records=fullest(9,now)
+  const first=records.findIndex(r=>r.trust>=80)
+  assert.deepEqual(records.map((_,i)=>subscription(records.slice(0,i+1))),records.map((_,i)=>i<first?0:Math.min(10,2*(i-first+1))))
+  const next=lifeIssue(life,records,'BC','honest','',false,'',now)
+  assert.equal(next.delta-lifeIssue(life,records,'BC','honest','',false,'',fresh).delta,10)
+  assert.ok(next.perks.includes('정기구독료 +10만 원'))
+  const loud=lifeIssue(life,records,'BC','type','',false,'',now)
+  assert.ok(loud.perks.some(x=>x.startsWith('정기구독 끊김')))
+  assert.equal(subscription([...records,loud]),0)
+  assert.equal(subscription([]),0)
+})
+
+test('이전 규칙으로 저장한 발행은 구독료와 광고 실망 없이 그대로 재생한다',()=>{
+  const old=fullest(8,fresh,n=>n>=3)
+  assert.ok(old[7].ad&&old.every(r=>!r.perks.some(x=>/구독|실망|절반/.test(x))))
+  assert.deepEqual(old.at(-1).decision,fresh)
 })
 
 test('지난 호를 떠올리는 말은 상대마다 다르고 같은 말이 이어지지 않는다',()=>{

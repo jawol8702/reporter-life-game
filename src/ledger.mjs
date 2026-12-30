@@ -218,6 +218,13 @@ export function readerLetter(records){
 // 독자가 떠난 신문의 광고 자리는 값이 내려간다.
 export const adCut=last=>(last?.trust??50)<20?30:0
 
+// 믿던 독자일수록 광고에 크게 실망한다. 신뢰 50을 넘는 몫의 절반을 더 잃는다.
+export const adHurt=last=>Math.max(0,Math.floor(((last?.trust??50)-50)/2))
+
+// 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어질수록 다음 호 구독료가 오른다.
+const loyal=r=>r.trust>=80&&!r.ad&&r.policy!=='type'
+export const subscription=records=>2*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
+
 // 같은 큰 제목이 반복되면 조회가 줄어, 신뢰가 바닥난 뒤에도 대가가 남는다.
 function wearOut(issue,records,ad){
   const repeats=issue.policy==='type'?records.slice(-3).filter(r=>r.policy==='type').length:0
@@ -238,8 +245,10 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
   const rules=decision?.rules??1
-  if(!issue||![1,2].includes(rules))return null
-  if(rules===2)wearOut(issue,records,ad)
+  if(!issue||![1,2,3].includes(rules))return null
+  if(rules>=2)wearOut(issue,records,ad)
+  const dues=rules>=3?subscription(records):0
+  if(dues){issue.delta+=dues;issue.cash+=dues;issue.perks.push('정기구독료 +'+dues+'만 원')}
   issue.ad=ad
   issue.contact=contact
   const opposedAd=decision&&rivalCalls(i+1)?.[1]==='ads'&&contact===rivalCalls(i+1)[0]
@@ -337,6 +346,14 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
     if(evening==='work')reach+=8
     issue.influence=Math.max(0,Math.min(100,prior+reach-(i>=9?6:0)))
     issue.influenceChange=issue.influence-prior
+  }
+  if(rules>=3){
+    const hurt=ad?Math.min(issue.trust,adHurt(last)):0
+    if(hurt){issue.trust-=hurt;issue.perks.push('믿던 독자의 실망 신뢰 −'+hurt)}
+    // 80을 넘는 신뢰는 절반만 쌓인다. 한 호 만에 되찾으면 잃어도 대가가 없다.
+    const base=Math.max(80,last?.trust??50),extra=Math.floor((issue.trust-base)/2)
+    if(extra>0){issue.trust-=extra;issue.perks.push('80 넘는 신뢰는 절반만 · −'+extra)}
+    if(dues&&!loyal(issue))issue.perks.push('정기구독 끊김 · 다음 호부터 구독료 없음')
   }
   if(contact!=='press')issue.ties.press=Math.max(-3,Math.min(3,(last?.ties.press??0)+(issue.cash>=0?1:-1)))
   issue.change=issue.trust-(last?.trust??50)
