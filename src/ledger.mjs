@@ -158,7 +158,8 @@ export function lifeBrief(run,records){
   return lifeAssignment(run,records)?.brief??null
 }
 
-function lifeCalls(records){
+// 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
+function lifeCalls(records,rules=4){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -177,13 +178,17 @@ function lifeCalls(records){
   return calls.filter(([start])=>records.length>=start-1).map(([,id,name,condition,check,unit,base,loss,lines])=>{
     const level=ties?.[id]??0
     const prior=records.findLastIndex(r=>r.contact===id)
-    const line=prior<0?lines[1+Math.sign(level)]:records[prior].promiseKept?
+    // 지우는 연속 동행 규칙이 따로 있다. 나머지는 최근 세 호에 부탁한 횟수만큼 보상이 준다.
+    const asked=rules>=4&&id!=='junior'?records.slice(-3).filter(r=>r.contact===id).length:0
+    const line=asked>1&&records[prior].promiseKept?
+      ({senior:'또 저예요? 제 기사도 마감인데, 오늘은 첫 문장만 봐 줄게요.',press:'매번 깎아 드리면 저도 남는 게 없어요.',politics:'한빛일보에만 답한다는 말이 나옵니다. 오늘은 짧게 하죠.',ads:'이달 광고비는 거의 다 썼습니다. 조금만 보태죠.'})[id]:
+      prior<0?lines[1+Math.sign(level)]:records[prior].promiseKept?
       ({senior:'제'+(prior+1)+'호 교정쇄를 펴 봐요. 이번에도 사실만 남깁시다.',press:'제'+(prior+1)+'호는 잘 팔렸죠. 이번엔 '+quota.toLocaleString('ko-KR')+'회는 읽혀야 합니다.',junior:'제'+(prior+1)+'호 취재 수첩, 아직 갖고 있어요. 한 번 더 나갈까요?',politics:'제'+(prior+1)+'호처럼 광고와 거리를 두면 답하겠습니다.',ads:'제'+(prior+1)+'호 때처럼 한 칸 비워 주시죠.'})[id]:
       '제'+(prior+1)+'호 약속은 어긋났죠. '+lines[0]
     const overtime=id==='junior'&&records.at(-1)?.decision&&records.slice(-2).some(r=>r.contact==='junior')
-    const reward=overtime?Math.max(2,base+level-8):base+level
+    const full=base+level,reward=overtime?Math.max(2,full-8):Math.max(1,full-4*asked)
     const suffix=unit==='현금'?'만 원':''
-    const effect=(overtime?'연속 동행으로 지원금 8만 원 감소. ':'')+(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
+    const effect=(overtime?'연속 동행으로 지원금 8만 원 감소. ':asked&&reward<full?'최근 세 호에 '+asked+'번 부탁해 보상 '+(full-reward)+' 감소. ':'')+(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
     return {id,name,line,effect,check,unit,reward,loss,suffix}
   })
 }
@@ -238,14 +243,13 @@ function wearOut(issue,records,ad){
 export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',decision=null){
   const i=records.length,board=run[i]
   if(!board||policy==='bribe'||typeof ad!=='boolean'||(ad&&i<3))return null
-  const last=records.at(-1)
-  const call=contact&&lifeCalls(records).find(x=>x.id===contact)
+  const last=records.at(-1),rules=decision?.rules??1
+  const call=contact&&lifeCalls(records,rules).find(x=>x.id===contact)
   if(contact!==''&&!call)return null
   const j=i<9?run.slice(0,i).findLastIndex(b=>b.slug===board.slug):-1
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  const rules=decision?.rules??1
-  if(!issue||![1,2,3].includes(rules))return null
+  if(!issue||![1,2,3,4].includes(rules))return null
   if(rules>=2)wearOut(issue,records,ad)
   const dues=rules>=3?subscription(records):0
   if(dues){issue.delta+=dues;issue.cash+=dues;issue.perks.push('정기구독료 +'+dues+'만 원')}
@@ -268,6 +272,8 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
       issue.delta+=amount
     }else{
       if(decision&&amount>0)overflow=Math.max(0,amount+issue.trust-100)
+      // 신뢰가 가득 차면 윤서와 한 의원의 보상이 사라지므로 넘친 만큼 신문이 더 팔린다.
+      if(rules>=4){issue.cash+=overflow;issue.delta+=overflow}
       amount=Math.min(100-issue.trust,Math.max(-issue.trust,amount))
       issue.trust+=amount
     }
@@ -303,7 +309,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
     issue.letter=letter
     const clashing=rivalCalls(i+1)
     let reach=policy==='type'?8:policy==='lens'?4:0
-    if(overflow){reach+=overflow;issue.perks.push('약속의 초과 신뢰 → 영향력 +'+overflow)}
+    if(overflow){reach+=overflow;issue.perks.push('약속의 초과 신뢰 → '+(rules>=4?'판매 +'+overflow+'만 원 · ':'')+'영향력 +'+overflow)}
     if(ad)reach+=7
     if(call)reach+=issue.promiseKept?4:-6
     if(clashing&&clashing.slice(0,2).includes(contact)){

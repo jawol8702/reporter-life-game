@@ -421,6 +421,36 @@ test('이전 규칙으로 저장한 발행은 구독료와 광고 실망 없이 
   assert.deepEqual(old.at(-1).decision,fresh)
 })
 
+test('같은 상대에게 거듭 부탁하면 보상이 줄고 세 호를 쉬면 돌아온다',()=>{
+  const now={...fresh,rules:4},paid=(records,rules)=>{
+    const r=lifeIssue(life,records,'BC','type','',false,'press',{...fresh,rules})
+    assert.equal(r.promiseKept,true)
+    return +r.perks.find(x=>x.startsWith('인쇄소 오 반장 약속')).match(/현금 \+(\d+)/)[1]
+  }
+  const base=fullest(6,now).map(r=>({...r,ties:{...r.ties,press:3}}))
+  const asked=n=>base.map((r,i)=>i>=6-n?{...r,contact:'press',promiseKept:true}:r)
+  assert.deepEqual([0,1,2,3].map(n=>paid(asked(n),4)),[10,6,2,1])
+  assert.deepEqual([0,3].map(n=>paid(asked(n),3)),[10,10])
+  assert.equal(paid(asked(6).map((r,i)=>i>=3?{...r,contact:''}:r),4),10)
+  // 통화 전에 줄어든 보상과 이유를 알 수 있고, 다른 상대의 보상은 그대로다.
+  const calls=contactsFor(asked(2)),of=id=>calls.find(x=>x.id===id)
+  assert.match(of('press').effect,/최근 세 호에 2번 부탁해 보상 8 감소.*현금 \+2만 원/)
+  assert.doesNotMatch(of('senior').effect,/감소/)
+  assert.notEqual(of('press').line,contactsFor(asked(1)).find(x=>x.id==='press').line)
+})
+
+test('신뢰가 가득 차 넘친 약속 보상은 판매 수입으로 돌아온다',()=>{
+  const now={...fresh,rules:4},records=fullest(8,now).map(r=>({...r,trust:100}))
+  const pay=rules=>lifeIssue(life,records,'BC','honest','',false,'senior',{...fresh,rules})
+  assert.equal(pay(4).delta-pay(3).delta,4)
+  assert.equal(pay(4).cash-pay(3).cash,4)
+  assert.ok(pay(4).perks.includes('약속의 초과 신뢰 → 판매 +4만 원 · 영향력 +4'))
+  assert.ok(pay(3).perks.includes('약속의 초과 신뢰 → 영향력 +4'))
+  // 넘치지 않으면 돈이 되지 않는다.
+  const low=records.map(r=>({...r,trust:50})),at=rules=>lifeIssue(life,low,'BC','honest','',false,'senior',{...fresh,rules}).delta
+  assert.equal(at(4),at(3))
+})
+
 test('지난 호를 떠올리는 말은 상대마다 다르고 같은 말이 이어지지 않는다',()=>{
   const pair=n=>pressFacts(life[n]).ban==='D'?'AC':'AD'
   for(const choice of [n=>[pair(n),'type','',n>=3,'',fresh],n=>['AD','type','',false,'',fresh],()=>['CD','honest','',false,'',fresh]]){
