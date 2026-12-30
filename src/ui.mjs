@@ -97,8 +97,9 @@ function draw(focusAction='',announce='',scope=''){
   const y=scrollY
   const wasOpen=app.querySelector('.analysis>details')?.open
   const rosterOpen=app.querySelector('.roster')?.open
+  const criteriaOpen=app.querySelector('.criteria')?.open
   const weeksOpen=app.querySelector('.weeks')?.open
-  const retry=focusAction==='clues'&&app.querySelector('.appeal.tried #tie-names')
+  const retry=focusAction==='clues'&&app.querySelector('.appeal.tried + .handoff + .bonus')
   app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction,selectedTrio,editing,hint)
   if(rootPath)for(const a of app.querySelectorAll('a[href^="/"]'))a.setAttribute('href',rootPath+a.getAttribute('href'))
   const note=app.querySelector('#reason-note')
@@ -110,9 +111,12 @@ function draw(focusAction='',announce='',scope=''){
   if(roster&&rosterOpen)roster.open=true
   const weeks=app.querySelector('.weeks')
   if(weeks&&weeksOpen)weeks.open=true
+  const criteria=app.querySelector('.criteria')
+  if(criteria&&criteriaOpen)criteria.open=true
   if(retry&&app.querySelector('.appeal')){
     app.querySelector('.appeal').classList.add('tried')
-    app.querySelector('#tie-names').checked=retry.checked
+    app.querySelector('.bonus').open=retry.open
+    app.querySelector('#tie-names').checked=retry.querySelector('input').checked
   }
   const el=app.querySelector(`${scope} [data-act="${CSS.escape(focusAction)}"]:not(:disabled)`)
   if(el)el.focus({preventScroll:true})
@@ -136,7 +140,7 @@ function showDouble(b){
   ${line(x)}${line(y)}
   <p>두 답에서 각 이름이 실린 원고를 확인하세요.</p>${row(first,firstPair)}${row(second,secondPair)}
   <p>두 원본이 같은 사람이라는 근거는 뭘까요? 직함만 보고 판단해도 될까요?</p>
-  ${inkBtn('back-proof','따로 세어 보기','line')}${inkBtn('edit-now','이제 네 장 빼기 →','primary')}
+  ${inkBtn('back-proof','따로 세어 보기','line')}${inkBtn('edit-now','원본 표기로 돌아가 네 장 빼기 →','primary')}
   <p class="trio-source">${archiveLink({...b,question:'출처: GenRank.com'})} · ${safeText(b.week)}</p></section>`)
 }
 function revealThree(b,title,previous,firstPick=false){
@@ -281,7 +285,9 @@ function libraryPanel(){
     ${rows}<p>같은 질문의 직전 측정과 비교했습니다. 원본 주소가 같으면 한 이름으로 셉니다. GenRank 질문 원본은 최신 측정을 보여 주므로, 이전 측정은 이 게임의 보관판으로 연결합니다.</p></div>`
 }
 function menu(action,b){
-  if(action==='help')showPanel('기록을 지키는 법',`<p>같은 질문에 AI 여섯 곳이 언급한 이름입니다. 네 장을 제외하고 남은 두 장에 서로 다른 이름이 가장 많으면 성공합니다.</p>
+  if(action==='help')showPanel('마지막 두 장 · 게임 방법',`<p>오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 답한 인물 목록을 한 장씩 받았습니다. 두 장밖에 실을 수 없어 가장 많은 이름을 남길 두 장을 찾습니다.</p>
+  <p><b>연습</b>　이름과 직함을 보고 서로 다른 표기가 같은 사람을 뜻할 수 있는지 생각해 보세요. 같은 사람을 한 번만 세면 꼭 필요했던 원고가 달라집니다.</p>
+  <p><b>본게임</b>　뺄 원고 네 장을 누르고 남은 두 장을 확정하세요. 한 장씩 바꿔 보며 누구의 이름이 빠졌는지 확인하고, 선택한 근거를 적어 보세요.</p>
   <p>기록을 누르거나 왼쪽으로 밀어 제외하세요. 이름을 눌러 어떤 기록에 있는지 확인하고, 실수하면 취소하세요. 둘이 할 때는 한 장씩 번갈아 고릅니다.</p>
   <p>항목의 원본이 같으면 한 번만 셉니다. ①과 ②는 서로 다른 원본입니다. ‘두 이름의 비밀’을 확정한 뒤 두 표기를 묶어 보세요. 선택 2분, 짝과 비교 1분, 토론 2분으로 진행할 수 있습니다.</p>
   <p>노출 빈도는 인물의 가치나 사실 여부를 뜻하지 않습니다. 과학자 기록은 공식 후보 명단이 아닙니다.</p>${archiveLink(b)}`)
@@ -300,9 +306,6 @@ function menu(action,b){
     showPanel('같은 판에 도전하기',`<p>${safeText(intro)}</p><p>${online?'기록 선택과 정답, 작성한 근거는 공유하지 않습니다.':'오프라인판입니다. 이 HTML 파일과 아래 도전 문구를 함께 전달하세요.'}</p><textarea readonly aria-label="공유 내용">${safeText(value)}</textarea>${inkBtn('copy','복사','primary')}`)
   }
 }
-app.addEventListener('change',e=>{
-  if(e.target.id==='tie-names')e.target.closest('.appeal').classList.add('tried')
-})
 document.addEventListener('click',async e=>{
   const button=e.target.closest('button[data-act]')
   if(!button||button.disabled)return
@@ -316,6 +319,20 @@ document.addEventListener('click',async e=>{
   const guess=pop.querySelector('#prediction')?.value??''
   if(pop.open)pop.close()
   if(a==='close')return
+  if(a.startsWith('fold-')){
+    const exercise=button.closest('.appeal'), page=button.closest('.copyline')
+    const message=exercise.querySelector('.feedback')
+    if(!page.classList.contains('leaf')){
+      const missing=page.querySelector('b').textContent
+      message.textContent=`${a.slice(5)}를 빼면 ‘${missing}’ 이름이 사라져요. 두 번 나온 이름을 찾아보세요.`
+      return
+    }
+    message.textContent=''
+    exercise.classList.add('tried')
+    app.querySelector('[data-act="skip-quiz"]').focus({preventScroll:true})
+    exercise.querySelector('.outcome').scrollIntoView({block:'nearest'})
+    return
+  }
   if(a==='clues'){
     hint=!hint
     return draw('clues',hint?'두 후보와 공통 이름에 밑줄을 쳤습니다.':'힌트를 감췄습니다.')
@@ -400,6 +417,7 @@ document.addEventListener('click',async e=>{
   if(a==='weeks'||a==='notes'){
     const area=app.querySelector(a==='weeks'?'.weeks':'.analysis')
     if(a==='weeks')area.open=true
+    else if(area.querySelector('.criteria'))area.querySelector('.criteria').open=true
     const first=area.querySelector(a==='notes'?'select':'button')||area.querySelector('#reason-note')
     first.focus({preventScroll:true})
     area.scrollIntoView({block:'start'})

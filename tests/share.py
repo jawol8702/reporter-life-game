@@ -90,7 +90,8 @@ with sync_playwright() as p:
     assert tab.locator('#app').get_attribute('inert') is None
     assert '정약용' in tab.locator('.mission').inner_text()
     tab.goto(latest)
-    tab.locator('#tie-names').check()
+    tab.locator('[data-act="fold-E"]').click()
+    tab.locator('.bonus summary').click()
     tab.locator('#tie-names').uncheck()
     names=tab.locator('.trio-names').inner_text()
     tab.locator('[data-act="choose-0"]').click(timeout=2000)
@@ -111,7 +112,7 @@ with sync_playwright() as p:
     assert tab.locator('#app .lineup select').nth(1).evaluate('s=>s.selectedOptions[0].text')=='이순신'
     for invalid in ('1,1,2','1,2,999','0,-1,2','0,1,2,3','0,1,2&three=0,1,3'):
         tab.goto(latest+'?three='+invalid)
-        assert tab.locator('.trio-names').inner_text()==names
+        assert tab.locator('.trio-names').text_content()==names
     assert not errors,errors
     print('Fresh Chrome context received original 14/14 board; choices and scoring absent from URL')
     peer.close()
