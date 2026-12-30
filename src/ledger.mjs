@@ -159,7 +159,7 @@ export function lifeBrief(run,records){
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=5){
+function lifeCalls(records,rules=6){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -213,19 +213,30 @@ export const FEE=2,PLATE=25
 export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
 
 // 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
-export function soughtName(run,records){
-  const board=run[records.length]
+export function soughtName(run,records,rules=6){
+  const i=records.length,board=run[i]
   if(!board)return ''
   const letters=board.pages.map(p=>p.letter)
   const pairs=letters.flatMap((a,k)=>letters.slice(k+1).map(b=>a+b)).map(pair=>{
     const {kept,names}=pressEntries(board,pair)
-    return {kept,most:kept.length,lean:25*kept.length/names.size-copyFee(board,pair)}
+    return {pair,kept,most:kept.length,lean:25*kept.length/names.size-copyFee(board,pair)}
   })
   const top=key=>pairs.reduce((a,b)=>b[key]>a[key]?b:a)
   const {sources,names}=pressEntries(board,''),goal=pressFacts(board).rare[0]
   const solo=[...names.keys()].filter(slug=>sources[slug].length===1)
   const outside=pair=>solo.filter(slug=>!pair.kept.includes(slug))
-  const list=[...new Set([...outside(top('most')),...outside(top('lean')),...solo])].map(slug=>names.get(slug))
+  // 규칙 6부터는 목표를 이루면 저절로 실리는 이름과, 목표와 함께 실을 조합이 하나뿐이라 답이 정해지는 이름을 피한다.
+  // 현금 목표는 찾는 이름을 판 돈까지 있어야 이뤄지므로 여기서는 이룬 조합이 없는 것으로 본다.
+  const {check}=lifeAssignment(run,records),old=records[i-9]?.missing??[]
+  const met=rules<6?[]:pairs.filter(({pair})=>{
+    const r=pressLedger(board,pair,'honest',records.at(-1))
+    return check({...r,echo:old.filter(name=>r.kept.includes(name))})
+  })
+  const spare=met.length?[...names.keys()].sort((a,b)=>sources[a].length-sources[b].length):[]
+  const all=[...new Set([...outside(top('most')),...outside(top('lean')),...solo,...spare])]
+  const both=slug=>met.filter(x=>x.kept.includes(slug)).length
+  const loose=all.filter(slug=>both(slug)<met.length),open=loose.filter(slug=>both(slug)!==1)
+  const list=[...new Set([...open,...loose,...all])].map(slug=>names.get(slug))
   // 편집 목표와 같은 이름, 전에 찾던 이름은 되도록 피한다. 같은 원고를 두 번 만나도 고민이 달라진다.
   // ‘석상일’과 ‘석상일 (과학자)’처럼 주마다 다른 표기는 같은 이름으로 본다.
   const plain=name=>name.replace(/ \(.*\)$/,''),asked=records.map(r=>plain(r.sought??''))
@@ -274,10 +285,10 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const j=i<9?run.slice(0,i).findLastIndex(b=>b.slug===board.slug):-1
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4,5].includes(rules))return null
+  if(!issue||![1,2,3,4,5,6].includes(rules))return null
   if(rules>=2)wearOut(issue,records,ad)
   if(rules>=5){
-    issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records);issue.found=issue.kept.includes(issue.sought)
+    issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records,rules);issue.found=issue.kept.includes(issue.sought)
     const saving=55-PLATE-issue.fee+(issue.found?6:0)
     issue.delta+=saving;issue.cash+=saving
     issue.perks.push('원고료 −'+issue.fee+'만 원')

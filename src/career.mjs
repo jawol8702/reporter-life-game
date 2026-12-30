@@ -29,7 +29,7 @@ function mountLife(){
   try{muted=localStorage.getItem('press:muted')==='1'}catch{}
   let choices=[],offer='base',evening='',follow=false
   let look=null,glance=null,ledgerOpen=false
-  const decision=()=>({evening,follow,rules:5})
+  const decision=()=>({evening,follow,rules:6})
   const pay=()=>payReview(records,choices)
   const money=n=>n.toLocaleString('ko-KR')+'만 원'
   const book=()=>records.at(-1)||init
