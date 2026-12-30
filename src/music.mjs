@@ -27,6 +27,14 @@ export function musicBar(mood,n){
 }
 
 let hiss
+export function hissFor(ctx){
+  if(hiss?.sampleRate!==ctx.sampleRate){
+    hiss=ctx.createBuffer(1,ctx.sampleRate/2,ctx.sampleRate)
+    const data=hiss.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  }
+  return hiss
+}
 function playNote(ctx,out,{voice,key,vol},start,length){
   const amp=ctx.createGain(),end=start+length
   amp.gain.setValueAtTime(.0001,start)
@@ -34,13 +42,8 @@ function playNote(ctx,out,{voice,key,vol},start,length){
   amp.gain.exponentialRampToValueAtTime(.0001,end+.12)
   amp.connect(out)
   if(voice==='brush'){
-    if(hiss?.sampleRate!==ctx.sampleRate){
-      hiss=ctx.createBuffer(1,ctx.sampleRate/2,ctx.sampleRate)
-      const data=hiss.getChannelData(0)
-      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-    }
     const noise=ctx.createBufferSource(),band=ctx.createBiquadFilter()
-    noise.buffer=hiss;band.type='bandpass';band.frequency.value=5200;band.Q.value=.6
+    noise.buffer=hissFor(ctx);band.type='bandpass';band.frequency.value=5200;band.Q.value=.6
     noise.connect(band).connect(amp);noise.start(start);noise.stop(end+.15)
     return
   }

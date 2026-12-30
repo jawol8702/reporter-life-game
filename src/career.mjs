@@ -87,24 +87,18 @@ function mountLife(){
     setTimeout(()=>out.disconnect(),900)
   }
   document.addEventListener('visibilitychange',()=>{if(band)document.hidden?band.ctx.suspend():band.ctx.resume()})
-  function foley(kind){
+  function foley(kind,seconds){
     if(muted||!window.AudioContext)return
     audioContext??=new AudioContext()
     const ctx=audioContext
     if(ctx.state==='suspended')ctx.resume()
     strikeUp(ctx)
-    const bell=kind==='phone'
-    const beats=bell?[0,.09,.18,.38,.47]:kind==='print'?[0,.07,.14,.24,.32,.43,.55,.7]:[0,.045]
-    beats.forEach((delay,i)=>{
-      const osc=ctx.createOscillator(),amp=ctx.createGain(),start=ctx.currentTime+delay
-      osc.type=bell?'sine':kind==='paper'?'sawtooth':'triangle'
-      const hz=bell?680+210*(i%2):kind==='paper'?440:kind==='rewind'?140:186+(i%2)*60
-      osc.frequency.setValueAtTime(hz,start)
-      osc.frequency.exponentialRampToValueAtTime(bell?hz*.98:kind==='rewind'?620:40,start+.11)
-      amp.gain.setValueAtTime(bell?.038:kind==='paper'?.022:.12,start)
-      amp.gain.exponentialRampToValueAtTime(.0001,start+(bell?.24:.12))
-      osc.connect(amp).connect(ctx.destination);osc.start(start);osc.stop(start+.26)
-    })
+    playSound(ctx,ctx.destination,kind,seconds)
+    if(kind==='print'){
+      // 윤전기가 도는 동안 음악을 줄여 기계 소리를 앞세운다.
+      const level=band.out.gain,now=ctx.currentTime
+      level.setTargetAtTime(.25,now,.1);level.setTargetAtTime(.9,now+seconds+.9,.5)
+    }
   }
   function cover(){
     const open=records.length||heard
@@ -195,7 +189,7 @@ function mountLife(){
     const gained=since?r.kept.filter(x=>!since.kept.includes(x)):[],lost=since?since.kept.filter(x=>!r.kept.includes(x)):[]
     const pages=b.pages.map(p=>{
       const letter=p.letter,chosen=picked.includes(letter)
-      return `<button type="button" data-job="${letter}" draggable="true" aria-pressed="${chosen}" ${chosen||reachable(letter)?'':'disabled'} class="wire ${chosen?'placed':''}">
+      return `<button type="button" data-job="${letter}" aria-pressed="${chosen}" ${chosen||reachable(letter)?'':'disabled'} class="wire ${chosen?'placed':''}">
         <span class="wire-tag"><b>${letter}</b> ${html(p.service)}<i>${chosen?'조판 중':p.items.length+'개'}</i></span>
         <span>${p.items.map(x=>singled.has(x.slug)?`<u>${html(printedName(x))}</u>`:html(printedName(x))).join(' · ')}</span></button>`
     }).join('')
@@ -400,34 +394,39 @@ function mountLife(){
   function below(target){
     scrollBy(0,stage.querySelector(target).getBoundingClientRect().top-stage.querySelector('.folio-top').offsetHeight-8)
   }
-  function setPage(letter,slotIndex){
-    const next=picked.includes(letter)?picked.replace(letter,''):picked.length<2?picked+letter:slotIndex===0?letter+picked[1]:picked[1]+letter
+  function setPage(letter,slotIndex,held){
+    const wire=stage.querySelector(`.wire[data-job="${letter}"]`),adding=!picked.includes(letter)
+    const copy=adding&&!calm()&&(held?.copy??ghost(wire,wire.getBoundingClientRect()))
+    const next=picked.includes(letter)?picked.replace(letter,''):picked.length<2?picked+letter:slotIndex===0?letter+picked[1]:slotIndex===1?picked[0]+letter:picked[1]+letter
     if(next.length===2&&!seen.includes(sorted(next))){
-      if(seen.length===3)return
+      if(seen.length===3)return false
       seen.push(sorted(next))
     }
     picked=next
     if(ad&&picked.includes(pressFacts(board()).ban))ad=false
     if(picked.length===2&&policy==='lens'&&!estimate())rescue=''
-    foley('paper')
+    if(!held)foley(adding?'lift':'paper')
     render('desk',letter)
     if(picked.length===2&&innerWidth<=700)below('.typesetter')
+    if(copy)flyPaper(stage,copy,stage.querySelector(`[data-job="slot${picked.indexOf(letter)}"]`),held?.at,()=>foley('drop'))
+    if(copy&&picked.length===2)for(const [i,line] of [...stage.querySelectorAll('.galley h3,.galley p')].entries())
+      line.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 -2% 0 0)'}],{duration:260,delay:300+i*70,easing:'steps(9)',fill:'backwards'})
+    return true
   }
   function printNow(){
     if(busy||pageName!=='desk'||picked.length!==2)return
     const result=estimate()
     if(!result)return
-    busy=true;foley('print')
-    stage.classList.add('printing')
-    stage.insertAdjacentHTML('beforeend',`<div class="printing-now">${art('press')}<b>제${records.length+1}호 인쇄 중</b></div>`)
-    const finish=()=>{
-      records.push(result);evening='';follow=false;saveLife()
-      stage.classList.remove('printing')
-      busy=false
-      render('street')
+    const number=records.length+1,front=`<div class="front-name">한빛일보<span>제${number}호</span></div><h2>${headline(result.headline)}</h2><p>${result.kept.slice(0,9).map(html).join(' · ')}</p>`
+    busy=true
+    // 연출 중에 창을 닫아도 발행한 호가 남도록 먼저 저장한다.
+    records.push(result);evening='';follow=false;saveLife()
+    const done=()=>{
+      busy=false;render('street')
+      countUp(stage.querySelector('.newsstand .forecast'),()=>foley('tick'))
     }
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish()
-    else setTimeout(finish,920)
+    if(calm()){foley('print',.5);done()}
+    else runPress(stage,{number,front,seconds:[1,10,18].includes(number)?2.4:1.5,sound:foley,done})
   }
   stage.addEventListener('click',e=>{
     const key=e.target.closest('[data-job]')?.dataset.job
@@ -454,7 +453,7 @@ function mountLife(){
       return below(spot)
     }
     if(key==='follow'){follow=!follow;foley('paper');return render('desk','follow')}
-    if(key==='ad'){ad=!ad;foley('paper');return render('desk','ad')}
+    if(key==='ad'){ad=!ad;foley('drop');return render('desk','ad')}
     if(key.startsWith('call-')){
       dial=key.slice(5);foley('phone')
       const c=contactsFor(records).find(x=>x.id===dial)
@@ -477,7 +476,7 @@ function mountLife(){
       }
       return
     }
-    if(Object.hasOwn(marks,key)){policy=key;rescue='';foley('paper');return render('desk',key)}
+    if(Object.hasOwn(marks,key)){policy=key;rescue='';foley('drop');return render('desk',key)}
     if(key==='print')return printNow()
     if(key.startsWith('offer-')){
       offer=key.slice(6)
@@ -518,15 +517,18 @@ function mountLife(){
     stage.querySelector('#rescue').focus({preventScroll:true})
   })
   stage.addEventListener('toggle',e=>{if(e.target.matches('.ledger-more'))ledgerOpen=e.target.open},true)
-  stage.addEventListener('dragstart',e=>{
-    const el=e.target.closest('.wire')
-    if(el)e.dataTransfer.setData('text/plain',el.dataset.job)
-  })
-  stage.addEventListener('dragover',e=>{if(e.target.closest('.typeslot'))e.preventDefault()})
-  stage.addEventListener('drop',e=>{
-    e.preventDefault()
-    const dest=e.target.closest('.typeslot'),l=e.dataTransfer.getData('text/plain')
-    if(dest&&/^[A-F]$/.test(l)&&!picked.includes(l))setPage(l,Number(dest.dataset.job.at(-1)))
+  // 손가락으로는 화면을 넘겨야 하므로 끌기는 마우스와 펜에서만 받는다. 손가락은 눌러서 고른다.
+  stage.addEventListener('pointerdown',e=>{
+    const wire=e.target.closest('.wire:enabled')
+    if(!wire||busy||e.button||e.pointerType==='touch')return
+    const letter=wire.dataset.job,desk=node=>node?.closest('.typesetter')
+    carryPaper(stage,wire,e,{lift:()=>foley('lift'),
+      over:node=>stage.querySelector('.chase')?.classList.toggle('waiting',!!desk(node)),
+      drop:(node,copy,at)=>{
+        if(!desk(node)||picked.includes(letter))return false
+        const slot=node.closest('.typeslot')
+        return setPage(letter,slot?Number(slot.dataset.job.at(-1)):undefined,{copy,at})
+      }})
   })
   let grab
   stage.addEventListener('pointerdown',e=>{

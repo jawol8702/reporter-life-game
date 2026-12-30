@@ -96,7 +96,7 @@ const artFile = join(import.meta.dirname, '../src/woodcut.png')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
 const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
 if (art) write('dist/woodcut.png',art)
-const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'career'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)

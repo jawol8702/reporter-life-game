@@ -109,13 +109,24 @@
 .reverse .prop{width:105px}
 #career .keep-cut{display:flex;width:100%;justify-content:flex-start;text-align:left;border-bottom:1px solid #f2db9c55;padding:11px 0}
 #career .twilight small,.title-copy>small{display:block;margin-top:12px}
-.printing-now{position:fixed;inset:0;background:#132524ed;display:grid;place-content:center;justify-items:center;font:800 25px var(--serif);z-index:30}
-.printing-now .prop{width:min(85vw,430px)}
+#career .flying-paper{position:fixed;margin:0;z-index:25;pointer-events:none;overflow:hidden;transition:none!important;box-shadow:0 14px 26px #0009}
+#career .wire.lifted{opacity:.35}
+.chase.waiting .typeslot{border-style:solid;background:#484431}
+.printing-now{position:fixed;inset:0;background:#0f1f1e;z-index:30;cursor:pointer;overflow:hidden}
+.printing-now canvas{position:absolute;inset:0;width:100%;height:100%}
+.printing-now b,.printing-now small{position:absolute;left:0;right:0;width:max-content;margin:auto;padding:2px 14px;text-align:center;background:#0f1f1e}
+.printing-now b{bottom:11%;font:800 25px var(--serif)}
+.printing-now small{bottom:7%;font-size:14px;color:#e0c798}
+.printing-now.landing canvas{opacity:.28;transition:opacity .4s}
+.front-sheet{position:absolute;inset:0;margin:auto;width:min(440px,84vw);height:max-content;opacity:0;background:#fff0cc;color:#241f16;padding:20px 24px 26px;box-shadow:0 20px 50px #000b}
+.front-name{display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px double;font:900 34px/1.3 var(--serif);letter-spacing:-.06em}
+.front-name span{font:700 15px Pretendard,sans-serif;letter-spacing:0}
+#career .front-sheet h2{font-size:clamp(26px,6.4vw,36px);margin:14px 0;padding-bottom:12px;border-bottom:1px solid}
+.front-sheet p{font:650 15px/1.7 var(--serif)}
 @media(prefers-reduced-motion:no-preference){
+ #career .wire:enabled:not(.placed):hover{transform:translateY(-4px) rotate(-.7deg);box-shadow:0 5px #bca680,0 12px 14px #0006}
  .phone-still>.prop{animation:ringpress 4s infinite}
- .printing-now .prop{animation:pressRattle .1s alternate infinite}
  .cutting,.call-paper,.street-art{animation:newsprint .32s ease-out}
- @keyframes pressRattle{to{transform:translateY(-4px) rotate(-.5deg)}}
  @keyframes ringpress{4%,10%{transform:rotate(-4deg)}7%,13%{transform:rotate(-9deg)}16%,100%{transform:rotate(-7deg)}}
  @keyframes newsprint{from{opacity:.25;translate:0 8px}}
 }
