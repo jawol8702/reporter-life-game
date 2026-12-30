@@ -190,7 +190,7 @@ write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
 const sample = gradingExample(boards[start])
-const headline = '네 장을 빼고 두 장을 남기세요'
+const headline = '두 장에 서로 다른 이름을 가장 많이 남기세요'
 const intro = sample ? '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.' : '여섯 AI 원고에서 두 장을 골라 세 이름을 함께 실을 수 있을지 맞혀 보세요. 한 명만 바꿔도 정답이 달라집니다.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')

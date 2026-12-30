@@ -94,6 +94,9 @@ with TemporaryDirectory(dir='work', prefix='states-') as tmp:
         build()
         tab.goto(base)
         assert '1판을 추가했습니다. 질문 1건 실패.' in tab.locator('.feed:visible').inner_text()
+        notice = tab.locator('.feed:visible')
+        assert '한국의 과학자들' in notice.inner_text() and '2026-12-20' in notice.inner_text()
+        assert notice.bounding_box()['y'] < tab.locator('.game-launch').bounding_box()['y']
         capture('partial')
         tab.locator('[data-act="library"]').click()
         tab.locator('dialog button').filter(has_text='한국의 과학자들').click()

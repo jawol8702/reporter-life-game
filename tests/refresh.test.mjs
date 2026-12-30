@@ -209,7 +209,7 @@ test('직전 판이 없으면 이용 불가와 재시도를 안내한다', async
   await assert.rejects(read(opts.dir), { code:'ENOENT' })
 })
 
-const bad = { ...seed, slug: 'bad' }
+const bad = { ...seed, slug: 'bad', title:'한국의 과학자들' }
 function incomplete(path) {
   const raw = api(path)
   if (path.includes('/bad/')) {
@@ -224,13 +224,27 @@ for (const boards of [[seed, bad], [bad, seed]]) {
     const opts = await setup(t, boards)
     const status = await refresh({ ...opts, get: incomplete })
     assert.equal(status.state, 'updated')
-    assert.match(status.message, /1건 실패/)
+    assert.match(status.message, /질문 1건 실패\. .*한국의 과학자들.*측정 주 2026-12-20/)
     assert.deepEqual((await read(opts.dir)).map(b => b.slug), [seed.slug])
     const next = await refresh({ ...opts, get: incomplete })
     assert.equal(next.state, 'retained')
     assert.match(next.message, /형식/)
+    assert.match(next.message, /한국의 과학자들.*측정 주 2026-12-20/)
   })
 }
+
+test('실패한 질문별로 유효한 최신 보관 주만 표시하고, 보관판이 없으면 구별한다', async t => {
+  const opts = await setup(t, [seed, bad, { ...bad, slug:'music', title:[], question:'어떤 음악?', week:'2026-12-06' }])
+  await writeFile(join(opts.dir, 'live.json'), JSON.stringify([
+    { ...bad, week:'2026-12-13' }, { ...bad, week:'2026-12-31' }
+  ]))
+  await writeFile(join(opts.dir, 'snapshot.json'), JSON.stringify([{ ...seed, slug:'missing', title:'   ' }]))
+  const status = await refresh({ ...opts, get:incomplete })
+  assert.equal(status.state, 'updated')
+  assert.equal(status.week, week)
+  assert.match(status.message, /질문 3건 실패\. .*한국의 과학자들.*측정 주 2026-12-20.*어떤 음악\?.*측정 주 2026-12-06.*missing.*보관판 없음/)
+  assert.doesNotMatch(status.message, /2026-12-31|누구\?|제외할 원문/)
+})
 
 for (const failure of [401, 429, 'network']) {
   test(failure + ' 요청 실패 시 다음 질문과 부분 저장을 중단한다', async t => {

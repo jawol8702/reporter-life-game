@@ -31,7 +31,7 @@ with sync_playwright() as p:
         for a in ('skip-quiz','rules','tutorial','practice'):
             box = btn(a).bounding_box()
             assert box and box['y'] + box['height'] <= 850, (width, a, box)
-        assert '네 장을 빼' in t.inner_text('.game-launch h1')
+        assert '두 장에 서로 다른 이름을 가장 많이 남기세요' in ' '.join(t.inner_text('.game-launch h1').split())
         go('rules')
         assert all(s in t.locator('dialog').inner_text() for s in ['네 장', '두 장', '한 번', '13개'])
         t.keyboard.press('Escape')
@@ -101,6 +101,9 @@ with sync_playwright() as p:
         swap = better.get_attribute('data-act').split('-')[1]
         assert len(set('AB') & set(swap)) == 1 and '5개' in better.inner_text()
         t.screenshot(path=out/f'improve{width}.png')
+        assert not btn('merge').count() and not btn('notes').count()
+        t.locator('aside .result-tools summary').click()
+        assert btn('merge').count() and btn('notes').count()
         better.click()
         assert '9/14' in t.inner_text('#score').replace(' ', '')
         go('original')

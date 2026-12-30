@@ -252,7 +252,7 @@ test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표�
     const body=doc.split('<script')[0]
     assert.ok(doc.includes('START_INDEX=5;'))
     assert.ok(body.includes('정약용 지키기'))
-    assert.match(body,/네 장을 빼고 두 장을 남기세요/)
+    assert.match(body,/두 장에 서로 다른 이름을 가장 많이 남기세요/)
     assert.ok(body.includes('신문 편집자') && body.includes('가장 많이'))
     assert.ok(body.includes('최신 주 두 판 확인'))
     assert.ok(!body.includes('첫 주 두 판 확인'))

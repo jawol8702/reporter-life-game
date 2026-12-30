@@ -356,14 +356,15 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   const feed=status?`<p class="feed" role="status">${safeText(status)}</p>`:''
   const updated=!/실패|못|오류/.test(status)&&/추가했습니다|재검증/.test(status)
   const insight=sealed&&win&&!promise&&!mode&&!b.aliases&&!trial?discovery(boards,index,pair):null
+  const extraTools=sealed&&!mode&&(!win||insight||promise)
   const nameRule=namePairs(b)
   const recent=!sealed&&state.removed?moveResult(b,state.removed.at(-1),picked,result):''
   const launch=lobby?`<section class="game-launch" aria-label="시작 메뉴">
     <div class="cover-story">
       <p class="lesson"><b>신문 편집 퍼즐</b><span>중·고교 국어·사회 수업 5분</span></p>
-      <h1>네 장을 빼고 <br><em>두 장</em>을 남기세요</h1>
+      <h1><em>두 장</em>에 서로 다른 <br>이름을 가장 많이 남기세요</h1>
       <div class="scene" aria-hidden="true"></div>
-      <div class="rules">여러분은 <b>신문 편집자</b>예요. 같은 질문에 AI 여섯 곳이 원고를 한 장씩 보냈어요. <b>두 장에 서로 다른 이름을 가장 많이 남기면 성공!</b></div>
+      <div class="rules">여러분은 <b>신문 편집자</b>예요. 같은 질문에 AI 여섯 곳이 원고를 한 장씩 보냈어요. <b>뺄 원고 네 장을 누르세요.</b></div>
     </div>
     <div class="play-menu">
       <p><b>이번 판</b>　${safeText(b.title??b.question)}</p>
@@ -388,7 +389,9 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   ${inkBtn('class',inkIcon('book')+'활동지')}
   ${inkBtn('sound',inkIcon(audio?'sound':'mute')+`<span class="sr">${audio?'소리 끄기':'소리 켜기'}</span>`)}
   ${inkBtn('help',inkIcon('help')+'<span class="sr">도움말</span>')}</nav></div></header>
-  <main class="${sealed?'closed':lobby?'open reading front':question?'open reading'+(clip?' turnover':''):'open'}">${lobby?launch:`<div class="banner"><div class="intro">
+  <main class="${sealed?'closed':lobby?'open reading front':question?'open reading'+(clip?' turnover':''):'open'}">
+  ${updated?'':feed}
+  ${lobby?launch:`<div class="banner"><div class="intro">
   <p class="lesson"><b>${sealed?'교정 결과':practice&&question?'연습 모드':'중·고교 국어·사회 수업 5분'}</b> <span>${safeText(b.week)} 측정${question&&lastWeek?' · 주간 문제':''}</span></p>
   ${practiceTools||`<div class="mode-line">${sealed?'':inkBtn('home','← 시작 메뉴','quiet')}<ol class="lesson-steps" aria-label="수업 순서">${['연습','본게임 · 네 장 빼기','근거 쓰기'].map((text,i)=>`<li${i===(sealed?2:question?0:1)?' aria-current="step"':''}><span>${text}</span></li>`).join('')}</ol></div>`}
   <h1>${sealed?(trial?`교체 미리보기 · ${pair}`:missed?'약속한 이름이 빠졌습니다':bestKept?'약속을 지킨 최고 조합입니다':promise?'약속을 지켰어요. 더 남길 수 있어요':win?'최선의 두 장을 찾았습니다':'다른 조합이 있습니다'):keep?display(keep)+' 지키기':clip?'원고 <em>한 장</em>을 빼 보세요':question?'세 이름, <em>두 장</em>에 실릴까?':candidate?'<em>두 장</em>에 누구를 남길까?':'AI 답변 두 장 퍼즐'}</h1>
@@ -403,7 +406,6 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   ${!clip&&other?`<p class="twist">둘 중 하나만 함께 실립니다.</p>`:''}
   ${candidate&&!question?`<div class="invitation"><span${change?' class="week-change"':''}>${change||(result.sources[candidate.id].length===1?(fresh&&answered?subject+' · 지난주에는 없었고 이번 주에는 한 장에만 나와요.':subject+' · 여섯 장 중 한 장에만 나와요.'):subject+' · 이 이름을 남기면 무엇이 빠질까요?')}</span></div>`:''}
   </div><div class="scene" aria-hidden="true"></div></div>`}
-  ${updated?'':feed}
   <div class="origin"><span>${archiveLink(b)}</span><span>출처: GenRank.com · ${safeText(b.week)}${b.method==='공개 기록'?' · 보관판':''}</span></div>
   ${lobby?'<details class="peek"><summary>원고 여섯 장 미리 보기</summary>':''}
   <div class="desk"><section class="papers"><div class="row"><h2>${question?`AI 답변 ${b.pages.length}개`:sealed?'여섯 원고':left===2?'남은 두 장을 확정하세요':'뺄 원고를 고르세요'}</h2>${!sealed&&!candidate?inkBtn('pick',keep?'약속 바꾸기':'지킬 이름 선택','line'):''}${lobby||sealed?'':question?inkBtn('clues',hint?'힌트 감추기':'힌트 보기','quiet'):inkBtn('reset',inkIcon('reset')+'처음부터','quiet')}</div>
@@ -428,7 +430,9 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   ${sealed&&(promise?!story.kept:win&&!insight&&story?.cost)?finding:''}
   ${sealed&&trial?inkBtn('original',picked+' 복귀','line write-note'):''}
   ${sealed&&win&&!promise&&!trial&&!insight&&story?.cost?inkBtn('pair-'+story.example,'다른 도전 · '+display(mainName)+' 지키기 ('+story.example+')','line write-note'):''}
+  ${extraTools?`<details class="result-tools"><summary>${b.aliases?'같은 사람으로 묶어 보기 · ':''}근거 쓰기와 저장</summary>`:''}
   ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',win&&!promise?'accent':'line')}`:''}${inkBtn('notes','세 이름 검증하고 근거 쓰기 ↓','line write-note')}</div>`:''}
+  ${extraTools?'</details>':''}
   ${sealed?`<div class="replay">${inkBtn('reset',inkIcon('reset')+'같은 판 재도전','line')}${inkBtn('home','시작 메뉴','quiet')}</div>`:''}
   ${sealed?`<details class="roster"><summary>전체 이름 ${ids.length}개 · 빠진 이름 ${gone.length}개</summary>`:''}
   <div class="ledger">${ids.map((x,i)=>inkBtn('name-'+i,display(x),`${gone.includes(x)?'lost ':''}${x===focus||x===(aliases.get(keep)??keep)?'chosen':''}`)).join('')}</div>

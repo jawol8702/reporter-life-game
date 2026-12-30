@@ -120,17 +120,41 @@ with sync_playwright() as p:
     tab.locator('.bonus summary').click()
     tab.locator('#tie-names').uncheck()
     names=tab.locator('.trio-names').inner_text()
-    tab.locator('[data-act="choose-0"]').click(timeout=2000)
-    tab.locator('dialog select[data-slot="1"]').select_option(label='이순신')
+    tab.locator('[data-act="choose-1"]').click(timeout=2000)
+    def proof(page):
+        return (page.locator('dialog .proofhead span').inner_text(),
+                page.locator('dialog .lineup select').evaluate_all('ss=>ss.map(s=>s.selectedOptions[0].text)'),
+                page.locator('dialog .typeset').all_inner_texts(),
+                page.locator('dialog .finding').inner_text())
+    initial_question = proof(tab)
     tab.locator('.quiz-more summary').click()
     tab.locator('[data-act="three-share"]').click()
-    problem=tab.locator('dialog textarea').input_value()
+    blocked = browser.new_page()
+    blocked.goto(tab.locator('dialog textarea').input_value())
+    blocked.locator('[data-act="three-no"]').click()
+    assert '맞혔' in blocked.locator('#dialog-title').inner_text() and proof(blocked) == initial_question
+    blocked.locator('dialog select[data-slot="1"]').select_option(label='이순신', timeout=2500)
+    expected = proof(blocked)
+    assert '불가능' in initial_question[-1] and '모두 남습니다' in expected[-1]
+    blocked.locator('.quiz-more summary').click()
+    blocked.locator('[data-act="three-share"]').click()
+    problem=blocked.locator('dialog textarea').input_value()
+    blocked.close()
     assert problem.startswith(latest+'?three=') and len(problem.split('=')[-1].split(','))==3
+    guest = browser.new_page()
+    guest.goto(problem)
+    assert guest.url == problem and not guest.locator('[data-act^="choose-"]').count()
+    assert all(name in guest.locator('.trio-names').inner_text() for name in expected[1])
+    guest.locator('[data-act="three-no"]').click()
+    assert '다시 보세요' in guest.locator('#dialog-title').inner_text()
+    assert proof(guest) == expected
+    guest.close()
     tab.goto(problem)
     assert '이순신' in tab.locator('.trio-names').inner_text()
     assert not tab.locator('.finding').count() and not tab.locator('.sheet.off').count()
     tab.locator('[data-act="three-yes"]').click()
     assert '맞혔' in tab.locator('#dialog-title').inner_text()
+    assert proof(tab) == expected
     tab.locator('.quiz-more summary').click()
     tab.locator('dialog [data-act="three-keep"]').click()
     assert '이순신' in tab.locator('dialog .keep-trio').inner_text()

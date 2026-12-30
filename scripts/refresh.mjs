@@ -58,6 +58,13 @@ export function completedWeek({ runs }, week) {
     isWeek(r.week_start) && (!week || week === r.week_start)).map(r => r.week_start).sort().at(-1)
 }
 
+function retainedQuestion(seed, saved) {
+  const kept = saved.filter(b => b.slug === seed.slug).sort((a, b) => b.week.localeCompare(a.week))[0]
+  const name = [kept?.title, seed.title, kept?.question, seed.question, seed.slug]
+    .find(value => typeof value === 'string' && value.trim())
+  return '「' + name.trim() + '」 ' + (kept ? '보관판 유지(측정 주 ' + kept.week + ').' : '보관판 없음.')
+}
+
 export async function refresh({ dir = 'data', week, get = request, commit } = {}) {
   const file = join(dir, 'live.json')
   const saved = []
@@ -67,7 +74,7 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
   try {
     const results = await Promise.allSettled([load(join(dir, 'boards.json')), load(file, join(dir, 'snapshot.json'))])
     for (const result of results) {
-      if (result.status === 'fulfilled') saved.push(...result.value)
+      if (result.status === 'fulfilled') saved.push(...result.value.filter(b => isWeek(b?.week)))
     }
     const failed = results.find(result => result.status === 'rejected')
     if (failed) throw failed.reason
@@ -91,7 +98,7 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
         }, seed)
       } catch (error) {
         if (!received || !(error instanceof SourceError)) throw error
-        failures.push(error)
+        failures.push({ seed, error })
         continue
       }
       const result = solve(round)
@@ -105,9 +112,8 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
       await save(file, [...live, ...added], commit)
       saved.push(...added)
       reason = date + ' 기준 ' + added.length + '판을 추가했습니다.'
-      if (failures.length) reason += ' 질문 ' + failures.length + '건 실패.'
     } else {
-      if (failures.length || !verified) throw failures[0] ?? new SourceError('기준을 통과한 새 판이 없습니다.')
+      if (failures.length || !verified) throw failures[0]?.error ?? new SourceError('기준을 통과한 새 판이 없습니다.')
       state = 'verified'
       reason = date + ' 기준 기존 ' + verified + '판을 재검증했습니다. 변경 사항이 없습니다.'
     }
@@ -116,8 +122,11 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
     reason = error instanceof SourceError ? error.message : '자료를 확인하거나 저장할 수 없습니다.'
   }
   const latest = saved.map(b => b.week).sort().at(-1) ?? null
-  const message = state === 'updated' || state === 'verified' ? reason : reason + (latest ? ' ' + latest + ' 보관판을 유지합니다.' :
-    ' 이용할 수 있는 판이 없습니다. 잠시 뒤 다시 시도하세요.')
+  let message = reason
+  if (failures.length) {
+    message += ' 질문 ' + failures.length + '건 실패. ' + failures.map(({ seed }) => retainedQuestion(seed, saved)).join(' ')
+  } else if (state === 'retained') message += ' ' + latest + ' 보관판을 유지합니다.'
+  if (state === 'unavailable') message += ' 이용할 수 있는 판이 없습니다. 잠시 뒤 다시 시도하세요.'
   const status = { state, week: latest, message }
   if (failures.length) status.failedCount = failures.length
   if (state === 'updated' || state === 'verified') {
