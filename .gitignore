@@ -7,6 +7,7 @@
 node_modules/
 work/
 outputs/
+/기자의 인생.html
 dist/
 raw/
 data/live.json

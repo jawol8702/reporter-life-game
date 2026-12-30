@@ -137,7 +137,7 @@ test('갱신 후 기존 판과 단일 파일을 유지하고 원문과 인증 �
   assert.match(html('/play/2026-12-20/historical-best-general/api-1/'), /2026-12-20/)
   assert.match(html(play).split('<script')[0], /보관판 &lt;\/script&gt;/)
   assert.doesNotMatch(read('dist/boards.js'), /sensitive-test-marker/)
-  const single = read('outputs/Last-Two-Pages.html')
+  const single = read('기자의 인생.html')
   assert.doesNotMatch(single, /sensitive-test-marker|<script src=|<link rel="stylesheet"|<script>공격/)
   assert.match(single, /보관판/)
   assert.match(single, /@media print/)
@@ -155,7 +155,7 @@ test('검산 시각은 한국 시간으로 표시하고 일부 질문 실패는 
   assert.ok(source.includes('2026-12-31 04:30 KST'))
   save('status', { ...result, message:result.message + ' 질문 1건 실패.' })
   build()
-  for (const doc of [html('/'), read('outputs/Last-Two-Pages.html')]) {
+  for (const doc of [html('/'), read('기자의 인생.html')]) {
     const banner = doc.split('class="desk"')[0]
     assert.ok(banner.includes('질문 1건 실패'))
     assert.ok(banner.includes('2026-12-31 04:30 KST'))
@@ -172,7 +172,7 @@ test('보관판이 없으면 재시도할 수 있고 게임을 시작하지 않�
   const { save, build, html, read } = setup(t)
   save('boards', [])
   build()
-  for (const document of [html('/'), read('outputs/Last-Two-Pages.html')]) {
+  for (const document of [html('/'), read('기자의 인생.html')]) {
     assert.match(document, /다시 시도/)
     assert.doesNotMatch(document, /<script/)
   }
@@ -195,7 +195,7 @@ test('최신 API 판을 대표로 고르고 종전 URL·서비스 수·출처를
   assert.ok(html('/').includes('2027-01-10'))
   assert.ok(html('/').includes('8곳 중 6곳'))
   assert.ok(html('/').includes('START_INDEX=3;'))
-  assert.ok(read('outputs/Last-Two-Pages.html').includes('START_INDEX=3;'))
+  assert.ok(read('기자의 인생.html').includes('START_INDEX=3;'))
   assert.ok(html(play).includes('START_INDEX=1;'))
   assert.ok(!html('/play/2027-01-10/historical-best-general/api-aaaa/').split('<script')[0].includes('>CE<'))
 })
@@ -248,7 +248,7 @@ test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표�
   save('live',live)
   save('status',{message:'최신 주 두 판 확인'})
   build()
-  for(const doc of [html('/'),read('outputs/Last-Two-Pages.html')]) {
+  for(const doc of [html('/'),read('기자의 인생.html')]) {
     const body=doc.split('<script')[0]
     assert.ok(doc.includes('START_INDEX=5;'))
     assert.ok(body.includes('정약용 지키기'))

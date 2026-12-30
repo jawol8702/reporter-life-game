@@ -9,7 +9,7 @@ with sync_playwright() as p:
         errors=[]
         tab.on("pageerror",lambda e:errors.append(str(e)))
         tab.set_default_timeout(2500)
-        home=Path('outputs/Last-Two-Pages.html').resolve().as_uri()
+        home=Path('기자의 인생.html').resolve().as_uri()
         tab.goto(home)
         tab.locator('[data-job="classic"]').click()
         current={(b['week'],b['slug']):i for i,b in enumerate(tab.evaluate('BOARDS'))}

@@ -11,7 +11,7 @@ with sync_playwright() as p:
         t.on('pageerror',lambda e:errors.append(str(e)))
         blocked=width==320
         if blocked:t.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}})")
-        t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        t.goto(Path('기자의 인생.html').resolve().as_uri())
         t.locator('[data-job="classic"]').click()
         def act(k):
             area='dialog' if t.locator('dialog[open]').count() else '#app'

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     tab.on('pageerror',lambda e: errors.append(str(e)))
     req=[]
     tab.on('request',lambda r:req.append(r.url))
-    tab.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+    tab.goto(Path('기자의 인생.html').resolve().as_uri())
     tab.locator('[data-job="classic"]').click()
     boards=tab.evaluate('BOARDS')
     current={(b['week'],b['slug']):i for i,b in enumerate(boards)}

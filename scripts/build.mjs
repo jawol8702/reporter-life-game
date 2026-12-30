@@ -154,7 +154,7 @@ function document(title, description, body, path, cssName = 'archive') {
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${full}</title><meta name="description" content="${esc(description)}">
 ${meta}${style}</head><body>${body}</body></html>`
-  if (!path) return write('outputs/Last-Two-Pages.html', html)
+  if (!path) return write('기자의 인생.html', html)
   if (routes.has(path)) throw Error('중복된 판 주소 ' + path)
   routes.add(path)
   write('dist' + path + 'share.svg', preview(title, path))
@@ -241,4 +241,4 @@ write('dist/404.html', rooted(`<!doctype html><html lang="ko"><head><meta charse
 const sitemap = [...routes].filter(path => !canonicalPaths.has(path))
 write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(path => `<url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>`)
 write('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${url('/sitemap.xml')}\n`)
-console.log(`${indexedBoards.length}판 · ${routes.size}페이지 · 사이트맵 ${sitemap.length}개 · ${site.origin}${base} · outputs/Last-Two-Pages.html`)
+console.log(`${indexedBoards.length}판 · ${routes.size}페이지 · 사이트맵 ${sitemap.length}개 · ${site.origin}${base} · 기자의 인생.html`)

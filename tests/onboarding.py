@@ -11,7 +11,7 @@ with sync_playwright() as p:
         errors = []
         t.on('pageerror', lambda e: errors.append(str(e)))
         t.set_default_timeout(2500)
-        t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        t.goto(Path('기자의 인생.html').resolve().as_uri())
         t.locator('[data-job="classic"]').click()
 
         t.locator('[data-act=library]').click()

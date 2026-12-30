@@ -29,7 +29,7 @@ for (const failure of ['요청 오류', '완료 회차 없음', '질문 전체 �
     const run = {week_start:week, language:'ko', scope:'national', status:'completed'}
     const seeds = boards.slice(1).map(b=>({...b,week}))
     const original = {state:'verified',week,message:'검산 완료',checked:[{slug:seeds[0].slug}]}
-    const status = join(data,'status.json'), html = join(root,'outputs','Last-Two-Pages.html')
+    const status = join(data,'status.json'), html = join(root,'기자의 인생.html')
     await writeFile(join(data,'snapshot.json'), JSON.stringify(seeds))
     await writeFile(status, JSON.stringify(original))
     const check = get => assert.rejects(watch({root,env:{GENRANK_API_KEY:'test-only'},get,
@@ -120,7 +120,7 @@ test('매일 완료된 전국 회차만 확인하고 요청·부분·빌드·미
   assert.deepEqual(questions, [2,2,3,3,4,4,5,5])
   assert.deepEqual(waits, Array(7).fill(86400000))
   assert.equal((await status()).checked.length, 2)
-  const html = await readFile(join(root,'outputs','Last-Two-Pages.html'),'utf8')
+  const html = await readFile(join(root,'기자의 인생.html'),'utf8')
   assert.ok(html.includes(week))
   assert.ok(!html.includes('test-only'))
 })

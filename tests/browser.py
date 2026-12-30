@@ -21,7 +21,7 @@ with sync_playwright() as p:
         tab = browser.new_page(viewport=dict(width=width, height=850), reduced_motion="reduce")
         tab.on("pageerror", lambda e: errors.append(str(e)))
         tab.set_default_timeout(3000)
-        tab.goto(Path("outputs/Last-Two-Pages.html").resolve().as_uri())
+        tab.goto(Path("기자의 인생.html").resolve().as_uri())
         tab.locator('[data-job="classic"]').click()
         def click(action):
             tab.locator(f'[data-act="{action}"]').first.click()

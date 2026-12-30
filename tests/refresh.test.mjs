@@ -171,7 +171,7 @@ test('weekly는 새 판과 재검증에 성공하고 인증 실패 시 직전 �
     assert.equal(result.status, code, result.stderr)
     const status = await read(data, 'status')
     assert.equal(status.state, state)
-    const html = await readFile(join(dir, 'outputs', 'Last-Two-Pages.html'), 'utf8')
+    const html = await readFile(join(dir, '기자의 인생.html'), 'utf8')
     assert.ok(html.includes(status.message))
     assert.ok(html.includes((await read(data))[0].revision))
     assert.doesNotMatch(html, /test-only-marker|제외할 원문/)

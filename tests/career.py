@@ -11,7 +11,7 @@ with sync_playwright() as p:
         t.on('pageerror',lambda e:errors.append(str(e)))
         t.on('request',lambda r:None if r.url.startswith('file:') else errors.append(r.url))
         if width==320:t.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
-        t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        t.goto(Path('기자의 인생.html').resolve().as_uri())
         def btn(k):return t.locator(f'#career [data-job="{k}"]').first
         def go(k):
             if width==768:btn(k).press('Enter')

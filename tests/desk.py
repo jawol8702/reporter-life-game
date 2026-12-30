@@ -15,7 +15,7 @@ with sync_playwright() as p:
             t.set_default_timeout(3000)
             errors=[]
             t.on('pageerror',lambda e:errors.append(str(e)))
-            t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+            t.goto(Path('기자의 인생.html').resolve().as_uri())
             if issue>1:
                 t.evaluate(SEED,issue-1)
                 t.reload()
