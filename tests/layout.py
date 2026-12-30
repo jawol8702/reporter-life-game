@@ -1,0 +1,84 @@
+"""Browser regression for pointer targeting, result evidence and keyboard access."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+out = Path('work/check')
+out.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as p:
+    browser = p.chromium.launch(channel='chrome')
+    for width,height in ((360,800),(320,568),(390,844),(720,960),(768,1024),(1280,850)):
+        tab=browser.new_page(viewport=dict(width=width,height=height),has_touch=True,offline=True,reduced_motion='reduce')
+        tab.set_default_timeout(3000)
+        errors=[]
+        tab.on('pageerror',lambda e:errors.append(str(e)))
+        tab.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        def act(key):
+            return tab.locator(f'#app [data-act="{key}"]:visible').first
+        def snap(label):
+            assert not errors and tab.evaluate('document.documentElement.scrollWidth<=innerWidth'),(errors,label)
+            if width in (360,1280):tab.screenshot(path=out/f'{label}{width}.png')
+        def positions():
+            return tab.locator('.sheet').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().top+scrollY)')
+        act('skip-quiz').tap()
+        start=positions()
+        snap('desk')
+        f=act('F').bounding_box()
+        if width==360:
+            assert '관찰' in tab.inner_text('.one-page') and '정약용' in tab.inner_text('.one-page')
+            assert act('seal').bounding_box()['y']+act('seal').bounding_box()['height']<=height
+            assert tab.evaluate("parseFloat(getComputedStyle(document.querySelector('.words')).fontSize)")>=16
+        act('A').tap()
+        snap('after-one')
+        drift=max(abs(a-b) for a,b in zip(start,positions()))
+        print(width,'drift',drift,flush=True)
+        assert drift<1, (width,start,positions())
+        if width in (360,1280):
+            tab.wait_for_timeout(300)
+            tab.touchscreen.tap(f['x']+32,f['y']+18)
+            assert act('F').is_disabled() and not act('D').is_disabled()
+        else:
+            act('F').tap()
+        for key in ('B','D','undo','D'):
+            act(key).tap()
+            assert max(abs(a-b) for a,b in zip(start,positions()))<1
+        if width<=720:
+            assert tab.locator('.count').bounding_box()['y']>=act('seal').bounding_box()['y']+act('seal').bounding_box()['height']
+        snap('ready')
+        act('seal').tap()
+        assert '13/14' in tab.inner_text('#score')
+        assert '추가 실험' in tab.text_content('.proofhead h2')
+        snap('victory')
+        act('merge').tap()
+        assert '11/12' in tab.inner_text('#score')
+        snap('changed')
+        assert '정약용' in tab.inner_text('.swap-impact')
+        tab.locator('aside .better-swap').tap()
+        assert 'CD' in tab.inner_text('.count-rule')
+        assert '12/14' in tab.inner_text('.count-rule') and '12/12' in tab.inner_text('.count-rule')
+        assert act('notes').evaluate("e=>getComputedStyle(e).backgroundColor")!=act('original').evaluate("e=>getComputedStyle(e).backgroundColor")
+        assert all(act(key).bounding_box()['height']>=44 for key in ('original','merge','notes'))
+        snap('preview')
+        act('notes').tap()
+        for area in ('.analysis .proofsheet','.experiment label'):
+            assert all(x in tab.inner_text(area) for x in ('확정 CE','미리보기 CD')),area
+        assert '원고' in tab.inner_text('.finding b')
+        assert '이름 세 개' in tab.inner_text('.totalproof')
+        assert 'CE 11개' in tab.inner_text('.trial') and 'CD 12개' in tab.inner_text('.trial')
+        if width==360:
+            for row in tab.locator('.name-pair').all():
+                links=row.locator('a')
+                assert links.count()==2 and links.first.bounding_box()['y']==links.last.bounding_box()['y']
+            assert not tab.locator('.source time').is_visible()
+            tab.locator('.source .mini summary').tap()
+            assert 'API 7.3' in tab.inner_text('.source')
+            assert tab.locator('.source time').evaluate("e=>e.getClientRects().length===1")
+        snap('verify')
+        tab.fill('#reason-note','직함과 원본을 대조했습니다.')
+        with tab.expect_download() as dl: act('save-note').tap()
+        assert '확정 CE · 선택 CD (교체 미리보기)' in dl.value.path().read_text('utf-8-sig')
+        act('original').tap()
+        assert '미리보기' not in tab.inner_text('.analysis .proofsheet')
+        assert tab.input_value('#reason-note')=='직함과 원본을 대조했습니다.'
+        assert not errors
+        tab.close()
+    browser.close()

@@ -25,7 +25,7 @@ with sync_playwright() as p:
         def ready():
             assert t.locator('.sheet:enabled').count() == 6
             assert btn('seal').is_disabled()
-            assert '13개' in t.locator('aside .goal').inner_text()
+            assert '13개' in t.locator('#turn' if width<=720 else 'aside .goal').inner_text()
 
         assert t.locator('.game-launch').is_visible(), '시작 메뉴가 없습니다'
         for a in ('skip-quiz','rules','tutorial','practice'):

@@ -94,6 +94,10 @@ function showPanel(title,body){
   pop.innerHTML=`<div class="row"><h2 id="dialog-title">${title}</h2>${inkBtn('close',inkIcon('close')+'닫기')}</div>${body}`
   pop.showModal()
 }
+function showDesk(){
+  if(innerWidth>720&&app.querySelector('.edit-dock').getBoundingClientRect().bottom+scrollY<=innerHeight)scrollTo(0,0)
+  else app.querySelector('.origin').scrollIntoView({block:'start'})
+}
 function draw(focusAction='',announce='',scope=''){
   const y=scrollY
   const wasOpen=app.querySelector('.analysis>details')?.open
@@ -387,7 +391,7 @@ document.addEventListener('click',async e=>{
     editing=true
     draw()
     app.querySelector('.sheet:not(:disabled)')?.focus({preventScroll:true})
-    return app.querySelector('.origin').scrollIntoView({block:'start'})
+    return showDesk()
   }
   if(a==='double-answer')return showDouble(b)
   if(a==='back-proof')return revealThree(b,'두 표기를 따로 세면')
@@ -562,8 +566,8 @@ document.addEventListener('click',async e=>{
     `${after.kept.length}개 보존. 빠진 이름 ${after.missing.map(x=>names.get(x)).join(', ')||'없음'}.`
   draw(target,highlight?`${names.get(highlight)} 기록 ${after.sources[highlight].join(', ')}`:msg,inPairs?'.pairs':'')
   if(a==='seal'||a==='original'||a==='merge'||(a.startsWith('pair-')&&!inPairs))document.querySelector('aside').scrollIntoView({block:'start'})
-  if(a==='reset')app.querySelector('.origin').scrollIntoView({block:'start'})
-  if(/^[A-F]$/.test(a)||a==='undo'){
+  if(a==='reset')showDesk()
+  if(e.detail===0&&(/^[A-F]$/.test(a)||a==='undo')){
     document.activeElement.scrollIntoView({block:'nearest'})
   }
   chime(a==='seal')

@@ -58,6 +58,7 @@ npm run build
 
 | 명령 | 확인할 동작 |
 |---|---|
+| `python tests/layout.py` | 첫 선택 뒤 터치 위치 유지, 확정과 미리보기 구분, 원본 링크와 근거 저장 |
 | `python tests/onboarding.py` | 표지·설명·튜토리얼·연습과 본게임 분리, 한 장 교체와 점수 변화, 미저장 기록 경고 |
 | `python tests/browser.py` | 화면 폭 320~1280px, 키보드 조작, 제외·취소·교대, 두 장 확정, 원본 복귀 |
 | `python tests/challenge.py` | 예상과 실제 차이, 네 가지 표기 기준, 판단 카드 메모와 로컬 저장, 과학 판 전환 |

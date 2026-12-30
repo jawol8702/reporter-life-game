@@ -173,7 +173,7 @@ function balanceStages(b,pair,keep){
     return [n?'두 쌍 묶기':'두 장',p.best+p.cost,p.best]
   })]
 }
-function proofSheet(b,chosen,aliases,title,pair) {
+function proofSheet(b,chosen,aliases,title,pair,confirmed=pair) {
   const proof=trios(b,aliases,chosen,spotlight(b)?.id)
   if(!proof)return ''
   const items=[...new Map(b.pages.flatMap(page=>page.items.map(item=>[item.id,item]))).values()]
@@ -186,13 +186,14 @@ function proofSheet(b,chosen,aliases,title,pair) {
     const options=items.map((x,k)=>`<option value="${k}" ${x.id===id?'selected':proof.ids.includes(x.id)?'disabled':''}>${safeText(printedName(x))}</option>`).join('')
     return `<div class="lineup"><select aria-label="${i+1}번째 이름" data-slot="${i}">${options}</select>
       <span class="typeset">${[...'ABCDEF'].map(l=>`<b class="${letters.includes(l)?'ink':''}${letters.includes(l)&&pair.includes(l)?' picked':''}">${letters.includes(l)?l:'·'}</b>`).join('')}</span>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(item.slug)}" aria-label="${safeText(item.name)} 원본">원본&nbsp;↗</a></div>`
+      <a target="_blank" rel="noopener noreferrer" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(item.slug)}" aria-label="${safeText(printedName(item))} 원본">원본&nbsp;↗</a></div>`
   }).join('')
-  return `<section class="proofsheet"><div class="proofhead"><h2>세 이름, 두 장에 실릴까?</h2><span>${safeText(b.week)} · ${title}</span></div>
-  <p>이름을 바꿔 보세요. ${pair?'글자는 등장한 원고, 밑줄은 선택한 원고입니다.':'글자는 이름이 나온 원고입니다.'}</p>
+  return `<section class="proofsheet"><div class="proofhead"><h2>${pair?'추가 실험 · 세 이름을 함께 실을 수 있을까?':'세 이름, 두 장에 실릴까?'}</h2><span>${safeText(b.week)} · ${title}</span></div>
+  ${pair!==confirmed?`<p class="paper-state">미리보기 ${pair} · 확정 ${confirmed}</p>`:''}
+  <p>이름을 바꿔 보세요. ${pair?`글자는 이름이 나온 원고예요. 밑줄은 ${pair===confirmed?'확정한':'미리 보는'} 원고예요.`:'글자는 이름이 나온 원고입니다.'}</p>
   ${rows}
-  <p class="finding" role="status"><b>${result?`${examples.length}쌍에서 가능`:'15쌍 모두 불가능'}</b> ${result?proof.distinct<3?`표기 두 개를 묶어 세 이름을 ${proof.distinct}개 항목으로 셉니다. ${result}에 모두 남습니다.`:`${result} 두 장이면 선택한 이름이 모두 남습니다.`:'세 이름이 서로 다른 원고에만 나와 세 장이 필요합니다.'}</p>
-  <p class="totalproof">${proof.total}가지 중 ${proof.blocked}가지가 두 장에 함께 실리지 않습니다.${aliases.size?' 같은 표기로 묶은 항목은 한 번만 셉니다.':''}</p>
+  <p class="finding" role="status"><b>${result?`원고 ${examples.length}쌍에서 가능`:pair?'이 세 이름에는 세 장이 필요해요':'원고 15쌍 모두 불가능'}</b> ${result?proof.distinct<3?`표기 두 개를 묶어 세 이름을 ${proof.distinct}개 항목으로 셉니다. ${result}에 모두 남습니다.`:`${result} 두 장이면 선택한 이름이 모두 남습니다.`:pair?'세 이름이 서로 다른 원고에만 나와요. 원고 15쌍을 모두 확인했어요.':'세 이름이 서로 다른 원고에만 나와 세 장이 필요합니다.'}</p>
+  <p class="totalproof">이름 세 개를 고르는 ${proof.total}가지${proof.blocked?` 중 ${proof.blocked}가지가 두 장에 함께 실리지 않습니다.`:' 모두 두 장에 담을 수 있어요.'}${aliases.size?' 같은 표기로 묶은 항목은 한 번만 셉니다.':''}</p>
   </section>`
 }
 
@@ -311,7 +312,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
     <p class="guess">${prediction!==''?'내 예상 '+safeText(prediction)+'개 · ':''}두 장 원본에서 ${stages[1][1]-stages[1][2]}개 차이</p>
     ${inkBtn('balance',`<span>이 이름을 지킬 때 최고 기록과의 차이 ↗</span><span class="cost">${stages.map(([label,top,got])=>`<span>${label} <b>${top-got}개</b></span>`).join('')}</span>`,'ruling')}`:
     `<p>밑줄 친 이름을 직접 지켜 보세요. 해당 원고도 뺄 수 있습니다.</p>`}</div>`:''
-  const playing=`<div class="row"><span id="turn">${state.duo?currentPlayer(state)+'번 차례':`<span class="wide-turn">남은 원고</span><span class="narrow-turn">${promise?'약속 도전':'2장 목표 '+tally.best+'개'}</span>`}</span><b>${left}장 <small>/ 목표 2장</small><span class="mobile-kept"> · ${result.kept.length}개</span></b></div>
+  const playing=`<div class="row"><span id="turn">${state.duo?currentPlayer(state)+'번 차례':`<span class="wide-turn">남은 원고</span><span class="narrow-turn">${promise?'약속 도전':'목표 '+tally.best+'개 · '+state.removed.length+'/4장 뺌'}</span>`}</span><b>${left}장 <small>/ 목표 2장</small><span class="mobile-kept"> · 이름 ${result.kept.length}개</span></b></div>
     <div class="ticks">${[...'ABCDEF'].map(x=>`<i class="${picked.includes(x)?'in':''}">${x}</i>`).join('')}</div>
     <div class="controls">${inkBtn('undo',inkIcon('undo')+'취소','undo',left===6)}${inkBtn('seal',left===2?inkIcon('seal')+'이 두 장으로 확정':(left-2)+'장 더 빼세요','primary',left!==2)}</div>`
   let summary='',advice=''
@@ -322,30 +323,39 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
 
   if(sealed){
     const swaps=Object.keys(tally.scores).filter(x=>[...x].filter(a=>pair.includes(a)).length===1).sort((a,b)=>tally.scores[b]-tally.scores[a])
+    const changes=k=>{
+      const changed=explain(b,k,aliases)
+      return {plus:changed.kept.filter(x=>gone.includes(x)),minus:changed.missing.filter(x=>!gone.includes(x))}
+    }
     if(!win&&!promise){
-      const swap=swaps[0],gain=tally.scores[swap]-result.kept.length
+      const one=swaps[0],either=tally.scores[one]>result.kept.length
+      const swap=either?one:tally.pairs[0],gain=tally.scores[swap]-result.kept.length
       const remove=[...pair].find(x=>!swap.includes(x)), add=[...swap].find(x=>!pair.includes(x))
-      advice=gain>0?inkBtn('pair-'+swap,remove+' 대신 '+add+' 넣어 보기 · '+gain+'개 더','accent write-note better-swap'):
-        `<p>한 장만 바꿔서는 더 남길 수 없어요.</p>${inkBtn('pair-'+tally.pairs[0],'두 장 모두 바꿔 보기 · '+tally.pairs[0],'line write-note')}`
+      const {plus,minus}=changes(swap)
+      const action=either?remove+' 대신 '+add+' 넣어 보기':'두 장 모두 바꿔 보기 · '+swap
+      advice=`<div class="swap-impact"><b>${pair} → ${swap}</b><dl><dt>추가</dt><dd>${plus.map(display).join(', ')}</dd><dt>빠짐</dt><dd>${minus.map(display).join(', ')||'없음'}</dd></dl></div>
+        ${inkBtn('pair-'+swap,action+' · '+gain+'개 더','accent write-note better-swap')}`
     }
     const differences=k=>{
-      const changed=explain(b,k,aliases)
-      const plus=changed.kept.filter(x=>gone.includes(x)), minus=changed.missing.filter(x=>!gone.includes(x))
+      const {plus,minus}=changes(k)
       return inkBtn('pair-'+k,`<b>${k} · ${tally.scores[k]}개</b><span>${plus.length?'<em class="gain">＋ 얻음 '+plus.map(display).join(', ')+'</em>':''} ${minus.length?'<em class="loss">－ 잃음 '+minus.map(display).join(', ')+'</em>':''}${plus.length+minus.length?'':'변화 없음'}</span>`,'swap')
     }
     const experiment=`<div class="experiment"><h3>${b.aliases?'표기 묶기 실험과 한 줄 근거':'한 줄 근거 적기'}</h3>${b.aliases?`<p>${title} · 직함이 붙은 이름과 짧은 이름을 같은 사람으로 볼지 골라 보세요.</p>
-    ${Object.entries(b.aliases).map(([x,y])=>[y,x].map(id=>archiveLink(b,data.find(a=>a.id===id))).join(' + ')).join('　')}
+    ${Object.entries(b.aliases).map(([x,y])=>`<div class="name-pair">${[y,x].map(id=>archiveLink(b,data.find(a=>a.id===id))).join(' + ')}</div>`).join('')}
     <details class="criteria"><summary>${pair} 두 장으로 네 가지 기준 비교</summary>
-    <div class="group-options">${[0,1,2,3].map(n=>{
+    <div class="group-options">
+    <div class="group-key"><span>집계 기준</span><span>${pair}</span><span>최고 조합</span><span>세 이름을<br>못 담는 경우</span></div>
+    ${[0,1,2,3].map(n=>{
       const option=grouping(b,n), t=solve(b,option.aliases), proof=trios(b,option.aliases)
-      return `<button type="button" data-act="group-${n}" class="line" aria-pressed="${mode===n}"><b>${option.title}</b> ${pair} ${t.scores[pair]}/${t.total}개<br>최적 ${t.pairs.join(', ')} · ${t.best}/${t.total}개${proof?`<br>세 이름을 못 담는 경우<br>${proof.total}가지 중 ${proof.blocked}가지`:''}</button>`
+      return `<button type="button" data-act="group-${n}" aria-pressed="${mode===n}" aria-label="${option.title}, ${pair} ${t.scores[pair]}/${t.total}, 최고 조합 ${t.pairs.join(', ')} ${t.best}/${t.total}${proof?`, 세 이름을 못 담는 경우 ${proof.total}가지 중 ${proof.blocked}가지`:''}"><b>${option.title}</b><span>${t.scores[pair]}/${t.total}</span><span>${t.pairs.join(', ')}<br>${t.best}/${t.total}</span><span>${proof?proof.total+'가지 중 '+proof.blocked+'가지':'해당 없음'}</span></button>`
     }).join('')}</div></details>`:''}
-    <label for="reason-note">한 줄 근거 · ${b.aliases?'어떤 표기를 왜 묶거나 구분했나요?':'왜 이 두 기록을 남겼나요?'}</label>
+    <label for="reason-note"><span class="paper-state">${trial?'미리보기 '+pair+' · ':''}확정 ${picked} · ${title}</span>한 줄 근거 · ${b.aliases?'어떤 표기를 왜 묶거나 구분했나요?':'왜 이 두 기록을 남겼나요?'}</label>
     <textarea id="reason-note" rows="2" maxlength="300" required autocomplete="off" placeholder="원본을 읽고 판단 근거를 적으세요."></textarea>
-    <p>개인정보는 적지 마세요. 근거는 서버로 전송되지 않으며 판을 바꾸거나 다시 풀면 지워집니다.</p>
+    <p>개인정보는 적지 마세요. 글은 서버에 보내지 않아요. 다시 풀거나 판을 바꾸면 저장하지 않은 글은 사라져요.</p>
+    <p class="record-target">저장·인쇄　${trial?'미리보기 '+pair+' 결과 · ':''}확정 ${picked} · ${title}</p>
     ${inkBtn('save-note','내 기록 저장','primary')}${inkBtn('print-card','판단 카드 인쇄','line')}</div>`
     summary=`<section class="analysis">
-    ${proofSheet(b,chosen,aliases,title,pair)}
+    ${proofSheet(b,chosen,aliases,title,pair,picked)}
     <details class="more-swaps"><summary>사라진 이름 확인하기 · 한 장만 바꾼다면?</summary>
     <p class="result-brief"><b>${pair} · ${result.kept.length}/${tally.total}개</b>　${gone.length?'사라진 이름과 등장 원고':'모든 이름을 남겼습니다.'}</p>
     ${gone.map(id=>`<span class="reason">${missed&&id===firstLost?'<b>약속한 이름 · </b>':''}${archiveLink(b,data.find(x=>x.id===id))} → ${result.sources[id].join('·')}</span>`).join('')}
@@ -357,6 +367,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   const updated=!/실패|못|오류/.test(status)&&/추가했습니다|재검증/.test(status)
   const insight=sealed&&win&&!promise&&!mode&&!b.aliases&&!trial?discovery(boards,index,pair):null
   const contrast=!b.aliases&&(lobby||insight)&&frequencyContrast(b,tally.pairs)
+  const originalTally=mode&&sealed?solve(b):null
   const extraTools=sealed&&b.aliases&&!mode&&(!win||promise)
   const nameRule=namePairs(b)
   const recent=!sealed&&state.removed?moveResult(b,state.removed.at(-1),picked,result):''
@@ -370,7 +381,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
     <div class="play-menu">
       <p><b>이번 판</b>　${safeText(b.title??b.question)}</p>
       <strong>목표　${tally.total}개 중 ${tally.best}개 남기기</strong>
-      <p>${b.aliases?`똑같이 적힌 이름은 한 번만 세요.<br>${nameRule[0]}는 다르게 적혀 있어 2개예요.`:'두 장에 똑같이 적힌 이름은 한 번만 세요.'}</p>
+      <p>${b.aliases?`똑같이 적힌 이름은 한 번만 세요.<br>${nameRule[0]}는 따로 세요.<br><b class="hook">두 이름을 하나로 세면 정답도 바뀔까요?</b>`:'두 장에 똑같이 적힌 이름은 한 번만 세요.'}</p>
       ${contrast?`<p class="riddle">‘${safeText(contrast.often)}’는 ${contrast.count}장, ‘${safeText(contrast.rare)}’는 한 장에 나와요. 최고점을 받으면 누구의 이름이 남을까요?</p>`:''}
       ${inkBtn('skip-quiz','게임 시작 <span aria-hidden="true">→</span>','primary')}
       ${inkBtn('rules','<b>게임 설명</b><span>규칙과 점수 계산</span>')}
@@ -411,41 +422,43 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   <div class="origin"><span>${archiveLink(b)}</span><span>출처: GenRank.com · ${safeText(b.week)}${b.method==='공개 기록'?' · 보관판':''}</span></div>
   ${lobby?'<details class="peek"><summary>원고 여섯 장 미리 보기</summary>':''}
   <div class="desk"><section class="papers"><div class="row"><h2>${question?`AI 답변 ${b.pages.length}개`:sealed?'여섯 원고':left===2?'남은 두 장을 확정하세요':'뺄 원고를 고르세요'}</h2>${!sealed&&!candidate?inkBtn('pick',keep?'약속 바꾸기':'지킬 이름 선택','line'):''}${lobby||sealed?'':question?inkBtn('clues',hint?'힌트 감추기':'힌트 보기','quiet'):inkBtn('reset',inkIcon('reset')+'처음부터','quiet')}</div>
-  ${lobby?'':question?`<div class="read-guide">${clip?'연습에 쓴 이름을 원고에서 확인해 보세요.':inkBtn('skip-quiz','연습 건너뛰고 본게임 시작 →','line')}</div>`:!sealed?`<div class="edit-guide"><b>본게임</b>　원고를 누르면 빠져요. 네 장을 뺀 뒤 ‘이 두 장으로 확정’을 누르세요. <span>실수하면 ‘취소’로 되돌릴 수 있어요.</span>
-    <p>두 장에 서로 다른 이름을 가장 많이 남기세요. ${b.aliases?`${nameRule[0]}는 다르게 적혀 있어 2개로 세요.`:'두 장에 같은 이름이 있으면 한 번만 세요.'}</p></div>`:''}
-  ${recent?`<p class="move-result">${safeText(recent)}</p>`:''}
+  ${lobby?'':question?`<div class="read-guide">${clip?'연습에 쓴 이름을 원고에서 확인해 보세요.':inkBtn('skip-quiz','연습 건너뛰고 본게임 시작 →','line')}</div>`:!sealed?`<div class="edit-guide"><b>본게임</b>　네 장을 빼고, 남은 두 장에 서로 다른 이름을 가장 많이 담으세요. <span>잘못 뺐다면 ‘취소’를 누르세요.</span>${candidate&&result.sources[candidate.id].length===1?`<strong class="one-page">관찰　${subject} · 한 장에만 나와요.</strong>`:''}</div>`:''}
   <div class="cards">${b.pages.map(p=>puzzleCard(p,trial?{...state,removed:[...'ABCDEF'].filter(x=>!trial.includes(x)).join('')}:state,focus,aliases,labels,aliases.get(keep)??keep,question?(hint?[...shared,...options]:[]):null)).join('')}</div>
-  <div class="source"><b>출처: GenRank.com</b>　${safeText(b.week)} 측정 · ${provenance}${updated&&status.includes('검산 시각')?' · 검산 '+safeText(status.split('검산 시각 ')[1]):''}<br>${archiveLink(b)}
-  ${updated?`<details class="mini"><summary>기록 갱신 안내</summary>${feed}</details>`:''}
+  <div class="source"><b>출처: GenRank.com</b>　${safeText(b.week)} 측정<br>${archiveLink(b)}
+  <details class="mini"><summary>기록 갱신 안내</summary>${provenance}${updated&&status.includes('검산 시각')?' · <time>검산 '+safeText(status.split('검산 시각 ')[1])+'</time>':''}${updated?feed:''}</details>
   ${candidate?inkBtn('challenge',subject+' 지키기 →','line'):''}
   ${inkBtn('sources','항목별 근거 ↗','quiet')}${web?`<p><a href="/q/${b.slug}/">같은 질문의 기록</a>　<a href="/c/${b.category}/">분야별 기록</a>${sealed?`　<a href="/review/${b.week}/${b.slug}/${b.revision}/">원본 해설</a>`:''}</p>`:''}</div></section>
-  <aside><div class="row"><h2>${sealed?pair+' · '+verdict:'뺀 원고 '+state.removed.length+' / 4장'}</h2><span class="goal">${promise&&!sealed?'약속 도전':(sealed?'전체 최고 ':'두 장 목표 ')+tally.best+'개'}</span></div>
-  ${sealed?`<div class="count-rule"><b>${mode?'같은 사람으로 보고 합친 결과':'원고에 적힌 이름을 그대로 센 결과'}</b>
-    ${b.aliases?`<p>${mode?nameRule.filter((_,i)=>aliases.has(Object.keys(b.aliases)[i])).join('<br>')+('<br>각 쌍을 같은 사람으로 봤어요. 합치기 전 '+solve(b).scores[pair]+'개 → 지금 '+result.kept.length+'개'):nameRule[0]+'는 2개로 세요.'}</p>`:''}</div>`:''}
-  ${sealed&&trial?'<p class="trial">교체 미리보기 · 확정 '+picked+' 유지</p>':''}${sealed?`<div id="score"><b>${result.kept.length}</b>/${tally.total}</div>`:`<div class="count">현재 ${left}장에 남은 이름 <b>${result.kept.length}개</b></div>`}
-  ${sealed?`<p class="score-meaning">${promise?(missed?'약속한 이름이 빠졌어요.':`약속을 지켰어요. 이 조건에서 최고 ${promise.best}개`):win?'목표 달성! 이 두 장으로 가장 많이 남겼어요.':`목표까지 ${tally.best-result.kept.length}개 부족해요.`}</p>
-    <p class="score-math">${[...pair].map(l=>l+' '+result.kept.filter(id=>result.sources[id].includes(l)).length+'개').join(' + ')} − 겹친 이름 ${result.kept.filter(id=>[...pair].every(l=>result.sources[id].includes(l))).length}개</p>`:''}
+  <aside>${!sealed&&!question?`<div class="edit-dock">
+    <p class="move-result">${recent?safeText(recent):b.aliases?nameRule[0]+'는 따로 세요.':'같은 이름은 두 장에 있어도 한 번만 세요.'}</p>
+    ${playing}</div>`:''}<div class="row"><h2>${sealed?pair+' · '+verdict:'뺀 원고 '+state.removed.length+' / 4장'}</h2><span class="goal">${promise&&!sealed?'약속 도전':(sealed?'전체 최고 ':'두 장 목표 ')+tally.best+'개'}</span></div>
+  ${sealed?`
+  ${trial?`<p class="trial">확정 ${picked} ${tally.scores[picked]}개 → 미리보기 ${pair} ${result.kept.length}개</p>`:''}
+  <div class="tally"><div id="score"><b>${result.kept.length}</b>/${tally.total}</div>
+    <div><p class="score-meaning">${promise?(missed?'약속한 이름이 빠졌어요.':`약속을 지켰어요. 이 조건에서 최고 ${promise.best}개`):win?'목표 달성!':`목표까지 ${tally.best-result.kept.length}개 부족해요.`}</p>
+    <p class="score-math">${[...pair].map(l=>l+' '+result.kept.filter(id=>result.sources[id].includes(l)).length+'개').join(' + ')}<br>− 겹친 이름 ${result.kept.filter(id=>[...pair].every(l=>result.sources[id].includes(l))).length}개</p></div>
+  </div>
+  <div class="count-rule"><b>${mode?'같은 사람으로 묶어 센 결과':'원고에 적힌 이름 그대로'}</b>
+    ${b.aliases?`<p>${mode?nameRule.filter((_,i)=>aliases.has(Object.keys(b.aliases)[i])).join('<br>')+(`<strong class="recount">${pair}만 비교　묶기 전 ${originalTally.scores[pair]}/${originalTally.total} → 묶은 뒤 ${result.kept.length}/${tally.total}</strong>`):nameRule[0]+'는 따로 세요.'}</p>`:''}</div>`:`<div class="count"><span><span class="wide-turn">현재 ${left}장에 </span>남은 이름</span> <b>${result.kept.length}개</b></div>`}
   ${mission}${advice}
   ${insight?`<div class="insight"><b>이 판의 발견</b><p>${contrast?`‘${safeText(contrast.often)}’는 ${contrast.count}장에 나와도 ${pair}에는 없어요. ${contrast.letter}에만 나온 ‘${safeText(contrast.rare)}’는 남았어요.`:safeText(insight.text)}</p>
     ${inkBtn(insight.week?'weeks':'pair-'+insight.swap,insight.week?'주별 원고 비교하기':insight.swap+' 두 장으로 확인하기','accent')}</div>`:''}
-  ${sealed?dataReference(b):''}
-  ${sealed&&(promise?!story.kept:win&&!insight&&story?.cost)?finding:''}
-  ${sealed&&trial?inkBtn('original',picked+' 복귀','line write-note'):''}
-  ${sealed&&win&&!promise&&!trial&&!insight&&story?.cost?inkBtn('pair-'+story.example,'다른 도전 · '+display(mainName)+' 지키기 ('+story.example+')','line write-note'):''}
+  ${sealed&&trial?inkBtn('original',picked+' 복귀','quiet alternative write-note'):''}
   ${extraTools?`<details class="result-tools"><summary>같은 사람으로 묶어 보기</summary>`:''}
-  ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',win&&!promise?'accent':'line')}`:''}</div>`:''}
+  ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',trial?'quiet alternative':win&&!promise?'accent':'line')}`:''}</div>`:''}
   ${extraTools?'</details>':''}
-  ${sealed?inkBtn('notes','세 이름 검증하고 근거 쓰기 ↓','line note-link'):''}
+  ${sealed&&win&&!promise&&!trial&&!insight&&story?.cost?inkBtn('pair-'+story.example,display(mainName)+' 지키기 · '+story.example+'로 비교','quiet alternative'):''}
+  ${sealed?inkBtn('notes','세 이름 확인하고 근거 쓰기 ↓',trial?'primary note-link':'line note-link'):''}
   ${sealed?`<div class="replay">${inkBtn('reset',inkIcon('reset')+'같은 판 재도전','line')}${inkBtn('home','시작 메뉴','quiet')}</div>`:''}
+  ${sealed?dataReference(b):''}
   ${sealed?`<details class="roster"><summary>전체 이름 ${ids.length}개 · 빠진 이름 ${gone.length}개</summary>`:''}
   <div class="ledger">${ids.map((x,i)=>inkBtn('name-'+i,display(x),`${gone.includes(x)?'lost ':''}${x===focus||x===(aliases.get(keep)??keep)?'chosen':''}`)).join('')}</div>
   <p class="hint">${focus&&result.sources[focus]?`${display(focus)} · 기록 ${result.sources[focus].join(', ')}에 등장<br>측정 주 ${safeText(b.week)} · 원본 ${[...new Map(data.filter(x=>(aliases.get(x.id)??x.id)===focus).map(x=>[x.slug??x.id,x])).values()].map(x=>archiveLink(b,x)).join(' · ')}`:gone.length?`사라진 이름 ${gone.length}개 · 눌러서 기록 찾기`:'이름을 누르면 해당 기록이 보입니다.'}</p>
   ${sealed?'</details>':''}
-  ${sealed?`<div class="verdict"><b>${promise?'약속을 지킨 최고 조합　'+promise.pairs.join(', '):'최적 조합　'+tally.pairs.join(', ')}</b><p>${tally.best===tally.total?'두 장으로 모두 남길 수 있습니다.':'모두 남기려면 최소 '+tally.minPages+'장이 필요합니다.'}</p>
+  ${sealed?`<div class="verdict">${promise?!story.kept?finding:'':win&&!insight&&story?.cost?finding:''}<b>${promise?'약속을 지킨 최고 조합　'+promise.pairs.join(', '):'최적 조합　'+tally.pairs.join(', ')}</b><p>${tally.best===tally.total?'두 장으로 모두 남길 수 있습니다.':'모두 남기려면 최소 '+tally.minPages+'장이 필요합니다.'}</p>
   ${!insight?.week&&boards.some(x=>x.slug===b.slug&&x.week!==b.week)?inkBtn('weeks','다른 주와 비교하기','line'):''}
   ${inkBtn('compare','다른 교체 방법 보기 ↓','line')}</div>
   ${!last&&boards[next]?.aliases?`<div class="mission"><p>일주일 뒤에는 정약용이 등장합니다. 한 사람을 꼭 지키면 몇 개를 놓칠까요?</p>${inkBtn('challenge','다음 도전 · 정약용 지키기 →',missed?'line':'accent')}</div>`:''}
-  <div class="controls">${inkBtn('share',inkIcon('share')+'공유','undo')}${inkBtn('next',last?'첫 판으로':!last&&boards[next]?.aliases?'다음 판 자유롭게':'다음 판 →',missed||(!last&&boards[next]?.aliases)?'line':'primary')}</div>`:playing}</aside>
+  <div class="controls">${inkBtn('share',inkIcon('share')+'공유','undo')}${inkBtn('next',last?'첫 판으로':!last&&boards[next]?.aliases?'다음 판 자유롭게':'다음 판 →',missed||(!last&&boards[next]?.aliases)?'line':'primary')}</div>`:''}</aside>
   ${summary}${sealed?weekNotes(boards,index,picked,trial,web):''}</div>${lobby?'</details>':''}
   <footer><span>마지막 두 장　·　제 ${String(number).padStart(2,'0')}호</span>${inkBtn('share',inkIcon('share')+'이 판 공유','quiet')}</footer></main>`
 }
