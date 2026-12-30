@@ -10,6 +10,10 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+with Image.open("src/woodcut.png") as woodcut:
+    r, g, b = woodcut.convert("RGB").split()
+    assert ImageChops.subtract(r, ImageChops.lighter(g, b)).getextrema()[1] <= 48, "Keep the illustration in black ink"
+
 work = Path("work/preview")
 work.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(dir=work) as tmp:

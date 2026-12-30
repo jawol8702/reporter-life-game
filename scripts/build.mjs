@@ -121,7 +121,7 @@ function preview(title, path) {
 <path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
 <g fill="#211e19" font-family="'Noto Serif KR',Batang,serif">
 <text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">마지막 두 장</text>
-<path fill="none" stroke="#b13523" stroke-width="6" d="M402 116C546 35 653 202 500 217S284 138 461 94"/>
+<path fill="#9d2f1d" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
 <text x="72" y="413" font-size="${size}" font-weight="bold">${esc(title)}</text>
 <text x="72" y="508" font-size="32" fill="#9d2f1d">${line}</text>
 </g></svg>`
