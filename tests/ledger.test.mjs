@@ -452,7 +452,7 @@ test('신뢰가 가득 차 넘친 약속 보상은 판매 수입으로 돌아온
 })
 
 test('찾는 이름은 가장 많이 싣는 조합과 어긋나고 되도록 되풀이되지 않는다',()=>{
-  const now={...fresh,rules:6},records=fullest(18,now),names=records.map(r=>r.sought)
+  const now={...fresh,rules:7},records=fullest(18,now),names=records.map(r=>r.sought)
   assert.ok(names.every(Boolean)&&new Set(names.map(x=>x.replace(/ \(.*/,''))).size>=16,names.join(' '))
   records.forEach((r,i)=>{
     const board=life[i],kept=p=>pressLedger(board,p,'honest').kept
@@ -493,18 +493,31 @@ test('편집 목표를 이룬다고 찾는 이름까지 저절로 실리지 않�
   records.forEach((r,i)=>assert.ok(allPairs.some(p=>pressLedger(life[i],p,'honest').kept.includes(r.sought))))
 })
 
+test('모든 이름을 실어야 했던 목표는 두 번째로 많이 싣는 조합까지 인정한다',()=>{
+  const now={...fresh,rules:7},records=fullest(18,now)
+  // 7호는 찾는 이름을 판 돈이 있어야 흑자가 된다.
+  assert.deepEqual(handed(7),[7])
+  const met=(n,rules)=>allPairs.map(p=>lifeIssue(life,records.slice(0,n-1),p,'honest','',false,'',{...fresh,rules})).filter(x=>x.met).length
+  assert.deepEqual([2,8,13].map(n=>[met(n,6),met(n,7)]),[[2,5],[1,5],[1,6]])
+  assert.deepEqual([2,8,13].map(n=>lifeBrief(life,records.slice(0,n-1)).goal),['10개 이상 싣기','10개 이상, 광고 거절','14개 이상 스트레이트 기사'])
+  // 이전 규칙으로 낸 호는 화면에도 당시 목표를 적는다.
+  assert.deepEqual([2,8,13].map(n=>lifeBrief(life,records.slice(0,n-1),6).goal),['11개 이상 싣기','11개 이상, 광고 거절','17개 이상 스트레이트 기사'])
+  assert.equal(new Set(records.map(r=>r.sought.replace(/ \(.*/,''))).size>=16,true)
+})
+
 test('이전 규칙으로 저장한 호의 찾는 이름은 그대로다',()=>{
   const records=fullest(18,{...fresh,rules:5})
   assert.deepEqual(records.map(r=>r.sought),['유일한','석상일 (과학자)','이이','카를 마르크스','조장희','다산 정약용','김아영','알렉산드로스 대왕','준숙 로','정주영','선양국','이황','에이브러햄 링컨','석상일 (과학자)','이건희 삼성그룹 회장','크리스틴 선 킴','칭기즈칸','준숙 로'])
   assert.ok([3,5,11,12,15].every(n=>handed(5).includes(n)))
+  assert.deepEqual(fullest(18,{...fresh,rules:6}).map(r=>r.sought),['유일한','석상일 (과학자)','유관순 열사','카를 마르크스','이상엽','다산 정약용','김아영','알렉산드로스 대왕','준숙 로','정주영','이호왕','김구','에이브러햄 링컨','조장희','안중근','크리스틴 선 킴','칭기즈칸','김필립'])
   // 규칙 5로 저장한 호 다음에 새 규칙으로 이어서 발행할 수 있다.
   const next=lifeIssue(life,records.slice(0,2),'BE','honest','',false,'',{...fresh,rules:6})
-  assert.equal(next.sought,soughtName(life,records.slice(0,2)))
+  assert.equal(next.sought,soughtName(life,records.slice(0,2),6))
   assert.notEqual(next.sought,records[2].sought)
 })
 
 test('찾던 이름을 실으면 더 팔리고 빠지면 신뢰를 잃으며 다음 호 편지로 돌아온다',()=>{
-  const now={...fresh,rules:6},first=p=>lifeIssue(life,[],p,'honest','',false,'',now),wanted=soughtName(life,[])
+  const now={...fresh,rules:7},first=p=>lifeIssue(life,[],p,'honest','',false,'',now),wanted=soughtName(life,[])
   const hit=allPairs.map(first).find(r=>r.found),miss=allPairs.map(first).find(r=>!r.found)
   assert.ok(hit.kept.includes(wanted)&&hit.perks.includes('찾던 이름을 실어 +6만 원'))
   assert.ok(miss.perks.some(x=>x.startsWith('찾던 이름 「'+wanted+'」 빠짐 신뢰 -')))

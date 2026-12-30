@@ -110,11 +110,14 @@ function recall(who,records){
   }[who][kind]
 }
 
-function lifeAssignment(run,records){
+function lifeAssignment(run,records,rules=7){
   const i=records.length,board=run[i]
   if(!board)return null
   const {ban,rare}=pressFacts(board)
-  const {best,total}=solve(board)
+  const {best,total,scores}=solve(board)
+  // 모든 이름을 실어야 하는 목표는 찾는 이름까지 저절로 채운다. 규칙 7부터는 두 번째로 많이 싣는 조합도 인정한다.
+  const second=rules>=7&&best===total?Math.max(0,...Object.values(scores).filter(n=>n<best)):0
+  const most=second||best,near=second||best-1
   const name=rare[0]??printedName(board.pages[0].items[0])
   const past=records[i-9]
   const target=past?.missing[0]??name
@@ -123,19 +126,19 @@ function lifeAssignment(run,records){
   const last=records.at(-1)
   const jobs=[
     [writer,'옆자리 윤서예요. 첫 특집은 두 원고를 대조해서 사실만 간결하게 써 봐요.','스트레이트 기사 발행',r=>r.policy==='honest',0,5],
-    [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',best+'개 이상 싣기',r=>r.kept.length>=best,15,0],
+    [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',most+'개 이상 싣기',r=>r.kept.length>=most,15,0],
     [reader,'한 학생이 이 이름을 찾으러 벌써 세 번 왔어요.',name+' 싣기',r=>r.kept.includes(name),10,0],
     [ad,'수습이 끝났으니 제안 하나 하죠. '+ban+' 원고를 빼면 광고비 45만 원 드리죠.','자극적 제목으로 발행',r=>r.policy==='type',15,0],
     [writer,'제 첫 단독 기사예요. 이번 한 번만 원고 그대로 가요.',ban+' 원고로 스트레이트 기사',r=>r.pair.includes(ban)&&r.policy==='honest',0,7],
     [ad,'특집 광고를 더 사죠. 대신 독자가 얼마나 모이는지 봅시다.','조회 5,000회 이상',r=>r.views>=5000,20,0],
     [printer,(last?.cash<0?'밀린 대금 때문에 윤전기가 멈추기 직전이에요.':'교대할 사람이 없어요. 오늘은 인쇄비만큼은 벌어야 합니다.'),'이번 호 현금 수지 0 이상',r=>r.delta>=0,25,0],
-    [reader,records[3]?.ad?'그때 광고 때문에 뺀 원고, 기억나요? 오늘은 단골들한테 맨 앞줄을 내줘요.':'첫 광고를 거절한 날, 단골이 한 명 늘었어요. 그 학생이 오늘도 와 있어요.',(best-1)+'개 이상, 광고 거절',r=>r.kept.length>=best-1&&!r.ad,20,0],
+    [reader,records[3]?.ad?'그때 광고 때문에 뺀 원고, 기억나요? 오늘은 단골들한테 맨 앞줄을 내줘요.':'첫 광고를 거절한 날, 단골이 한 명 늘었어요. 그 학생이 오늘도 와 있어요.',near+'개 이상, 광고 거절',r=>r.kept.length>=near&&!r.ad,20,0],
     [writer,records[0]?.policy==='honest'?'처음 두 원고를 대조하던 밤, 기억나요? 이번 특집도 그때처럼 써 주세요.':'첫 호에선 우리 둘 생각이 달랐죠. 오늘은 사실만 간결하게 다뤄 줄래요?','스트레이트 기사로 마감',r=>r.policy==='honest',0,8],
     [reader,past?.missing.length?'그 학생이 어른이 돼서 첫 호를 들고 왔어요. 그때 빠진 이름, 이번엔요?':'그 학생이 첫 호를 가져왔어요. 그때처럼 모두 실어 줄래요?',
       past?.missing.length?'창간호 누락 1개 이상 복원':'첫 호처럼 전부 싣기',r=>past.missing.length?r.echo.length>0:!r.missing.length,0,6],
     [writer,'자료실에서 누렇게 바랜 두 장을 찾았어요. 오늘은 다른 조합으로 읽어 봐요.',oldPair+' 외 조합, '+(best-1)+'개 이상',r=>r.pair!==oldPair&&r.kept.length>=best-1,15,0],
     [printer,'예전 납활자가 서랍에 남았더군요. 이 이름부터 다시 찍어 볼까요?',target+' 싣고 광고 거절',r=>r.kept.includes(target)&&!r.ad,0,5],
-    [writer,'지우가 벌써 첫 단독을 준비하네요. 오늘은 선배가 한 수 보여 주세요.',best+'개 이상 스트레이트 기사',r=>r.kept.length>=best&&r.policy==='honest',20,0],
+    [writer,'지우가 벌써 첫 단독을 준비하네요. 오늘은 선배가 한 수 보여 주세요.',most+'개 이상 스트레이트 기사',r=>r.kept.length>=most&&r.policy==='honest',20,0],
     [ad,'새 기자가 당차네요. 오늘은 계약 없이도 팔 수 있다던데?','광고 없이 조회 4,500회',r=>!r.ad&&r.views>=4500,15,0],
     [reader,'우리 학생 첫 원고가 왔어요. 제목만 보고 지나치는 일은 없었으면 해요.',ban+' 원고 포함, 자극적 제목 피하기',r=>r.pair.includes(ban)&&r.policy!=='type',0,6],
     [printer,'제 마지막 야근입니다. 필름 한 통에 최대한 많이 담아 봅시다.','누락 '+(total-best)+'개 이하',r=>r.missing.length<=total-best,25,0],
@@ -154,12 +157,12 @@ function lifeAssignment(run,records){
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
-export function lifeBrief(run,records){
-  return lifeAssignment(run,records)?.brief??null
+export function lifeBrief(run,records,rules=7){
+  return lifeAssignment(run,records,rules)?.brief??null
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=6){
+function lifeCalls(records,rules=7){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -213,7 +216,7 @@ export const FEE=2,PLATE=25
 export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
 
 // 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
-export function soughtName(run,records,rules=6){
+export function soughtName(run,records,rules=7){
   const i=records.length,board=run[i]
   if(!board)return ''
   const letters=board.pages.map(p=>p.letter)
@@ -227,7 +230,7 @@ export function soughtName(run,records,rules=6){
   const outside=pair=>solo.filter(slug=>!pair.kept.includes(slug))
   // 규칙 6부터는 목표를 이루면 저절로 실리는 이름과, 목표와 함께 실을 조합이 하나뿐이라 답이 정해지는 이름을 피한다.
   // 현금 목표는 찾는 이름을 판 돈까지 있어야 이뤄지므로 여기서는 이룬 조합이 없는 것으로 본다.
-  const {check}=lifeAssignment(run,records),old=records[i-9]?.missing??[]
+  const {check}=lifeAssignment(run,records,rules),old=records[i-9]?.missing??[]
   const met=rules<6?[]:pairs.filter(({pair})=>{
     const r=pressLedger(board,pair,'honest',records.at(-1))
     return check({...r,echo:old.filter(name=>r.kept.includes(name))})
@@ -240,6 +243,9 @@ export function soughtName(run,records,rules=6){
   // 편집 목표와 같은 이름, 전에 찾던 이름은 되도록 피한다. 같은 원고를 두 번 만나도 고민이 달라진다.
   // ‘석상일’과 ‘석상일 (과학자)’처럼 주마다 다른 표기는 같은 이름으로 본다.
   const plain=name=>name.replace(/ \(.*\)$/,''),asked=records.map(r=>plain(r.sought??''))
+  // 규칙 7부터는 새 이름이 모두 저절로 실릴 판이면 전에 찾던 이름이라도 고민이 남는 쪽을 다시 찾는다.
+  const again=rules>=7&&loose.length&&loose.every(slug=>asked.includes(plain(names.get(slug))))
+  if(again)return list[0]
   return list.find(name=>name!==goal&&!asked.includes(plain(name)))??list.find(name=>name!==goal)??list[0]??''
 }
 
@@ -285,7 +291,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const j=i<9?run.slice(0,i).findLastIndex(b=>b.slug===board.slug):-1
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4,5,6].includes(rules))return null
+  if(!issue||![1,2,3,4,5,6,7].includes(rules))return null
   if(rules>=2)wearOut(issue,records,ad)
   if(rules>=5){
     issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records,rules);issue.found=issue.kept.includes(issue.sought)
@@ -334,7 +340,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
     issue.perks.push('업계 취재 지원 +12만 원')
   }
   if(decision?.follow){issue.delta-=12;issue.cash-=12}
-  const {check,cash,trust}=lifeAssignment(run,records)
+  const {check,cash,trust}=lifeAssignment(run,records,rules)
   issue.met=check(issue)
   if(issue.met){
     issue.cash+=cash

@@ -6,7 +6,7 @@ LOUD="""async kind=>{const ctx=new OfflineAudioContext(1,44100*4,44100);playSoun
   return (await ctx.startRendering()).getChannelData(0).reduce((a,x)=>Math.max(a,Math.abs(x)),0)}"""
 # 18호를 마치고 은퇴 직전인 저장본. 7호에 광고를 한 번 받았다.
 SEED="""()=>{const run=careerRun(BOARDS).slice(0,9),rec=[],full=run.concat(run),P=['AB','AC','AD','AE','AF','BC','BD','BE','BF','CD','CE','CF','DE','DF','EF'];
- for(let i=0;i<18;i++){let b=null,a=null;for(const p of P)for(const [pol,ad] of [['honest',false],['lens',false],['honest',i===6]]){const e=[p,pol,'',ad,i?'senior':'',{evening:i&&i%3===0?'home':'',follow:false,rules:6}],r=lifeIssue(full,rec,...e);if(!r)continue;const v=r.delta+r.trust+(r.ad?500:0)+(pol==='lens'&&i%4===1?60:0);if(b===null||v>b){b=v;a=[e,r]}}
+ for(let i=0;i<18;i++){let b=null,a=null;for(const p of P)for(const [pol,ad] of [['honest',false],['lens',false],['honest',i===6]]){const e=[p,pol,'',ad,i?'senior':'',{evening:i&&i%3===0?'home':'',follow:false,rules:7}],r=lifeIssue(full,rec,...e);if(!r)continue;const v=r.delta+r.trust+(r.ad?500:0)+(pol==='lens'&&i%4===1?60:0);if(b===null||v>b){b=v;a=[e,r]}}
   a[0][2]=a[1].saved;rec.push(a[1]);(window.E??=[]).push(a[0])}
  localStorage.setItem('press:reporter:1',JSON.stringify({keys:run.map(b=>b.week+'/'+b.slug+'/'+b.revision),editions:E,heart:-1,choices:Array(6).fill('base'),evening:''}))}"""
 with sync_playwright() as p:

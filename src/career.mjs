@@ -29,7 +29,7 @@ function mountLife(){
   try{muted=localStorage.getItem('press:muted')==='1'}catch{}
   let choices=[],offer='base',evening='',follow=false
   let look=null,glance=null,ledgerOpen=false
-  const decision=()=>({evening,follow,rules:6})
+  const decision=()=>({evening,follow,rules:7})
   const pay=()=>payReview(records,choices)
   const money=n=>n.toLocaleString('ko-KR')+'만 원'
   const book=()=>records.at(-1)||init
@@ -297,7 +297,7 @@ function mountLife(){
     return `<div class="newsstand">
     <div class="street-art">${streetScene(r.mood,i+1)}<p>${voice}</p></div>
     <div class="street-bottom">${edition(i)}<section>
-    <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i)).goal)}<br>${r.sought?`이름 ${found}개(최대 ${best}개) · 원고료 ${r.fee}만 원<br>찾던 이름 「${html(r.sought)}」 ${r.found?'실음':'놓침'}`:found<best?`두 장에 이름 ${found}개. 이 판에서는 최대 ${best}개까지 실을 수 있었어요.`:`이 판에서 실을 수 있는 최대 ${best}개를 찾아냈어요.`}</p>
+    <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i),r.decision?.rules??1).goal)}<br>${r.sought?`이름 ${found}개(최대 ${best}개) · 원고료 ${r.fee}만 원<br>찾던 이름 「${html(r.sought)}」 ${r.found?'실음':'놓침'}`:found<best?`두 장에 이름 ${found}개. 이 판에서는 최대 ${best}개까지 실을 수 있었어요.`:`이 판에서 실을 수 있는 최대 ${best}개를 찾아냈어요.`}</p>
     ${forecast(r,before,'결산')}${ledgerMore(r,before,'결산')}
     ${action('next',pay().review?(i===17?'은퇴 성과급 협상 →':'인사평가 · 연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}</section></div></div>`
   }
