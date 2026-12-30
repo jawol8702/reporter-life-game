@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,soughtName,copyFee,readerLetter} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -449,6 +449,42 @@ test('신뢰가 가득 차 넘친 약속 보상은 판매 수입으로 돌아온
   // 넘치지 않으면 돈이 되지 않는다.
   const low=records.map(r=>({...r,trust:50})),at=rules=>lifeIssue(life,low,'BC','honest','',false,'senior',{...fresh,rules}).delta
   assert.equal(at(4),at(3))
+})
+
+test('찾는 이름은 가장 많이 싣는 조합과 어긋나고 되도록 되풀이되지 않는다',()=>{
+  const now={...fresh,rules:5},records=fullest(18,now),names=records.map(r=>r.sought)
+  assert.ok(names.every(Boolean)&&new Set(names.map(x=>x.replace(/ \(.*/,''))).size>=16,names.join(' '))
+  records.forEach((r,i)=>{
+    const board=life[i],kept=p=>pressLedger(board,p,'honest').kept
+    assert.equal(board.pages.filter(p=>pressLedger(board,p.letter+(p.letter==='A'?'B':'A'),'honest').kept.includes(r.sought)).length>0,true)
+    assert.equal(r.fee,2*board.pages.filter(p=>r.pair.includes(p.letter)).reduce((n,p)=>n+p.items.length,0))
+    assert.equal(r.found,kept(r.pair).includes(r.sought))
+  })
+  // 이름 많은 순으로 세 조합만 펼쳐 보는 방법으로는 절반도 맞히지 못한다.
+  const value=r=>r.delta+r.trust,open=[]
+  let easy=0
+  for(let i=0;i<9;i++){
+    const all=allPairs.map(p=>lifeIssue(life,open,p,'honest','',false,'',now))
+    const best=[...all].sort((a,b)=>value(b)-value(a))[0]
+    if([...all].sort((a,b)=>copyFee(life[i],b.pair)-copyFee(life[i],a.pair)).slice(0,3).includes(best))easy++
+    open.push(best)
+  }
+  assert.ok(easy<=4,`${easy}/9`)
+})
+
+test('찾던 이름을 실으면 더 팔리고 빠지면 신뢰를 잃으며 다음 호 편지로 돌아온다',()=>{
+  const now={...fresh,rules:5},first=p=>lifeIssue(life,[],p,'honest','',false,'',now),wanted=soughtName(life,[])
+  const hit=allPairs.map(first).find(r=>r.found),miss=allPairs.map(first).find(r=>!r.found)
+  assert.ok(hit.kept.includes(wanted)&&hit.perks.includes('찾던 이름을 실어 +6만 원'))
+  assert.ok(miss.perks.some(x=>x.startsWith('찾던 이름 「'+wanted+'」 빠짐 신뢰 -')))
+  assert.equal(readerLetter([miss]),wanted)
+  // 탐사로도 지킬 수 있다.
+  const saved=lifeIssue(life,[],miss.pair,'lens',wanted,false,'',now)
+  assert.ok(saved.found&&saved.saved===wanted)
+  // 이전 규칙의 호에는 원고료도 찾는 이름도 없다.
+  const old=lifeIssue(life,[],miss.pair,'honest','',false,'',{...fresh,rules:4})
+  assert.ok(old.sought===undefined&&old.fee===undefined)
+  assert.equal(miss.delta-old.delta,30-miss.fee)
 })
 
 test('지난 호를 떠올리는 말은 상대마다 다르고 같은 말이 이어지지 않는다',()=>{

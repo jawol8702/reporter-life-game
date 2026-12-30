@@ -29,7 +29,7 @@ function mountLife(){
   try{muted=localStorage.getItem('press:muted')==='1'}catch{}
   let choices=[],offer='base',evening='',follow=false
   let look=null,glance=null,ledgerOpen=false
-  const decision=()=>({evening,follow,rules:4})
+  const decision=()=>({evening,follow,rules:5})
   const pay=()=>payReview(records,choices)
   const money=n=>n.toLocaleString('ko-KR')+'만 원'
   const book=()=>records.at(-1)||init
@@ -141,7 +141,8 @@ function mountLife(){
       <p>${html(b.question)}</p>
       ${priorWeek>=0?`<p class="mail-line">제${priorWeek+1}호와 같은 질문, 새 측정 주입니다. ${run[priorWeek].week} → ${b.week}<br>${weekChange(run[priorWeek],b)}그때 빠진 이름　${joinNames(records[priorWeek].missing)}</p>`:''}
       <div class="goal-slip">${html(brief.goal)}　<b>${html(brief.prize)}</b></div>
-      <p>${!n?'AI 여섯 곳의 원고 중 두 장을 고르세요. 서로 다른 이름을 많이 실을수록 독자가 늘어요. 두 장에 겹친 이름은 한 번만 실리니 손해예요. 운영비는 60만 원. 인쇄비 55만 원을 내고 조회 100회당 1만 원을 벌어요.':'신문사 운영비 '+book().cash+'만 원 · 독자 신뢰 '+book().trust+' · 업계 영향력 '+(book().influence??35)+(subscription(records)?' · 정기구독료 +'+subscription(records)+'만 원':'')}</p>
+      <p>${!n?'AI 여섯 곳의 원고 중 두 장을 고르세요. 서로 다른 이름을 많이 실을수록 독자가 늘어요. 두 장에 겹친 이름은 한 번만 실리니 손해예요. 운영비는 60만 원. 인쇄비 25만 원에 원고료가 이름 하나당 2만 원이고, 겹친 이름에도 나가요. 조회 100회당 1만 원을 벌어요.':'신문사 운영비 '+book().cash+'만 원 · 독자 신뢰 '+book().trust+' · 업계 영향력 '+(book().influence??35)+(subscription(records)?' · 정기구독료 +'+subscription(records)+'만 원':'')}</p>
+      <p class="mail-line">가판대에서 찾는 이름　<b>${html(soughtName(run,records))}</b>　실으면 +6만 원, 빠지면 신뢰 −6</p>
       ${letter?`<p class="mail-line">“제${n}호에 ${html(letter)} 이야기가 없더군요. 오늘 후속란에 실어 주시겠어요?”　${archiveLink({...run[n-1],question:run[n-1].week+' 측정 원고'})}</p>`:''}
       ${evening?`<p>${evening==='home'?'집에서 독자 편지를 읽었다. 이번 호 독자 신뢰 +5.':'저녁 모임에서 취재처를 만났다. 이번 호 업계 영향력 +8.'}</p>`:''}
       <div class="payline">내 연봉 ${money(contract.salary)} · 누적 성과급 ${money(contract.bonus)}
@@ -159,7 +160,7 @@ function mountLife(){
   function ledgerMore(r,old,label){
     return `<details class="ledger-more" ${ledgerOpen?'open':''}><summary>${label==='결산'?'인맥 변화와 비용 내역':label}</summary>
       <div class="tie-row">${Object.entries(people).filter(([k])=>!['ads','politics','junior'].includes(k)||records.length+(label==='결산'?0:1)>={ads:4,politics:7,junior:10}[k]).map(([k,v])=>`<span>${v}　${label==='결산'?num(old.ties[k])+' → ':''}${diff(r.ties[k])}</span>`).join('')}</div>
-      ${r.views?`<div class="cost-line">조회 수익 +${Math.round(r.views/100)}만　인쇄 −55만${r.ad?'　광고 +45만':''}${r.saved?'　취재 −20만':''}</div>`:''}
+      ${r.views?`<div class="cost-line">조회 수익 +${Math.round(r.views/100)}만　인쇄 −${r.fee?PLATE+'만　원고료 −'+r.fee:55}만${r.found?'　찾던 이름 +6만':''}${r.ad?'　광고 +45만':''}${r.saved?'　취재 −20만':''}</div>`:''}
       ${r.perks.length?`<small>${r.perks.map(html).join(' · ')}</small>`:''}</details>`
   }
   const artPortrait=id=>`<span class="portrait">${portraitArt(id)}</span>`
@@ -169,14 +170,15 @@ function mountLife(){
   // 인쇄소 약속은 발행해야 알 수 있으므로, 화살표는 그 약속을 뺀 계산(hint)으로 그린다.
   function outlook(r,brief,hint){
     return `<div class="forecast" aria-live="polite"><div class="cash-row"><b>${unsure(brief.goal)?'목표는 발행해 봐야 압니다':r.met?'목표 달성':'목표 미달'}</b>
-      <span>돈 ${drift(hint.delta,20)}</span><span>독자 신뢰 ${drift(hint.change,10)}</span><span>업계 영향력 ${drift(hint.influenceChange??0,8)}</span>
-      ${r.contact?`<span>${html(people[r.contact])} 약속 ${r.contact==='press'?'<b>발행 후 확인</b>':`<b class="${r.promiseKept?'credit':'debit'}">${r.promiseKept?'지킴':'어김'}</b>`}</span>`:''}${r.perks.some(x=>x.startsWith('정기구독 끊김'))?'<span>구독 <b class="debit">끊김</b></span>':''}</div>`
+      <span>돈 ${drift(hint.delta,20)}</span><span>신뢰 ${drift(hint.change,10)}</span><span>영향력 ${drift(hint.influenceChange??0,8)}</span>
+      ${r.contact?`<span>${html(people[r.contact])} 약속 ${r.contact==='press'?'<b>발행 후 확인</b>':`<b class="${r.promiseKept?'credit':'debit'}">${r.promiseKept?'지킴':'어김'}</b>`}</span>`:''}<span>찾는 이름 <b class="${r.found?'credit':'debit'}">${r.found?'실림':'빠짐'}</b></span>${r.perks.some(x=>x.startsWith('정기구독 끊김'))?'<span>구독 <b class="debit">끊김</b></span>':''}</div>`
   }
   function desk(){
     const n=records.length,brief=shift(),b=board(),{ban}=pressFacts(b),prev=book()
     const full=picked.length===2,secret=contact==='press'?'':contact
     const letter=readerLetter(records),clash=rivalCalls(n+1),lead=secondLead(b,records)
     const old=records[n-9]
+    const sought=soughtName(run,records)
     const singled=new Set(b.pages.flatMap(p=>p.items.filter(x=>!b.pages.some(q=>q!==p&&q.items.some(y=>y.slug===x.slug))).map(x=>x.slug)))
     const check=full&&lifeIssue(run,records,picked,'honest')
     let r=full&&estimate()
@@ -191,10 +193,10 @@ function mountLife(){
     const pages=b.pages.map(p=>{
       const letter=p.letter,chosen=picked.includes(letter)
       return `<button type="button" data-job="${letter}" aria-pressed="${chosen}" ${chosen||reachable(letter)?'':'disabled'} class="wire ${chosen?'placed':''}">
-        <span class="wire-tag"><b>${letter}</b> ${html(p.service)}<i>${chosen?'조판 중':p.items.length+'개'}</i></span>
+        <span class="wire-tag"><b>${letter}</b> ${html(p.service)}<i>${p.items.length}개 · ${FEE*p.items.length}만</i></span>
         <span>${p.items.map(x=>singled.has(x.slug)?`<u>${html(printedName(x))}</u>`:html(printedName(x))).join(' · ')}</span></button>`
     }).join('')
-    const slots=[0,1].map(i=>action('slot'+i,picked[i]?`<b>${picked[i]}</b> 빼기 ×`:`${i+1}번 칸 ＋`,'typeslot')).join('')
+    const slots=[0,1].map(i=>action('slot'+i,picked[i]?`<b>${picked[i]}</b> ${full&&!i&&seen.length<3?'먼저 빠짐':'빼기'} ×`:`${i+1}번 칸 ＋`,'typeslot')).join('')
     const policies=Object.entries(marks).map(([k,v],i)=>{
       const alt=full&&lifeIssue(run,records,picked,k,'',ad,secret,decision())
       const help=['사실 위주',full?(prev.cash<20?'운영비 20만 필요':'누락 없음'):'한 이름 더 취재','조회수 높이기'][i]
@@ -210,6 +212,7 @@ function mountLife(){
     <p>${full?'새로 고르면 먼저 고른 장을 교체해요.':'이름이 덜 겹치는 두 장을 누르거나 끌어 놓으세요.'} 밑줄은 한 장에만 있는 이름이에요.</p>
     ${b.aliases?'<p class="variant-note">김구·김대중은 직함에 따라 원본 주소가 둘씩 있어요. 여기선 사람 수가 아닌 원문 표기 수를 셉니다.</p>':''}
     ${old?`<p class="old-copy">${lead?`제${n-8}호는 전원 수록. 이번엔 ${old.pair}와 다른 조합으로 <b>${html(lead)}</b> 지키기 · 영향력 성공 +6 / 실패 −4`:`제${n-8}호 ${old.pair}에서 빠진 이름　<b>${joinNames(old.missing)}</b>`}</p>`:''}
+    <p class="sought">오늘 찾는 이름　<b>${html(sought)}</b><small>실으면 +6만 · 빠지면 신뢰 −6</small></p>
     <div class="wire-stack">${pages}</div>${sourceFor(b)}
     ${clash?`<div class="rivalry"><b>오늘은 누구 편에 설까?</b> ${clash[2]}<br>${people[clash[0]]} 또는 ${people[clash[1]]}와 약속하면 상대 인맥 −1. 둘 다 거절할 수도 있어요.</div>`:''}
     <div class="address-list">${contactsFor(records).map(c=>action('call-'+c.id,artPortrait(c.id)+'<span>'+html(c.name)+'</span>',(c.id===contact?'selected-friend ':'')+(clash?.slice(0,2).includes(c.id)?'opposing':''))).join('')}</div>
@@ -218,9 +221,9 @@ function mountLife(){
     ${seen.length?`<p class="seen">${seen.length<3?`새 조합 ${3-seen.length}번 더`:'교체 끝'}${seen.length>1?'　'+seen.map(s=>action('swap-'+s,s,s===sorted(picked)?'on':'')).join(''):''}</p>`:''}
     <div class="galley">${full?`<h3>${headline(r.headline)}</h3>
       ${gained.length||lost.length?`<p class="since-names">${[['얻음',gained],['잃음',lost]].filter(([,a])=>a.length).map(([k,a])=>`<b>${k}</b>　${joinNames(a)}`).join('<br>')}</p>`:''}
-      ${old?`<p>제${n-8}호와 ${old.pair===r.pair?'같은 조합':'다른 조합'} · 수록 ${r.kept.length}개(${num(r.kept.length-old.kept.length)}) · 겹침 ${overlap}개${lead?(r.rewrite?' · 이름 지킴':' · 재편집 미달'):''}</p>
+      ${old?`<p>제${n-8}호와 ${old.pair===r.pair?'같은 조합':'다른 조합'} · 수록 ${r.kept.length}개(${num(r.kept.length-old.kept.length)}) · 겹침 ${overlap}개 · 원고료 ${r.fee}만${lead?(r.rewrite?' · 이름 지킴':' · 재편집 미달'):''}</p>
       ${[['되살림',r.echo],['밀어냄',r.displaced,` · 신뢰 −${Math.min(18,6*r.displaced.length)}`],['계속 빠짐',r.missing.filter(x=>!r.displaced.includes(x))]].filter(([,a])=>a.length).map(([k,a,cost=''])=>`<p>${k}　${joinNames(a)}${cost}</p>`).join('')}`:
-      `<p class="sum">${b.pages.filter(p=>picked.includes(p.letter)).map(p=>p.letter+' '+p.items.length+'개').join(' + ')}, 겹친 ${overlap}개는 한 번만 → <b>${check.kept.length}개 수록</b>${r.saved?' + 취재 1개':''}${n<3&&twice.length?'<br>겹침　'+joinNames(twice):''}<br>빠짐　${joinNames(r.missing)}</p>
+      `<p class="sum">${b.pages.filter(p=>picked.includes(p.letter)).map(p=>p.letter+' '+p.items.length+'개').join(' + ')}, 겹친 ${overlap}개는 한 번만 → <b>${check.kept.length}개 수록</b>${r.saved?' + 취재 1개':''} · 원고료 ${r.fee}만${n<3&&twice.length&&!gained.length&&!lost.length?'<br>겹침　'+joinNames(twice.slice(0,3))+(twice.length>3?' 외 '+(twice.length-3):''):''}<br>빠짐　${joinNames(r.missing)}</p>
       ${r.echo.length?`<p>다시 등장　${joinNames(r.echo)}</p>`:''}`}`:
       `<h3>${picked?'한 장 더 고르세요':'오늘의 1면'}</h3><p>같은 이름은 한 번만 실려요. 두 장에 겹치는 이름이 적을수록 더 많은 사람을 싣습니다.</p>`}</div>
     <div class="toolshelf">${policies}</div>
@@ -234,7 +237,7 @@ function mountLife(){
     ${action('print',art('lever')+'<b>인쇄하기</b>','lever',!full)}</div>
     <small>${!full?'새 조합은 세 번까지 펼쳐 볼 수 있어요.':'정확한 숫자는 발행한 뒤 가판대에서 공개됩니다. 손잡이를 당기면 확정.'}</small>
     ${ledgerMore(shown,prev,'지금 인맥')}
-    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다.</p><p>신뢰가 50을 넘으면 광고를 받을 때 넘는 몫의 절반을 더 잃고, 80을 넘는 신뢰는 절반만 쌓여요. 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어지면 다음 호부터 정기구독료가 붙습니다. 한 호마다 2만 원씩, 최대 10만 원까지 오르고 끊기면 처음부터 다시 쌓여요.</p><p>같은 사람에게 거듭 부탁하면 최근 세 호에 부탁한 횟수마다 보상이 4씩 줄고, 세 호를 쉬면 돌아옵니다. 약속으로 얻은 신뢰가 100을 넘으면 1점에 1만 원씩 신문이 더 팔려요.</p><p>조회 100회당 1만 원, 기본 인쇄비 55만 원. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
+    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다.</p><p>신뢰가 50을 넘으면 광고를 받을 때 넘는 몫의 절반을 더 잃고, 80을 넘는 신뢰는 절반만 쌓여요. 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어지면 다음 호부터 정기구독료가 붙습니다. 한 호마다 2만 원씩, 최대 10만 원까지 오르고 끊기면 처음부터 다시 쌓여요.</p><p>같은 사람에게 거듭 부탁하면 최근 세 호에 부탁한 횟수마다 보상이 4씩 줄고, 세 호를 쉬면 돌아옵니다. 약속으로 얻은 신뢰가 100을 넘으면 1점에 1만 원씩 신문이 더 팔려요.</p><p>조회 100회당 1만 원을 법니다. 인쇄비는 25만 원이고 원고료는 고른 두 장에 적힌 이름 하나당 2만 원이에요. 겹친 이름에도 원고료가 나갑니다. 찾는 이름을 실으면 6만 원을 더 벌고, 빠지면 신뢰가 6점 내리고 다음 호에 편지가 와요. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
   }
   function edition(i){
     const r=records[i],b=run[i],bio=lifeBrief(run,records.slice(0,i))
@@ -254,7 +257,11 @@ function mountLife(){
       ${sourceFor(b)}</article>`
   }
   function readerLine(i,r){
-    if(r.decision?.rules>=3&&subscription(records.slice(0,i))&&!subscription(records.slice(0,i+1)))return '순자 씨가 구독 장부에 줄을 긋는다. '+(r.ad?'“광고 싣는 신문은 안 받겠대.”':r.policy==='type'?'“제목 장사할 줄은 몰랐다며 끊는대.”':'“예전만 못하다고, 당분간 쉬겠대.”')
+    // 되살린 이름을 알아보는 장면은 한 호 걸러 먼저 나온다. 10호는 늘 그 장면이다.
+    const homecoming=i>=9&&i%2&&r.echo.length
+    if(!homecoming&&r.sought&&!r.found)return ['“${who} 기사는 없어요?” 손님이 끝장까지 넘겨 보고 돌아선다.','“${who} 나온다더니.” 단골이 신문을 도로 접는다.','순자 씨가 고개를 젓는다. “${who} 찾는 손님이 셋이나 그냥 갔어.”','학생이 이름을 손가락으로 짚어 내려가다 멈춘다. “${who}… 없어요.”'][i%4].replaceAll('${who}','「'+html(r.sought)+'」')
+    if(!homecoming&&r.sought&&r.found&&i%2&&r.mood!=='cold')return ['“「${who}」 여기 있다!” 손님이 두 부를 집는다.','「${who}」 기사를 오려 가려고 단골이 가위를 빌린다.','순자 씨가 접어 둔 면을 편다. “「${who}」 찾던 손님 거야.”','“「${who}」 읽으려고 한 정거장 먼저 내렸어요.”'][(i>>1)%4].replaceAll('${who}',html(r.sought))
+    if(!homecoming&&r.decision?.rules>=3&&subscription(records.slice(0,i))&&!subscription(records.slice(0,i+1)))return '순자 씨가 구독 장부에 줄을 긋는다. '+(r.ad?'“광고 싣는 신문은 안 받겠대.”':r.policy==='type'?'“제목 장사할 줄은 몰랐다며 끊는대.”':'“예전만 못하다고, 당분간 쉬겠대.”')
     const name=html(r.echo[0]||r.saved||r.missing[0]||r.kept[0])
     const {ban}=pressFacts(run[i]),views=r.views.toLocaleString('ko-KR')
     // 같은 원고를 다시 만나는 9호 뒤에도 다른 대사가 나오도록 한 칸 민다.
@@ -290,7 +297,7 @@ function mountLife(){
     return `<div class="newsstand">
     <div class="street-art">${streetScene(r.mood,i+1)}<p>${voice}</p></div>
     <div class="street-bottom">${edition(i)}<section>
-    <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i)).goal)}<br>${found<best?`두 장에 이름 ${found}개. 이 판에서는 최대 ${best}개까지 실을 수 있었어요.`:`이 판에서 실을 수 있는 최대 ${best}개를 찾아냈어요.`}</p>
+    <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i)).goal)}<br>${r.sought?`이름 ${found}개(최대 ${best}개) · 원고료 ${r.fee}만 원<br>찾던 이름 「${html(r.sought)}」 ${r.found?'실음':'놓침'}`:found<best?`두 장에 이름 ${found}개. 이 판에서는 최대 ${best}개까지 실을 수 있었어요.`:`이 판에서 실을 수 있는 최대 ${best}개를 찾아냈어요.`}</p>
     ${forecast(r,before,'결산')}${ledgerMore(r,before,'결산')}
     ${action('next',pay().review?(i===17?'은퇴 성과급 협상 →':'인사평가 · 연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}</section></div></div>`
   }
@@ -337,16 +344,26 @@ function mountLife(){
       ${action('sign',selected.commitment+'에 서명하기　→','gold')}</div></div>
       <div class="citeline">출처 GenRank.com API　${run.slice(n-3,n).map((b,i)=>archiveLink({...b,question:(n-2+i)+'호 · '+b.week+' 측정'})).join('　')}　개인 보상은 신문사 운영비와 별개입니다.</div></section>`
   }
+  const memoir=i=>{
+    const r=records[i]
+    return i>=9&&r.echo.length?'제'+(i-8)+'호에서 빠졌던 「'+joinNames(r.echo)+'」 복원에 성공한 밤.':r.ad?'서랍 속에 남은 누런 봉투 하나.':r.saved?'「'+html(r.saved)+'」 기사를 살린 밤.':r.contact?html(people[r.contact])+(r.promiseKept?' 약속을 지킨 밤.':' 약속을 어긴 밤.'):r.met?'마감 전에 편집 목표를 이뤘다.':'다른 기사를 택했다.'
+  }
+  // 되돌아볼 세 밤: 마지막 호, 첫 광고를 받았거나 창간호를 되살린 밤, 창간호.
+  function turningPoints(){
+    const firstDeal=records.slice(0,17).findIndex(x=>x.ad)
+    const pivot=firstDeal>0?firstDeal:records[9].echo.length?9:records.slice(1,17).reduce((best,r,i)=>Math.abs(r.change)>Math.abs(records[best].change)?i+1:best,9)
+    return [17,pivot,0]
+  }
   function rewind(){
     const i=memory.at(-1)
     const r=records[i],brief=r&&lifeBrief(run,records.slice(0,i))
     return `<div class="call-scene twilight"><section>${r?edition(i):art('press')}</section>
       <section><div class="dateline">65세　 /　 마지막 퇴근길</div>
       <h2>${r?html(brief.caller)+'의 목소리':'윤전기가 멈췄다.'}</h2>
-      <p>${r?'“'+html(brief.quote)+'”':'스물넷부터 예순다섯까지 찍어 낸 신문 사이로, 세 번의 밤이 스쳐 간다. 손잡이를 거꾸로 돌려 보자.'}</p>
-      ${r?`<p>그날의 순수입 ${num(r.delta)}만 원 · 신뢰 ${num(r.change)}<br>${i>=9&&r.echo.length?'제'+(i-8)+'호에서 빠졌던 「'+joinNames(r.echo)+'」 복원에 성공한 밤.':r.ad?'서랍 속에 남은 누런 봉투 하나.':r.saved?'「'+html(r.saved)+'」 기사를 살린 밤.':r.contact?html(people[r.contact])+(r.promiseKept?' 약속을 지킨 밤.':' 약속을 어긴 밤.'):r.met?'마감 전에 편집 목표를 이뤘다.':'다른 기사를 택했다.'}</p>`:''}
+      <p>${r?'“'+html(brief.quote)+'”':'스물넷부터 예순다섯까지 찍어 낸 신문이 주마등처럼 스쳐 간다. 손잡이를 거꾸로 돌려 보자.'}</p>
+      ${r?`<p>그날의 순수입 ${num(r.delta)}만 원 · 신뢰 ${num(r.change)}<br>${memoir(i)}</p>`:''}
       ${!r?`<p>${html(pay().last)}</p>`:''}
-      ${memory.length<3?action('rewind',art('lever')+'손잡이 되감기　'+memory.length+' / 3','reverse'):`<h3>책상 위에 남길 신문 한 장은?</h3>${memory.map(k=>action('remember-'+k,`제${k+1}호　${html(records[k].headline)}`,'keep-cut')).join('')}`}
+      ${memory.length<3?action('rewind',art('lever')+'손잡이 되감기'+(memory.length?'　'+memory.length+' / 3':''),'reverse'):`<h3>책상 위에 남길 신문 한 장은?</h3>${memory.map(k=>action('remember-'+k,`제${k+1}호　${html(records[k].headline)}`,'keep-cut')).join('')}`}
       </section></div>`
   }
   function farewell(){
@@ -500,11 +517,15 @@ function mountLife(){
       return render(records.length===18?'rewind':'call')
     }
     if(key==='rewind'){
-      foley('rewind')
-      const firstDeal=records.slice(0,17).findIndex(x=>x.ad)
-      const pivot=firstDeal>0?firstDeal:records[9].echo.length?9:records.slice(1,17).reduce((best,r,i)=>Math.abs(r.change)>Math.abs(records[best].change)?i+1:best,9)
-      memory.push([17,pivot,0][memory.length])
-      return render('rewind')
+      const stops=turningPoints()
+      if(calm()){foley('rewind');memory.push(stops[memory.length]);return render('rewind')}
+      busy=true
+      const sheets=records.map((r,i)=>{
+        const {age,caller,quote}=lifeBrief(run,records.slice(0,i))
+        return {age,kind:r.ad?'sold':r.saved?'dug':'',front:`<small>한빛일보　제${i+1}호</small><b>${html(r.headline)}</b>`,
+          voice:`<b>${html(caller)}</b>“${html(quote)}”<small>${memoir(i)}</small>`}
+      })
+      return runLantern(stage,{sheets,stops,sound:foley,done:()=>{busy=false;memory=stops;render('rewind')}})
     }
     if(key.startsWith('remember-')){heart=Number(key.split('-')[1]);saveLife();return render('end')}
     if(key==='replay'||key==='latest'){

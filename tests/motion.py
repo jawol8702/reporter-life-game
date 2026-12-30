@@ -4,6 +4,11 @@ from playwright.sync_api import sync_playwright
 URL=Path('기자의 인생.html').resolve().as_uri()
 LOUD="""async kind=>{const ctx=new OfflineAudioContext(1,44100*4,44100);playSound(ctx,ctx.destination,kind,2.4)
   return (await ctx.startRendering()).getChannelData(0).reduce((a,x)=>Math.max(a,Math.abs(x)),0)}"""
+# 18호를 마치고 은퇴 직전인 저장본. 7호에 광고를 한 번 받았다.
+SEED="""()=>{const run=careerRun(BOARDS).slice(0,9),rec=[],full=run.concat(run),P=['AB','AC','AD','AE','AF','BC','BD','BE','BF','CD','CE','CF','DE','DF','EF'];
+ for(let i=0;i<18;i++){let b=null,a=null;for(const p of P)for(const [pol,ad] of [['honest',false],['lens',false],['honest',i===6]]){const e=[p,pol,'',ad,i?'senior':'',{evening:i&&i%3===0?'home':'',follow:false,rules:5}],r=lifeIssue(full,rec,...e);if(!r)continue;const v=r.delta+r.trust+(r.ad?500:0)+(pol==='lens'&&i%4===1?60:0);if(b===null||v>b){b=v;a=[e,r]}}
+  a[0][2]=a[1].saved;rec.push(a[1]);(window.E??=[]).push(a[0])}
+ localStorage.setItem('press:reporter:1',JSON.stringify({keys:run.map(b=>b.week+'/'+b.slug+'/'+b.revision),editions:E,heart:-1,choices:Array(6).fill('base'),evening:''}))}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome')
     def desk(**kw):
@@ -42,6 +47,25 @@ with sync_playwright() as p:
     t.locator('.newsstand').wait_for(timeout=6000);assert t.saved()==1 and not t.errors,t.errors
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     print('휴대폰 누르기와 전체 연출 passed',flush=True);t.close()
+    for size,calm in (((390,844),None),((1280,800),None),((390,844),'reduce')):
+        t=b.new_page(viewport={'width':size[0],'height':size[1]},offline=True,reduced_motion=calm);t.set_default_timeout(8000);errs=[]
+        t.on('pageerror',lambda e:errs.append(str(e)));t.goto(URL);t.evaluate(SEED);t.reload()
+        go=lambda k:t.locator(f'#career [data-job="{k}"]').first.click()
+        go('phone')
+        if calm:
+            for _ in range(3):go('rewind')
+        else:
+            go('rewind');assert t.locator('.lamp-sheet').count()==18
+            t.locator('.lamp-voice.on').wait_for();assert t.inner_text('.lamp-age')=='65세' and '“' in t.inner_text('.lamp-voice')
+            voice=t.locator('.lamp-voice').bounding_box();assert voice['y']+voice['height']<=size[1],voice
+            if size[0]==1280:
+                t.wait_for_function("document.querySelector('.lamp-age').textContent==='37세'&&document.querySelector('.lamp-voice.on')",timeout=12000)
+                t.keyboard.press('Escape')
+            else:t.locator('.lamp-skip').click()
+        assert not t.locator('.lantern').count() and t.locator('.keep-cut').count()==3
+        assert ['18','7','1']==[x.split('제')[1].split('호')[0] for x in t.locator('.keep-cut').all_inner_texts()]
+        go('remember-6');assert '은퇴' in t.inner_text('#career') and not errs,errs;t.close()
+    print('은퇴 주마등 passed',flush=True)
     t=desk(viewport={'width':390,'height':844},reduced_motion='reduce')
     t.go('B');assert not t.locator('.flying-paper').count()
     t.go('D');t.go('print');assert t.locator('.newsstand').is_visible() and not t.locator('.printing-now').count()

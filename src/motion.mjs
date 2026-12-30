@@ -158,3 +158,82 @@ export function runPress(stage,{number,front,seconds,sound,done}){
   // 손잡이를 놓는 순간의 입력으로 바로 닫히지 않게 조금 기다린다.
   timers.push(setTimeout(()=>{if(over)return;box.addEventListener('click',close);addEventListener('keydown',skip,true)},350))
 }
+
+// 은퇴 주마등. 평생 만든 신문이 등불 둘레를 돌고, 기억에 남은 밤마다 멈춰 앞으로 나온다.
+// 기자의 그림자는 65세의 지팡이 걸음에서 24세의 달리기로 되돌아간다.
+export function runLantern(stage,{sheets,stops,sound,done}){
+  const box=document.createElement('div'),step=360/sheets.length
+  box.className='lantern'
+  box.innerHTML=`<div class="lamp-glow"></div><div class="lamp-stage"><div class="lamp-ring">${sheets.map((s,i)=>`<article class="lamp-sheet ${s.kind}" style="--turn:${i*step}deg"><div>${s.front}</div></article>`).join('')}</div></div>
+    <canvas aria-hidden="true"></canvas><div class="lamp-age" aria-hidden="true"></div><div class="lamp-voice" role="status"></div><button type="button" class="lamp-skip">건너뛰기</button>`
+  stage.append(box)
+  const ring=box.querySelector('.lamp-ring'),cards=[...box.querySelectorAll('.lamp-sheet')],age=box.querySelector('.lamp-age'),voice=box.querySelector('.lamp-voice')
+  const canvas=box.querySelector('canvas'),g=canvas.getContext('2d')
+  // 처음엔 두 바퀴를 빠르게 돌아 마지막 호에 선다. 그 뒤로는 기억에서 기억으로 거슬러 간다.
+  const plan=[{from:stops[0]+2*sheets.length,to:stops[0],go:3200,hold:3400}].concat(stops.slice(1).map((to,k)=>({from:stops[k],to,go:Math.min(3400,1100+240*Math.abs(stops[k]-to)),hold:3400})))
+  let at=900
+  for(const p of plan){p.start=at;p.stop=at+p.go;p.end=p.stop+p.hold;at=p.end}
+  const total=at+1500,begin=performance.now()
+  let frame,over=false,passed=null,spoken=-1,stride=0,last=begin
+  let W,H,radius
+  const fit=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=170*d;g.setTransform(d,0,0,d,0,0);radius=cards[0].offsetWidth/2/Math.tan(Math.PI/sheets.length)*1.12}
+  fit();addEventListener('resize',fit)
+  const walker=(years,pace)=>{
+    // 나이가 들수록 허리가 굽고 보폭이 준다. 멈추면 신문을 들고 선다.
+    const old=Math.max(0,Math.min(1,(years-24)/41)),x=W/2,floor=150,lean=.12*pace*(1-old)+old*.2,reach=(17-9*old)*pace,hip=floor-40
+    const ink='#060d0d',line=(w,...pts)=>{g.beginPath();g.lineWidth=w;g.moveTo(...pts[0]);pts.slice(1).forEach(p=>g.lineTo(...p));g.stroke()}
+    g.clearRect(0,0,W,170)
+    // 등불 빛이 바닥과 벽에 번져 그림자가 또렷해진다.
+    const warm=g.createRadialGradient(x,90,6,x,90,80);warm.addColorStop(0,'#ffcf82c0');warm.addColorStop(.5,'#c9743f55');warm.addColorStop(1,'#c9743f00')
+    g.fillStyle=warm;g.fillRect(x-80,10,160,160)
+    g.save();g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle=ink
+    g.globalAlpha=.55;g.beginPath();g.ellipse(x,floor+4,46,6,0,0,7);g.fill();g.globalAlpha=1
+    // 거슬러 가는 시간이라 왼쪽을 보고 걷는다.
+    g.translate(x,0);g.scale(-1,1)
+    const bob=Math.abs(Math.sin(stride))*4*pace*(1-old*.6)
+    for(const side of [0,Math.PI]){const s=Math.sin(stride+side),lift=Math.max(0,Math.cos(stride+side))*(15-9*old)*pace
+      line(9,[0,hip-bob],[s*reach*.55+4*pace,hip+20-lift*.5],[s*reach-(lift>3?6:0),floor-lift],[s*reach+8,floor-lift])}
+    g.translate(0,hip-bob);g.rotate(lean)
+    g.beginPath();g.moveTo(-11,8);g.lineTo(-9,-38);g.quadraticCurveTo(0,-47,10,-38);g.lineTo(13,10);g.quadraticCurveTo(0,16,-11,8);g.fill()
+    const arm=Math.sin(stride+Math.PI)*.7*pace
+    line(7,[1,-34],[10+arm*10,-18],[21+arm*9,-22+old*5])
+    g.save();g.translate(23+arm*9,-25+old*5);g.rotate(.25);g.fillStyle='#f2c16e';g.fillRect(-3,-11,15,19);g.restore()
+    g.beginPath();g.arc(4,-55,10,0,7);g.fill();g.fillRect(-9,-64,28,4);g.fillRect(-4,-73,17,10)
+    if(years>=55)line(4,[12,-22],[24,30+bob])
+    g.restore()
+  }
+  const draw=now=>{
+    const t=now-begin,p=plan.findLast(x=>t>=x.start)??plan[0],k=Math.max(0,Math.min(1,(t-p.start)/p.go)),ease=k<.5?4*k**3:1-(-2*k+2)**3/2
+    const place=p.from+(p.to-p.from)*ease,speed=t<p.start||k>=1?0:Math.min(1,12*Math.min(k,1-k)*.9)
+    const held=k>=1?Math.min(1,(t-p.stop)/420)*Math.min(1,Math.max(0,(p.end-t)/380)):0,spin=place*step
+    ring.style.transform=`translateZ(${-radius}px) rotateX(${-2-3*speed}deg) rotateY(${-spin}deg)`
+    const front=((Math.round(place)%sheets.length)+sheets.length)%sheets.length
+    cards.forEach((card,i)=>{
+      const gap=Math.abs(((i*step-spin)%360+540)%360-180),pop=i===front?held:0
+      card.style.opacity=Math.min(1,Math.max(0,(t-150-i*35)/500))*(gap>100?.16:1-gap/125)*(held&&i!==front?1-.55*held:1)
+      card.style.transform=`rotateY(${i*step}deg) translateZ(${radius+70*pop}px) scale(${1+.16*pop})`
+    })
+    if(front!==passed){
+      if(passed!==null&&t>p.start)sound('paper')
+      passed=front;age.textContent=p===plan[0]&&k<.8?'':sheets[front].age+'세'
+    }
+    const index=plan.indexOf(p)
+    if(k>=1&&spoken!==index&&t<p.end){spoken=index;sound('drop');voice.innerHTML=sheets[p.to].voice;voice.classList.add('on')}
+    if(k<1||t>p.end-300)voice.classList.remove('on')
+    stride+=(now-last)/1000*(5+9*speed)*(speed?1:0);last=now
+    walker(sheets[front].age,speed)
+    if(!over)frame=requestAnimationFrame(draw)
+  }
+  frame=requestAnimationFrame(draw)
+  sound('rewind')
+  const timers=[setTimeout(()=>{box.classList.add('dawn');sound('whoosh')},at),setTimeout(()=>close(),total)]
+  function close(){
+    if(over)return
+    over=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);removeEventListener('resize',fit);removeEventListener('keydown',skip,true)
+    box.remove();done()
+  }
+  function skip(e){if(e.key==='Escape'){e.preventDefault();close()}}
+  addEventListener('keydown',skip,true)
+  box.querySelector('.lamp-skip').addEventListener('click',e=>{e.stopPropagation();close()})
+  box.querySelector('.lamp-skip').focus({preventScroll:true})
+}

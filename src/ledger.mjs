@@ -159,7 +159,7 @@ export function lifeBrief(run,records){
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=4){
+function lifeCalls(records,rules=5){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -208,6 +208,30 @@ export function rivalCalls(n){
   })[n]
 }
 
+// 원고에 적힌 이름마다 원고료를 낸다. 겹친 이름에도 내므로 긴 두 장이 늘 유리하지 않다.
+export const FEE=2,PLATE=25
+export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
+
+// 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
+export function soughtName(run,records){
+  const board=run[records.length]
+  if(!board)return ''
+  const letters=board.pages.map(p=>p.letter)
+  const pairs=letters.flatMap((a,k)=>letters.slice(k+1).map(b=>a+b)).map(pair=>{
+    const {kept,names}=pressEntries(board,pair)
+    return {kept,most:kept.length,lean:25*kept.length/names.size-copyFee(board,pair)}
+  })
+  const top=key=>pairs.reduce((a,b)=>b[key]>a[key]?b:a)
+  const {sources,names}=pressEntries(board,''),goal=pressFacts(board).rare[0]
+  const solo=[...names.keys()].filter(slug=>sources[slug].length===1)
+  const outside=pair=>solo.filter(slug=>!pair.kept.includes(slug))
+  const list=[...new Set([...outside(top('most')),...outside(top('lean')),...solo])].map(slug=>names.get(slug))
+  // 편집 목표와 같은 이름, 전에 찾던 이름은 되도록 피한다. 같은 원고를 두 번 만나도 고민이 달라진다.
+  // ‘석상일’과 ‘석상일 (과학자)’처럼 주마다 다른 표기는 같은 이름으로 본다.
+  const plain=name=>name.replace(/ \(.*\)$/,''),asked=records.map(r=>plain(r.sought??''))
+  return list.find(name=>name!==goal&&!asked.includes(plain(name)))??list.find(name=>name!==goal)??list[0]??''
+}
+
 export function secondLead(board,records){
   const past=records[records.length-9]
   if(!past||past.missing.length)return ''
@@ -217,6 +241,7 @@ export function secondLead(board,records){
 export function readerLetter(records){
   const last=records.at(-1)
   if(!last)return ''
+  if(last.sought&&!last.found)return last.sought
   return last.displaced[0]||((records.length%3===1||records.length>=9)?last.missing[0]:'')||''
 }
 
@@ -249,8 +274,15 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const j=i<9?run.slice(0,i).findLastIndex(b=>b.slug===board.slug):-1
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4].includes(rules))return null
+  if(!issue||![1,2,3,4,5].includes(rules))return null
   if(rules>=2)wearOut(issue,records,ad)
+  if(rules>=5){
+    issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records);issue.found=issue.kept.includes(issue.sought)
+    const saving=55-PLATE-issue.fee+(issue.found?6:0)
+    issue.delta+=saving;issue.cash+=saving
+    issue.perks.push('원고료 −'+issue.fee+'만 원')
+    if(issue.found)issue.perks.push('찾던 이름을 실어 +6만 원')
+  }
   const dues=rules>=3?subscription(records):0
   if(dues){issue.delta+=dues;issue.cash+=dues;issue.perks.push('정기구독료 +'+dues+'만 원')}
   issue.ad=ad
@@ -339,6 +371,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
       trustShift('큰 제목 피로',-4-5*recent)
     }
     if(issue.displaced.length)trustShift('옛 지면에서 '+issue.displaced.length+'명 빠짐',-Math.min(18,6*issue.displaced.length))
+    if(rules>=5&&!issue.found)trustShift('찾던 이름 「'+issue.sought+'」 빠짐',-6)
     if(letter){
       if(follow){
         reach-=3
