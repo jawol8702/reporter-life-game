@@ -174,7 +174,9 @@ function revealThree(b,title,previous,firstPick=false){
     ${app.querySelector('.week-change')?`<details class="trio-detail"><summary>지난주와 비교하기</summary>${app.querySelector('.week-change').outerHTML}</details>`:''}
     ${twist?`<div class="reversal">${inkBtn('double-answer','직함을 빼고 같은 사람으로 보면? →','accent')}</div>`:''}
     ${switchName}
-    <div class="quiz-actions">${practice?inkBtn('retry-practice','연습 다시 풀기','line'):''}${inkBtn('edit-now','원고 빼기 →','quiet')}${inkBtn('three-keep',safeText(spotlight(b).name)+' 지키기','quiet')}${inkBtn('three-share','문제 공유','quiet')}</div>
+    <div class="quiz-actions">${practice?inkBtn('retry-practice','연습 다시 풀기','line'):''}${inkBtn('edit-now','본게임 시작 →','quiet')}</div>
+    <details class="quiz-more"><summary>이름 지키기와 문제 공유</summary>
+      ${inkBtn('three-keep',safeText(spotlight(b).name)+' 지키기','line')}${inkBtn('three-share','문제 공유','quiet')}</details>
     <div class="trio-source">${archiveLink({...b,question:'출처: GenRank.com'})}</div>
   </div>`)
   const flip=pop.querySelector('[data-act="double-answer"]')||pop.querySelector('[data-act="three-flip"]')
@@ -248,6 +250,11 @@ function routeBoard(){
   const three=!item&&values.length===1&&/^\d{1,2},\d{1,2},\d{1,2}$/.test(values[0])?
     values[0].split(',').map(k=>items[Number(k)]?.id):[]
   startBoard(i<0?0:i,false,item?.id,three.every(Boolean)&&new Set(three).size===3?three:[])
+  if(i>=0&&query.has('practice')&&!query.has('three')&&!query.has('keep')){
+    const mode=app.querySelector('.game-launch')&&gradingExample(BOARDS[i])?'fold-person':'trio-written'
+    if(query.getAll('practice').length===1&&query.get('practice')===mode&&app.querySelector('.game-launch'))enterPractice(false)
+    else showPanel('연습 링크를 확인하세요','<p>이 판과 맞지 않는 연습 문제예요. 닫고 연습 모드를 선택하면 이 판의 문제를 풀 수 있어요.</p>')
+  }
   if(i<0)showPanel('이 판을 찾지 못했습니다','<p>보관 중인 첫 판을 열었습니다. 상단 제목을 눌러 다른 판을 고를 수 있어요.</p>')
 }
 window.addEventListener('popstate',e=>{
@@ -312,8 +319,14 @@ function menu(action,b){
   if(action==='share'||action==='three-share'){
     const idx=keepIndex(b),items=challengeItems(b)
     const trio=action==='three-share'?selectedTrio.map(id=>items.findIndex(x=>x.id===id)):[]
-    const intro=app.querySelector('.appeal')?.dataset.prompt??(trio.length?trio.map(k=>items[k].name).join(' · ')+' 세 이름, 두 장에 실릴까?':idx<0?'여섯 AI의 기록에서 두 장만 남겨 보세요.':challengeItems(b)[idx].name+' 지키기 · 최대 몇 개가 남을까요?')
-    const value=online?location.origin+rootPath+'/play/'+boardPath(b)+(trio.length?'?three='+trio.join(','):idx<0?'':'?keep='+idx):`마지막 두 장 · ${b.title} · ${b.week} · ${b.revision} | ${intro}`
+    const exercise=practice&&!editing&&!trio.length
+    const fold=exercise&&app.querySelector('.appeal')
+    const link=exercise?'?practice='+(fold?'fold-person':'trio-written'):trio.length?'?three='+trio.join(','):idx<0?'':'?keep='+idx
+    const intro=fold?'연습 모드 · 직함이 달라도 같은 사람으로 보세요. '+fold.dataset.prompt:
+      exercise?'연습 모드 · 이름은 적힌 대로 세세요. 두 장에 함께 실릴 이름을 찾아보세요.':
+      trio.length?trio.map(k=>printedName(items[k])).join(' · ')+' 세 이름, 두 장에 실릴까?':
+      idx<0?'여섯 AI의 기록에서 두 장만 남겨 보세요.':printedName(items[idx])+' 지키기 · 최대 몇 개가 남을까요?'
+    const value=online?location.origin+rootPath+'/play/'+boardPath(b)+link:`마지막 두 장 · ${b.title} · ${b.week} · ${b.revision} | ${intro}`
     showPanel('같은 판에 도전하기',`<p>${safeText(intro)}</p><p>${online?'기록 선택과 정답, 작성한 근거는 공유하지 않습니다.':'오프라인판입니다. 이 HTML 파일과 아래 도전 문구를 함께 전달하세요.'}</p><textarea readonly aria-label="공유 내용">${safeText(value)}</textarea>${inkBtn('copy','복사','primary')}`)
   }
 }
@@ -334,7 +347,7 @@ document.addEventListener('click',async e=>{
   if(a==='rules')return menu('help',b)
   if(a==='home'){
     if(!canLeave())return
-    startBoard(boardIndex,!!protectedId||/[?&]three=/.test(activeUrl))
+    startBoard(boardIndex,!!protectedId||/[?&](?:three|practice)=/.test(activeUrl))
     app.querySelector('[data-act="skip-quiz"]')?.focus({preventScroll:true})
     return
   }

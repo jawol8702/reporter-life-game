@@ -39,6 +39,8 @@ with sync_playwright() as p:
         btn('tutorial').press('Enter')
         assert t.locator('dialog').is_visible()
         assert '김구 독립운동가' in t.inner_text('#tutor-instruction')
+        assert '2026-12-27' in t.inner_text('.tutor .data-ref')
+        assert '/q/historical-best-general' in t.locator('.tutor .data-ref a').get_attribute('href')
         t.screenshot(path=out/f'tutorial{width}.png')
         remove = t.locator('dialog [data-act^="tutor-remove-"]:enabled')
         remove.first.press('Enter')
@@ -85,6 +87,7 @@ with sync_playwright() as p:
             go(a)
         assert '13/14' in t.inner_text('#score').replace(' ', '')
         assert '목표 달성' in t.inner_text('.score-meaning')
+        assert '2026-12-27' in t.inner_text('aside .data-ref')
         go('merge')
         assert '11/12' in t.inner_text('#score').replace(' ', '')
         assert '김구 독립운동가' in t.inner_text('.count-rule') and '같은 사람' in t.inner_text('.count-rule')
@@ -127,6 +130,24 @@ with sync_playwright() as p:
                     assert t.locator('.scoop').is_visible()
                 go('skip-quiz')
                 assert t.locator('.sheet:enabled').count() == 6
+            for slug, pair, pic in [('arts-best-general','DF','arts'),('science-best-general','DE','science-win'),('influential-figures-human-history-ko','BF','world')]:
+                i=t.evaluate("slug=>BOARDS.findLastIndex(b=>b.week==='2026-12-27'&&b.slug===slug)",slug)
+                assert i>=0
+                t.evaluate('i=>startBoard(i)', i)
+                go('skip-quiz')
+                for a in 'ABCDEF':
+                    if a not in pair: go(a)
+                go('seal')
+                assert '목표 달성' in t.inner_text('.score-meaning')
+                study=t.locator('.insight')
+                assert study.is_visible() and study.locator('button').count()==1
+                t.screenshot(path=out/f'{pic}360.png')
+                study.locator('button').click()
+                if pic=='science-win':
+                    assert t.locator('.weeks').evaluate('e=>e.open')
+                else:
+                    go('original')
+                    assert pair in t.locator('aside h2').first.inner_text()
         print(width, 'onboarding passed')
         t.close()
     browser.close()

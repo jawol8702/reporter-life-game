@@ -67,6 +67,7 @@ export function tutorialAction(a, b) {
     <div id="tutor-instruction"><h3><span>${sealed ? '완료' : stage + ' / 4'}</span>${heading}</h3>
       <p>${detail}</p></div>${content}
     ${inkBtn('skip-quiz', sealed ? '본게임 시작' : '건너뛰고 본게임 시작', sealed ? 'primary' : 'tutor-skip')}
+    ${dataReference(b)}
   </section>`)
   pop.querySelector('[data-act="close"]').textContent = '표지로 돌아가기'
   const target = pop.querySelector(`[data-act="${focus}"]`)

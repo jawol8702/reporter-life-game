@@ -476,7 +476,7 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .outcome p a{white-space:nowrap}
 .outcome b{font-family:var(--serif);font-size:1.1em}
 .open .papers>.row{scroll-margin-top:12px}
-.appeal:not(.tried) .outcome,.appeal:not(.tried)~.bonus,.appeal:not(.tried)~.practice-share,.appeal.tried .fold button{display:none}
+.appeal:not(.tried) .outcome,.appeal:not(.tried)~.bonus,.appeal.tried .fold button{display:none}
 .appeal.tried .copyline{min-height:110px}
 .outcome,.feedback:not(:empty){padding-top:10px;font-size:16px;line-height:1.55}
 .feedback{color:var(--red);font-weight:700}
@@ -517,6 +517,15 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 }
 
 .move-result{margin:0 0 10px;font-weight:650;font-size:15px;line-height:1.5;padding:6px 0;border-top:1px dotted var(--rule)}
+.data-ref{font-size:13px;color:var(--muted);line-height:1.45;margin:6px 0 12px}
+.data-ref a{text-underline-offset:2px}
+.insight{margin-block:12px;border-block:1px solid var(--rule);padding:9px 0 12px}
+.insight b{font:800 17px var(--serif)}
+.insight p,.result-steps p{font-size:15px;line-height:1.5;margin:5px 0}
+.insight button,.result-steps button{margin:4px 0;width:100%;min-height:44px}
+.result-steps button.quiet,.replay button.quiet{min-height:44px}
+.replay{justify-content:space-between}
+.quiz-more summary{font-size:14px;padding:9px 0;text-decoration:underline;text-underline-offset:4px}
 .count-rule{border-top:1px solid var(--ink);padding:8px 0 4px;font-size:15px}
 .count-rule p,.score-math{font-size:14px;color:var(--muted)}
 .count-rule+#score,.count-rule+.trial+#score{border-top:0;padding:0}

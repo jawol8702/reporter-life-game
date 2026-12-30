@@ -102,6 +102,7 @@ with sync_playwright() as p:
         tab.screenshot(path=out/f'scoop{width}.png')
         tab.locator('dialog select[data-slot="1"]').select_option(label='이순신')
         assert '모두 남습니다' in tab.locator('dialog .finding').inner_text()
+        tab.locator('.quiz-more summary').click()
         go('three-share')
         text=tab.locator('dialog textarea').input_value()
         assert '이순신' in text and 'file:' not in text and '가능' not in text
