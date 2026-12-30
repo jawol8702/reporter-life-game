@@ -1,4 +1,4 @@
-import { discovery } from './discovery.mjs'
+import { discovery, frequencyContrast } from './discovery.mjs'
 import { initial, remaining, currentPlayer } from './play.mjs'
 import { explain, solve, pledge, singlePage, spotlight, currentIndices, weeklyPairs, trios, openingTrio, flipTrio, doubleAnswer } from './round.mjs'
 export function safeText(x) {
@@ -82,7 +82,7 @@ function readWeek(board,services) {
   return {
     week:board.week, total:tally.total, minPages:tally.minPages,
     best:`${pairs.slice(0,2).join(' / ')}${pairs.length>2?` 외 ${pairs.length-2}쌍`:''} (${tally.best}개)`,
-    names:new Map(x.pages.flatMap(p=>p.items).map(a=>[a.id,a.name])),
+    names:new Map(x.pages.flatMap(p=>p.items).map(a=>[a.id,printedName(a)])),
     missing:pair.every(Boolean)?explain(x,pair).missing:null,
     perfect:tally.best===tally.total?tally.pairs:[]
   }
@@ -337,8 +337,8 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
     ${Object.entries(b.aliases).map(([x,y])=>[y,x].map(id=>archiveLink(b,data.find(a=>a.id===id))).join(' + ')).join('　')}
     <details class="criteria"><summary>${pair} 두 장으로 네 가지 기준 비교</summary>
     <div class="group-options">${[0,1,2,3].map(n=>{
-      const option=grouping(b,n), t=solve(b,option.aliases)
-      return `<button type="button" data-act="group-${n}" class="line" aria-pressed="${mode===n}"><b>${option.title}</b> ${pair} ${t.scores[pair]}/${t.total}개<br>최적 ${t.pairs.join(', ')} · ${t.best}/${t.total}개</button>`
+      const option=grouping(b,n), t=solve(b,option.aliases), proof=trios(b,option.aliases)
+      return `<button type="button" data-act="group-${n}" class="line" aria-pressed="${mode===n}"><b>${option.title}</b> ${pair} ${t.scores[pair]}/${t.total}개<br>최적 ${t.pairs.join(', ')} · ${t.best}/${t.total}개${proof?`<br>세 이름을 못 담는 경우<br>${proof.total}가지 중 ${proof.blocked}가지`:''}</button>`
     }).join('')}</div></details>`:''}
     <label for="reason-note">한 줄 근거 · ${b.aliases?'어떤 표기를 왜 묶거나 구분했나요?':'왜 이 두 기록을 남겼나요?'}</label>
     <textarea id="reason-note" rows="2" maxlength="300" required autocomplete="off" placeholder="원본을 읽고 판단 근거를 적으세요."></textarea>
@@ -356,7 +356,8 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   const feed=status?`<p class="feed" role="status">${safeText(status)}</p>`:''
   const updated=!/실패|못|오류/.test(status)&&/추가했습니다|재검증/.test(status)
   const insight=sealed&&win&&!promise&&!mode&&!b.aliases&&!trial?discovery(boards,index,pair):null
-  const extraTools=sealed&&!mode&&(!win||insight||promise)
+  const contrast=!b.aliases&&(lobby||insight)&&frequencyContrast(b,tally.pairs)
+  const extraTools=sealed&&b.aliases&&!mode&&(!win||promise)
   const nameRule=namePairs(b)
   const recent=!sealed&&state.removed?moveResult(b,state.removed.at(-1),picked,result):''
   const launch=lobby?`<section class="game-launch" aria-label="시작 메뉴">
@@ -370,6 +371,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
       <p><b>이번 판</b>　${safeText(b.title??b.question)}</p>
       <strong>목표　${tally.total}개 중 ${tally.best}개 남기기</strong>
       <p>${b.aliases?`똑같이 적힌 이름은 한 번만 세요.<br>${nameRule[0]}는 다르게 적혀 있어 2개예요.`:'두 장에 똑같이 적힌 이름은 한 번만 세요.'}</p>
+      ${contrast?`<p class="riddle">‘${safeText(contrast.often)}’는 ${contrast.count}장, ‘${safeText(contrast.rare)}’는 한 장에 나와요. 최고점을 받으면 누구의 이름이 남을까요?</p>`:''}
       ${inkBtn('skip-quiz','게임 시작 <span aria-hidden="true">→</span>','primary')}
       ${inkBtn('rules','<b>게임 설명</b><span>규칙과 점수 계산</span>')}
       ${inkBtn('tutorial','<b>튜토리얼</b><span>따라 하며 조작 익히기</span>')}
@@ -424,15 +426,16 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   ${sealed?`<p class="score-meaning">${promise?(missed?'약속한 이름이 빠졌어요.':`약속을 지켰어요. 이 조건에서 최고 ${promise.best}개`):win?'목표 달성! 이 두 장으로 가장 많이 남겼어요.':`목표까지 ${tally.best-result.kept.length}개 부족해요.`}</p>
     <p class="score-math">${[...pair].map(l=>l+' '+result.kept.filter(id=>result.sources[id].includes(l)).length+'개').join(' + ')} − 겹친 이름 ${result.kept.filter(id=>[...pair].every(l=>result.sources[id].includes(l))).length}개</p>`:''}
   ${mission}${advice}
-  ${insight?`<div class="insight"><b>이 판의 발견</b><p>${safeText(insight.text)}</p>
+  ${insight?`<div class="insight"><b>이 판의 발견</b><p>${contrast?`‘${safeText(contrast.often)}’는 ${contrast.count}장에 나와도 ${pair}에는 없어요. ${contrast.letter}에만 나온 ‘${safeText(contrast.rare)}’는 남았어요.`:safeText(insight.text)}</p>
     ${inkBtn(insight.week?'weeks':'pair-'+insight.swap,insight.week?'주별 원고 비교하기':insight.swap+' 두 장으로 확인하기','accent')}</div>`:''}
   ${sealed?dataReference(b):''}
   ${sealed&&(promise?!story.kept:win&&!insight&&story?.cost)?finding:''}
   ${sealed&&trial?inkBtn('original',picked+' 복귀','line write-note'):''}
   ${sealed&&win&&!promise&&!trial&&!insight&&story?.cost?inkBtn('pair-'+story.example,'다른 도전 · '+display(mainName)+' 지키기 ('+story.example+')','line write-note'):''}
-  ${extraTools?`<details class="result-tools"><summary>${b.aliases?'같은 사람으로 묶어 보기 · ':''}근거 쓰기와 저장</summary>`:''}
-  ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',win&&!promise?'accent':'line')}`:''}${inkBtn('notes','세 이름 검증하고 근거 쓰기 ↓','line write-note')}</div>`:''}
+  ${extraTools?`<details class="result-tools"><summary>같은 사람으로 묶어 보기</summary>`:''}
+  ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',win&&!promise?'accent':'line')}`:''}</div>`:''}
   ${extraTools?'</details>':''}
+  ${sealed?inkBtn('notes','세 이름 검증하고 근거 쓰기 ↓','line note-link'):''}
   ${sealed?`<div class="replay">${inkBtn('reset',inkIcon('reset')+'같은 판 재도전','line')}${inkBtn('home','시작 메뉴','quiet')}</div>`:''}
   ${sealed?`<details class="roster"><summary>전체 이름 ${ids.length}개 · 빠진 이름 ${gone.length}개</summary>`:''}
   <div class="ledger">${ids.map((x,i)=>inkBtn('name-'+i,display(x),`${gone.includes(x)?'lost ':''}${x===focus||x===(aliases.get(keep)??keep)?'chosen':''}`)).join('')}</div>

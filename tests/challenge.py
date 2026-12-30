@@ -178,6 +178,7 @@ with sync_playwright() as p:
         tab.screenshot(path=out/f'compare{width}.png')
         tab.locator('dialog [data-act="notes"]').click()
         assert tab.locator('.group-options').is_visible()
+        assert '364가지 중 10가지' in tab.inner_text('.group-options') and '220가지 중 0가지' in tab.inner_text('.group-options')
         tab.fill('#reason-note','<b>이름만으로는 판단할 수 없어요.</b>')
         tab.once('dialog',lambda alert:alert.dismiss())
         go('next')
@@ -200,6 +201,7 @@ with sync_playwright() as p:
         slot.select_option(old)
         assert tab.evaluate("window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
         text=dl.value.path().read_text(encoding='utf-8-sig')
+        assert all(x in text for x in ('김구 독립운동가', '김대중 전 대통령')) and not any(x in text for x in '①②')
         assert '두 쌍 모두 묶기' in text and '11/12' in text and '정약용' in text
         assert '내 예상 1개' in text and '/e/다산-정약용' in text
         if width==1280:
@@ -221,6 +223,7 @@ with sync_playwright() as p:
         assert '12/12' in tab.locator('#score').inner_text()
         if width==1280:
             go('weeks')
+            assert not any(x in tab.inner_text('.weeks') for x in '①②')
             tab.screenshot(path=out/'timeline.png')
             if ('2026-12-13','historical-best-general') in current:
                 report=tab.locator('.fixed-choices')

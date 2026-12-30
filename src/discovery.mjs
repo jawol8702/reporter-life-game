@@ -1,5 +1,17 @@
 import {explain,solve,weeklyPairs} from './round.mjs'
 
+// 최고 조합이 하나이고 자주 나온 이름과 한 번 나온 이름의 결과가 엇갈릴 때만 묻는다.
+export function frequencyContrast(board,pairs){
+  if(pairs.length!==1)return null
+  const {kept,missing,sources}=explain(board,pairs[0])
+  const common=missing.sort((a,b)=>sources[b].length-sources[a].length)[0]
+  const unique=kept.findLast(id=>sources[id].length===1)
+  if(common==null||unique==null||sources[common].length<3)return null
+  const items=board.pages.flatMap(p=>p.items)
+  const name=id=>items.find(x=>x.id===id).name
+  return {often:name(common),rare:name(unique),count:sources[common].length,letter:sources[unique][0]}
+}
+
 export function discovery(boards,index,pair){
   const board=boards[index]
   const {scores,best}=solve(board)

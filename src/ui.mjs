@@ -488,7 +488,7 @@ document.addEventListener('click',async e=>{
         (prediction!==''?'내 예상 '+prediction+'개 · ':'')+'두 장 원본에서 실제 '+pledge(b,pair,protectedId).cost+'개 차이']:[]),
       `보존 ${r.kept.length}/${t.total}개 · 최적 ${t.pairs.join(', ')} ${t.best}/${t.total}개`,
       `누락 ${r.missing.map(id=>`${g.labels.get(id)} (${r.sources[id].join('·')})`).join(', ')||'없음'}`,
-      ...(proof?[`세 이름 · ${proof.ids.map(id=>items.get(id).name).join(' / ')}`,
+      ...(proof?[`세 이름 · ${proof.ids.map(id=>printedName(items.get(id))).join(' / ')}`,
         `선택한 세 이름을 ${proof.distinct}개 항목으로 계산`,
         `15쌍 중 ${proof.pairs.length}쌍 가능 · ${proof.pairs.join(' ')||'세 장 필요'} · 불가능한 조합 ${proof.blocked}/${proof.total}`]:[]),
       `나의 근거 ${reason}`,'','같은 두 장의 기준별 결과',
@@ -500,7 +500,7 @@ document.addEventListener('click',async e=>{
       ...b.pages.map(p=>`${p.letter} · ${p.service}`),
       ...Object.entries(b.aliases??{}).flatMap(([x,y])=>[y,x].map(id=>{
         const item=items.get(id)
-        return `${item.name} · https://www.genrank.com/ko-kr/e/${item.slug}`
+        return `${printedName(item)} · https://www.genrank.com/ko-kr/e/${item.slug}`
       }))
     ]
     if(a==='print-card'){

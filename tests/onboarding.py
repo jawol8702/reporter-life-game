@@ -101,7 +101,8 @@ with sync_playwright() as p:
         swap = better.get_attribute('data-act').split('-')[1]
         assert len(set('AB') & set(swap)) == 1 and '5개' in better.inner_text()
         t.screenshot(path=out/f'improve{width}.png')
-        assert not btn('merge').count() and not btn('notes').count()
+        assert not btn('merge').count() and btn('notes').count()
+        assert t.locator('aside .better-swap').is_visible()
         t.locator('aside .result-tools summary').click()
         assert btn('merge').count() and btn('notes').count()
         better.click()
@@ -137,6 +138,10 @@ with sync_playwright() as p:
                 i=t.evaluate("slug=>BOARDS.findLastIndex(b=>b.week==='2026-12-27'&&b.slug===slug)",slug)
                 assert i>=0
                 t.evaluate('i=>startBoard(i)', i)
+                if pic=='arts':
+                    assert all(x in t.inner_text('.game-launch') for x in ['양혜규','4장','정미래','한 장'])
+                    assert 'DF' not in t.inner_text('.game-launch')
+                    t.screenshot(path=out/'arts-start360.png')
                 go('skip-quiz')
                 for a in 'ABCDEF':
                     if a not in pair: go(a)
@@ -144,6 +149,9 @@ with sync_playwright() as p:
                 assert '목표 달성' in t.inner_text('.score-meaning')
                 study=t.locator('.insight')
                 assert study.is_visible() and study.locator('button').count()==1
+                assert btn('notes').count()
+                if pic=='arts':
+                    assert all(x in study.inner_text() for x in ['양혜규','정미래','DF'])
                 t.screenshot(path=out/f'{pic}360.png')
                 study.locator('button').click()
                 if pic=='science-win':

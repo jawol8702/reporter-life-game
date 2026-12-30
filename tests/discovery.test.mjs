@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import boards from '../data/snapshot.json' with {type:'json'}
 import {solve} from '../src/round.mjs'
-import {discovery} from '../src/discovery.mjs'
+import {discovery,frequencyContrast} from '../src/discovery.mjs'
 
 const board=(slug,week='2026-12-27')=>boards.find(b=>b.slug===slug&&b.week===week)
 const science=[board('science-best-general','2026-12-20'),board('science-best-general')]
@@ -54,4 +54,14 @@ test('세계사에서는 빠질 이름을, 미술에서는 새롭게 실리는 �
   const art=discovery([board('arts-best-general')],0,'DF')
   assert.ok(art.swap.includes('E'))
   assert.match(art.text,/DF.*김아영.*크리스틴 선 킴.*5개.*14개.*12개/)
+})
+
+test('여러 장에 나온 이름이 유일한 최고 조합에서 빠질 때만 질문을 만든다',()=>{
+  const art=board('arts-best-general')
+  assert.deepEqual(frequencyContrast(art,['DF']),{often:'양혜규',rare:'정미래',count:4,letter:'F'})
+  assert.equal(frequencyContrast(art,['DF','EF']),null)
+  assert.equal(frequencyContrast(science[1],['DE']),null)
+  const changed=structuredClone(art)
+  for(const p of changed.pages)for(const item of p.items)if(item.name==='양혜규')item.name='새 이름'
+  assert.equal(frequencyContrast(changed,['DF']).often,'새 이름')
 })
