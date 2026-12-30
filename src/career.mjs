@@ -166,14 +166,15 @@ function mountLife(){
   // 인쇄 전에는 방향만 보여 준다. 숫자를 다 보여 주면 전부 눌러 보고 큰 값을 고르게 된다.
   const drift=(d,big)=>`<b role="img" class="${d<0?'debit':d?'credit':''}" aria-label="${!d?'그대로':(Math.abs(d)>=big?'크게 ':'조금 ')+(d<0?'내림':'오름')}">${!d?'→':(d<0?'↓':'↑').repeat(Math.abs(d)>=big?2:1)}</b>`
   const unsure=goal=>/조회|현금/.test(goal)
-  function outlook(r,brief){
+  // 인쇄소 약속은 발행해야 알 수 있으므로, 화살표는 그 약속을 뺀 계산(hint)으로 그린다.
+  function outlook(r,brief,hint){
     return `<div class="forecast" aria-live="polite"><div class="cash-row"><b>${unsure(brief.goal)?'목표는 발행해 봐야 압니다':r.met?'목표 달성':'목표 미달'}</b>
-      <span>돈 ${drift(r.delta,20)}</span><span>독자 신뢰 ${drift(r.change,10)}</span><span>업계 영향력 ${drift(r.influenceChange??0,8)}</span>
+      <span>돈 ${drift(hint.delta,20)}</span><span>독자 신뢰 ${drift(hint.change,10)}</span><span>업계 영향력 ${drift(hint.influenceChange??0,8)}</span>
       ${r.contact?`<span>${html(people[r.contact])} 약속 ${r.contact==='press'?'<b>발행 후 확인</b>':`<b class="${r.promiseKept?'credit':'debit'}">${r.promiseKept?'지킴':'어김'}</b>`}</span>`:''}${r.perks.some(x=>x.startsWith('정기구독 끊김'))?'<span>구독 <b class="debit">끊김</b></span>':''}</div>`
   }
   function desk(){
     const n=records.length,brief=shift(),b=board(),{ban}=pressFacts(b),prev=book()
-    const full=picked.length===2
+    const full=picked.length===2,secret=contact==='press'?'':contact
     const letter=readerLetter(records),clash=rivalCalls(n+1),lead=secondLead(b,records)
     const old=records[n-9]
     const singled=new Set(b.pages.flatMap(p=>p.items.filter(x=>!b.pages.some(q=>q!==p&&q.items.some(y=>y.slug===x.slug))).map(x=>x.slug)))
@@ -195,7 +196,7 @@ function mountLife(){
     }).join('')
     const slots=[0,1].map(i=>action('slot'+i,picked[i]?`<b>${picked[i]}</b> 빼기 ×`:`${i+1}번 칸 ＋`,'typeslot')).join('')
     const policies=Object.entries(marks).map(([k,v],i)=>{
-      const alt=full&&lifeIssue(run,records,picked,k,'',ad,contact,decision())
+      const alt=full&&lifeIssue(run,records,picked,k,'',ad,secret,decision())
       const help=['사실 위주',full?(prev.cash<20?'운영비 20만 필요':'누락 없음'):'한 이름 더 취재','조회수 높이기'][i]
       return action(k,`${art(['pen','lens','type'][i])}<b>${v}</b><small>${alt?'돈 '+drift(alt.delta,20)+' 신뢰 '+drift(alt.change,10):help}</small>`,'tool '+(policy===k?'chosen':''),!alt)
     }).join('')
@@ -229,7 +230,7 @@ function mountLife(){
       <div><b>장 사장</b>　“${ban} 원고를 빼면 ${45+10*Math.sign(prev.ties.ads)-adCut(prev)}만 원 드리죠.${adCut(prev)?' 읽는 사람이 줄었잖습니까.':''}”<br><span>${picked.includes(ban)?ban+' 선택 중 · 교체해야 수락 가능':ad?'광고 계약 중 · 신뢰 −'+(16+adHurt(prev)):contact==='ads'?'아직 미계약 · ‘광고 받기’를 눌러야 약속 이행':'수락 시 신뢰 −'+(16+adHurt(prev))+(subscription(records)?' · 정기구독 끊김':'')+' · 버튼을 눌러 계약'}</span></div></div>`:''}
     ${letter?`<div class="letter-row">${action('follow',`<b>제${n}호 독자 편지　·　${html(letter)}</b><br>${follow?'✓ 후속란에 싣기 취소':'별도 후속란에 싣기'}`,follow?'on':'')}
       <small>게재　운영비 −12만 · 신뢰 +6 · 영향력 −3<br>보류　신뢰 −6 · 영향력 +2<br>후속란은 연봉 약정의 누락 복원에서 제외</small></div>`:''}
-    <div class="rack ${full?'ready':''}">${full?outlook(r,brief)+ahead+'</div>':forecast(shown,prev,'현재 장부')}
+    <div class="rack ${full?'ready':''}">${full?outlook(r,brief,secret===contact?r:lifeIssue(run,records,picked,policy,rescue,ad,secret,decision()))+ahead+'</div>':forecast(shown,prev,'현재 장부')}
     ${action('print',art('lever')+'<b>인쇄하기</b>','lever',!full)}</div>
     <small>${!full?'새 조합은 세 번까지 펼쳐 볼 수 있어요.':'정확한 숫자는 발행한 뒤 가판대에서 공개됩니다. 손잡이를 당기면 확정.'}</small>
     ${ledgerMore(shown,prev,'지금 인맥')}
@@ -278,7 +279,8 @@ function mountLife(){
     if(i>=9&&r.displaced.length)return turn([`“${html(r.displaced[0])}, 예전엔 이 지면에서 봤는데….” 순자 씨가 옛 신문을 꺼낸다.`,`“제${i-8}호에 있던 ${html(r.displaced[0])} 이야기는 어디 갔어요?”`])
     if(i===8)return '“이제 이 동네에선 기자님 이름도 다 알아요.” 순자 씨가 내 이름을 짚는다.'
     if(i===11)return '학생 둘이 신문을 나눠 든다. “읽고 나면 나도 빌려 줘.”'
-    if(r.mood==='cold')return turn(['단골이 신문을 제자리에 놓는다. “기다린 기사는 이게 아닌데…”',`“${name} 이야기는 다음에 나오나요?” 손님이 빈손으로 돌아선다.`,'순자 씨가 남은 부수를 센다. “오늘은 좀 남네.”'])
+    if(r.mood==='cold'&&r.letter&&!r.decision.follow)return turn([`“편지에 「${html(r.letter)}」 이야기를 부탁했는데, 답이 없네요.” 손님이 신문을 도로 놓는다.`,`순자 씨가 편지 한 통을 내민다. “「${html(r.letter)}」 기다리던 손님이 그냥 갔어.”`])
+    if(r.mood==='cold')return turn(['단골이 신문을 제자리에 놓는다. “기다린 기사는 이게 아닌데…”',r.missing.length?`“${name} 이야기는 다음에 나오나요?” 손님이 빈손으로 돌아선다.`:'손님이 1면을 훑고는 말없이 돌아선다.','순자 씨가 남은 부수를 센다. “오늘은 좀 남네.”'])
     if(r.mood==='quiet')return turn([`“${name} 이야기를 찾고 있는데요.” 단골이 신문을 펼친다.`,'출근길 손님이 말없이 동전을 놓고 한 부를 집어 간다.','“늘 보던 걸로 한 부요.” 단골이 지갑을 꺼낸다.'])
     return turn(['순자 씨가 신문 두 부를 꺼낸다. “한 부는 저 학생 몫이야.”','“오늘은 한 부 더 주세요. 집에서도 같이 읽게요.”','“방금 마지막 한 부 나갔어.” 순자 씨가 빈 매대를 두드린다.'])
   }

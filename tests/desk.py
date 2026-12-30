@@ -84,4 +84,20 @@ with sync_playwright() as p:
             assert '최대' in t.inner_text('.street-bottom')
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
+    # 전부 실은 지면에 이름이 없다고 하지 않는다. 신뢰가 떨어진 이유인 편지를 말한다.
+    t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce')
+    t.goto(Path('기자의 인생.html').resolve().as_uri())
+    t.evaluate("""()=>{const run=careerRun(BOARDS).slice(0,9),d=(evening='')=>({evening,follow:false,rules:4})
+      localStorage.setItem('press:reporter:1',JSON.stringify({keys:run.map(b=>b.week+'/'+b.slug+'/'+b.revision),heart:-1,evening:'',choices:['sales','story'],
+        editions:[['BC','honest','',false,'senior',d()],['DF','honest','',false,'press',d()],['BE','honest','',false,'senior',d()],['CF','lens','알렉산드로스 대왕',false,'press',d('home')],
+          ['DE','honest','',false,'senior',d()],['CE','lens','정약용',false,'press',d()],['DF','honest','',false,'politics',d('work')]]}))}""")
+    t.reload()
+    go=lambda k:t.locator(f'#career [data-job="{k}"]').first.click()
+    go('phone');go('answer') if t.locator('[data-job="answer"]').count() else (go('next'),go('answer'))
+    assert '제8호' in t.inner_text('.folio-top'),t.inner_text('.folio-top')
+    go('B');go('F');arrows=lambda:[re.sub(r'.*?([↑↓→]+)$',r'\1',x) for x in t.locator('.forecast .cash-row span').all_inner_texts() if re.search('[↑↓→]',x)]
+    before=arrows();go('call-press');go('promise');assert '발행 후 확인' in t.inner_text('.forecast') and arrows()==before,(before,arrows())
+    go('print');line=t.inner_text('.street-art p')
+    assert '빠진 이름　없음' in t.inner_text('.cutting') and '편지' in line and '이불' in line,line
+    print('편지와 약속 비밀 passed',line,flush=True)
     browser.close()
