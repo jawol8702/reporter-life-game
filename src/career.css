@@ -249,3 +249,45 @@
  .contract-sheet p{font-size:15px}
  #career .sign-row .gold{width:100%}
 }
+
+#career .after-hours svg{width:100%;border:1px solid #eec88b66;margin-bottom:10px}
+#career .after-hours h2{font:900 clamp(25px,3vw,36px) var(--serif);margin:12px 0}
+.after-hours p{margin:14px 0}
+#career .night-option{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;flex-wrap:wrap;gap:6px;background:#f6e8c7;color:var(--pine);padding:16px;margin:7px 0;font:800 18px var(--serif);border-bottom:4px solid #b39a71}
+#career .night-option small{color:#86361f;font:700 14px Pretendard,sans-serif}
+#career .night-option:enabled:hover{color:#793319;background:#fff0bf}
+.letter-row,.rivalry{border-block:1px dashed #d6c6a277;padding:8px 0;margin-block:10px;color:#ffdfa7;font-size:15px}
+.letter-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#career .letter-row button{text-align:left;background:#e7d3a5;color:var(--pine);padding:9px;flex:auto;font-size:15px}
+#career .letter-row button.on{background:#b7ddbd}
+#career .letter-row button:hover:enabled{color:#712f19}
+.letter-row small{font-size:14px}
+#career .opposing{outline:1px solid var(--sun);outline-offset:2px}
+.follow-cut,.mail-line{padding:7px 0;border-block:1px dashed #967044;color:#722e19}
+#career .follow-cut a{color:inherit;text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){
+ .steam{animation:nightair 3.5s infinite ease-in-out}
+ @keyframes nightair{0%,100%{opacity:.3;translate:0 5px}50%{opacity:.75;translate:4px -8px}}
+}
+@media(max-width:700px){
+ #career .after-hours svg{width:100%;max-height:25svh}
+ #career .after-hours p{margin:8px 0;font-size:15px}
+ #career .after-hours .night-option{padding:11px}
+}
+
+#career .mail-line a{color:inherit;text-decoration:underline}
+#career .contract-sheet summary{font-size:14px;cursor:pointer;color:#70361f;padding:6px 0}
+#career .contract-sheet summary:hover{color:#3f2417}
+#career .offer:disabled{opacity:.88}
+#career .offer strong{font-size:15px}
+@media(max-width:700px){
+ #career .negotiation{margin-top:5px}
+ #career .contract-sheet{padding:13px}
+ #career .contract-sheet h2{font-size:24px;padding:8px 0;margin-bottom:8px}
+ #career .contract-sheet h2 span{font-size:15px}
+ #career .contract-sheet .review-reason{font-size:14px;margin:8px 0}
+ #career .contract-sheet .goal-slip{font-size:15px;padding:6px 0}
+ #career .contract-sheet .offer{padding:8px 10px}
+ #career .contract-sheet .sign-row{margin-top:5px;padding-top:8px;gap:5px}
+ #career .sign-row .gold{padding:9px;font-size:16px}
+}

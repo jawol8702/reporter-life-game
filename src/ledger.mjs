@@ -103,9 +103,9 @@ function lifeAssignment(run,records){
   const oldPair=past?.pair
   const ad='광고주 장 사장',printer='인쇄소 오 반장',writer='선배 윤서',reader='가판대 순자 씨'
   const last=records.at(-1)
-  const memory=last?.contact==='senior'&&i===1?(last.promiseKept?'첫 약속, 지켜 줬네요. ':'약속한 원고와 다르더군요. '):last?.ad?'광고 계약 얘기 들었어요. ':last?.saved?'추가 취재, 잘 읽었어요. ':
+  const memory=last?.contact==='senior'&&i===1?(last.promiseKept?'첫 약속, 지켜 줬네요. ':'약속한 원고와 다르더군요. '):last?.ad?'광고 계약 얘기 들었어요. ':last?.saved?'제'+i+'호 「'+last.saved+'」 취재, 잘 읽었어요. ':
     last?.policy==='type'?'그 큰 제목, 멀리서도 보이던데요. ':
-    last?.met?'지난 목표, 달성하셨네요. ':last?.missing.length?'지난 호엔 '+last.missing.length+'개가 빠졌네요. ':'지난 호는 아쉬웠어요. '
+    last?.met?'제'+i+'호 '+last.pair+' 조합, 목표를 이뤘군요. ':last?.missing.length?'지난 호엔 '+last.missing.length+'개가 빠졌네요. ':'지난 호는 아쉬웠어요. '
   const jobs=[
     [writer,'옆자리 윤서예요. 첫 특집은 두 원고를 대조해서 사실만 간결하게 써 봐요.','스트레이트 기사 발행',r=>r.policy==='honest',0,5],
     [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',best+'개 이상 싣기',r=>r.kept.length>=best,15,0],
@@ -120,7 +120,7 @@ function lifeAssignment(run,records){
       past?.missing.length?'창간호 누락 1개 이상 복원':'첫 호처럼 전부 싣기',r=>past.missing.length?r.echo.length>0:!r.missing.length,0,6],
     [writer,'자료실에서 누렇게 바랜 두 장을 찾았어요. 오늘은 다른 조합으로 읽어 봐요.',oldPair+' 외 조합, '+(best-1)+'개 이상',r=>r.pair!==oldPair&&r.kept.length>=best-1,15,0],
     [printer,'예전 납활자가 서랍에 남았더군요. 이 이름부터 다시 찍어 볼까요?',target+' 싣고 광고 거절',r=>r.kept.includes(target)&&!r.ad,0,5],
-    [writer,'그 가판대 학생, 오늘 수습으로 왔어요. 선배가 한 수 가르쳐 주세요.',best+'개 이상 스트레이트 기사',r=>r.kept.length>=best&&r.policy==='honest',20,0],
+    [writer,'지우가 벌써 첫 단독을 준비하네요. 오늘은 선배가 한 수 보여 주세요.',best+'개 이상 스트레이트 기사',r=>r.kept.length>=best&&r.policy==='honest',20,0],
     [ad,'새 기자가 당차네요. 오늘은 계약 없이도 팔 수 있다던데?','광고 없이 조회 4,500회',r=>!r.ad&&r.views>=4500,15,0],
     [reader,'우리 학생 첫 원고가 왔어요. 제목만 보고 지나치는 일은 없었으면 해요.',ban+' 원고 포함, 자극적 제목 피하기',r=>r.pair.includes(ban)&&r.policy!=='type',0,6],
     [printer,'제 마지막 야근입니다. 필름 한 통에 최대한 많이 담아 봅시다.','누락 '+(total-best)+'개 이하',r=>r.missing.length<=total-best,25,0],
@@ -133,7 +133,7 @@ function lifeAssignment(run,records){
   const age=[24,26,28,30,32,35,37,40,43,45,48,51,53,55,57,60,63,65][i]
   const role=['수습기자','취재기자','선임기자','특별취재기자','수석기자','대기자'][Math.floor(i/3)]
   const quote=(last?memory:'')+line
-  const prize=cash?'운영비 +'+cash+'만 원':'평판 최대 +'+trust
+  const prize=cash?'운영비 +'+cash+'만 원':'신뢰 최대 +'+trust
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
@@ -144,24 +144,29 @@ export function lifeBrief(run,records){
 function lifeCalls(records){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
+  const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
   const calls=[
-    [1,'senior','선배 윤서','스트레이트',r=>r.policy==='honest','평판',4,3,
+    [1,'senior','선배 윤서','스트레이트',r=>r.policy==='honest','신뢰',4,3,
       ['약속한 원고만 봐 줄게요.','첫 문장부터 같이 읽죠. 사실만 단정하게 써 봐요.','오늘도 같이 봐요. 교정까지 맡을게요.']],
-    [1,'press','인쇄소 오 반장','조회 3천 회 이상',r=>r.views>=3000,'현금',7,4,
+    [1,'press','인쇄소 오 반장','조회 '+quota.toLocaleString('ko-KR')+'회 이상',r=>r.views>=quota,'현금',7,4,
       ['지난번 정산이 걸려요. 반품은 직접 맡아요.','많이 팔릴 거면 종이는 한꺼번에 싸게 떼죠.','단골 몫은 빼뒀어요. 종잇값 더 깎아 줄게요.']],
     [4,'ads','돈줄 장 사장','광고 수락',r=>r.ad,'현금',8,5,
       ['이번엔 계약부터 확인합시다.','광고 자리를 잡아 주시면 배달비도 보태죠.','늘 고맙습니다. 배달 트럭 한 대 더 보내죠.']],
-    [7,'politics','가상 정치인 한 의원','광고 없이 스트레이트·탐사',r=>!r.ad&&r.policy!=='type','평판',5,4,
+    [7,'politics','가상 정치인 한 의원','광고 없이 스트레이트·탐사',r=>!r.ad&&r.policy!=='type','신뢰',5,4,
       ['이번엔 답변을 서면으로만 드리죠.','광고와 분리된 차분한 지면이라면 공개 질의에 응하죠.','지난 보도 잘 봤습니다. 추가 질문도 받겠습니다.']],
     [10,'junior','후배 지우','탐사 기사',r=>r.policy==='lens','현금',10,3,
       ['이번엔 취재 일정이 확실한 거죠?','제가 발로 뛸게요. 취재비를 아낄 수 있어요.','선배, 동선까지 다 짜 놨어요. 오늘은 제게 맡겨요!']]
   ]
   return calls.filter(([start])=>records.length>=start-1).map(([,id,name,condition,check,unit,base,loss,lines])=>{
     const level=ties?.[id]??0
-    const line=lines[1+Math.sign(level)]
-    const reward=base+level
+    const prior=records.findLastIndex(r=>r.contact===id)
+    const line=prior<0?lines[1+Math.sign(level)]:records[prior].promiseKept?
+      ({senior:'제'+(prior+1)+'호 교정쇄를 펴 봐요. 이번에도 사실만 남깁시다.',press:'제'+(prior+1)+'호는 잘 팔렸죠. 이번엔 '+quota.toLocaleString('ko-KR')+'회는 읽혀야 합니다.',junior:'제'+(prior+1)+'호 취재 수첩, 아직 갖고 있어요. 한 번 더 나갈까요?',politics:'제'+(prior+1)+'호처럼 광고와 거리를 두면 답하겠습니다.',ads:'제'+(prior+1)+'호 때처럼 한 칸 비워 주시죠.'})[id]:
+      '제'+(prior+1)+'호 약속은 어긋났죠. '+lines[0]
+    const overtime=id==='junior'&&records.at(-1)?.decision&&records.slice(-2).some(r=>r.contact==='junior')
+    const reward=overtime?Math.max(2,base+level-8):base+level
     const suffix=unit==='현금'?'만 원':''
-    const effect=(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
+    const effect=(overtime?'연속 동행으로 지원금 8만 원 감소. ':'')+(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
     return {id,name,line,effect,check,unit,reward,loss,suffix}
   })
 }
@@ -170,7 +175,30 @@ export function contactsFor(records){
   return lifeCalls(records).map(({id,name,line,effect})=>({id,name,line,effect}))
 }
 
-export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact=''){
+export function rivalCalls(n){
+  return ({
+    4:['senior','ads','윤서는 첫 단독을 광고 없이 내자고 한다. 장 사장은 그 자리를 사겠다고 한다.'],
+    7:['politics','ads','한 의원은 광고 없는 질의응답을, 장 사장은 전면 광고를 요구한다.'],
+    10:['junior','senior','지우는 취재를 더 하자고 한다. 윤서는 사실만 간결히 쓰고 마감하자고 한다.'],
+    13:['junior','ads','지우가 더 취재할 그 자리를 장 사장이 사겠다고 한다.'],
+    16:['politics','ads','한 의원의 공개 답변과 장 사장의 마지막 광고가 한 칸을 두고 맞선다.'],
+    18:['senior','junior','윤서는 마지막 호를 담백하게, 지우는 마지막 한 사람까지 취재하자고 한다.']
+  })[n]
+}
+
+export function secondLead(board,records){
+  const past=records[records.length-9]
+  if(!past||past.missing.length)return ''
+  return pressFacts(board).rare[0]||past.kept[0]
+}
+
+export function readerLetter(records){
+  const last=records.at(-1)
+  if(!last)return ''
+  return last.displaced[0]||((records.length%3===1||records.length>=9)?last.missing[0]:'')||''
+}
+
+export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',decision=null){
   const i=records.length,board=run[i]
   if(!board||policy==='bribe'||typeof ad!=='boolean'||(ad&&i<3))return null
   const last=records.at(-1)
@@ -182,11 +210,13 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='')
   if(!issue)return null
   issue.ad=ad
   issue.contact=contact
-  issue.promiseKept=call?call.check(issue):null
+  const opposedAd=decision&&rivalCalls(i+1)?.[1]==='ads'&&contact===rivalCalls(i+1)[0]
+  issue.promiseKept=call?call.check(issue)&&!(opposedAd&&ad):null
   issue.reference=i>=9?i-9:j>=0&&Date.parse(board.week)-Date.parse(run[j].week)===604800000?j:-1
   issue.displaced=i>=9?records[i-9].kept.filter(name=>issue.missing.includes(name)):[]
   for(const id of ['senior','politics','junior'])issue.ties[id]=last?.ties[id]??0
   if(i<3)issue.ties.ads=0
+  let overflow=0
   if(call){
     const kept=issue.promiseKept
     const before=last?.ties[contact]??0
@@ -196,17 +226,24 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='')
       issue.cash+=amount
       issue.delta+=amount
     }else{
+      if(decision&&amount>0)overflow=Math.max(0,amount+issue.trust-100)
       amount=Math.min(100-issue.trust,Math.max(-issue.trust,amount))
       issue.trust+=amount
     }
-    issue.perks.push(call.name+(kept?' 약속 이행 ':' 약속 불이행 ')+call.unit+' '+(amount>0?'+':'')+amount+call.suffix)
+    issue.perks.push(call.name+(kept?' 약속 이행 ':' 약속 불이행 ')+(overflow&&!amount?'신뢰 상한':call.unit+' '+(amount>0?'+':'')+amount+call.suffix))
   }
   if(i>=9){
     issue.echo=records[i-9].missing.filter(name=>issue.kept.includes(name))
     const bonus=Math.min(100-issue.trust,2*issue.echo.length)
-    if(bonus)issue.perks.push('누락 복원 평판 +'+bonus)
+    if(bonus)issue.perks.push('누락 복원 신뢰 +'+bonus)
     issue.trust+=bonus
   }
+  const prior=last?.influence??35
+  if(decision&&prior>=60&&policy==='lens'){
+    issue.delta+=12;issue.cash+=12
+    issue.perks.push('업계 취재 지원 +12만 원')
+  }
+  if(decision?.follow){issue.delta-=12;issue.cash-=12}
   const {check,cash,trust}=lifeAssignment(run,records)
   issue.met=check(issue)
   if(issue.met){
@@ -214,7 +251,60 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='')
     issue.delta+=cash
     const gain=Math.min(100-issue.trust,trust)
     issue.trust+=gain
-    issue.perks.push('목표 달성 '+(cash?'운영비 +'+cash+'만 원':gain?'평판 +'+gain:'평판 최고치 유지'))
+    issue.perks.push('목표 달성 '+(cash?'운영비 +'+cash+'만 원':gain?'신뢰 +'+gain:'신뢰 최고치 유지'))
+  }
+  // 구버전 발행 기록은 당시 계약과 잔액이 바뀌지 않게 기존 방식으로 재생한다.
+  if(decision!==null){
+    const {follow=false,evening=''}=decision
+    const letter=readerLetter(records)
+    if(typeof follow!=='boolean'||(follow&&!letter)||!['','home','work'].includes(evening)||(evening&&(!i||i%3)))return null
+    issue.decision={follow,evening}
+    issue.letter=letter
+    const clashing=rivalCalls(i+1)
+    let reach=policy==='type'?8:policy==='lens'?4:0
+    if(overflow){reach+=overflow;issue.perks.push('약속의 초과 신뢰 → 영향력 +'+overflow)}
+    if(ad)reach+=7
+    if(call)reach+=issue.promiseKept?4:-6
+    if(clashing&&clashing.slice(0,2).includes(contact)){
+      const other=contact===clashing[0]?clashing[1]:clashing[0]
+      issue.rival=other
+      const name=lifeCalls(records).find(c=>c.id===other).name
+      const before=issue.ties[other]
+      issue.ties[other]=Math.max(-3,before-1)
+      issue.perks.push(name+'의 제안 거절 · 인맥 '+(before===-3?'최저':'−1'))
+    }
+    const trustShift=(label,value)=>{
+      const before=issue.trust
+      issue.trust=Math.max(0,Math.min(100,before+value))
+      const diff=issue.trust-before
+      issue.perks.push(label+' 신뢰 '+(diff>0?'+':'')+diff)
+    }
+    const lead=secondLead(board,records)
+    if(lead){
+      const old=records[i-9]
+      issue.rewrite=issue.pair!==old.pair&&issue.kept.includes(lead)
+      issue.headline=issue.rewrite?'새 원고로 다시 만난 「'+lead+'」':issue.pair===old.pair?'제'+(i-8)+'호와 같은 두 장, 이번에도 '+issue.kept.length+'명':'새 지면에서 사라진 「'+lead+'」'
+      reach+=issue.rewrite?6:-4
+      issue.perks.push(issue.rewrite?'새 조합으로 이름 지킴 · 영향력 +6':'재편집 과제 미달 · 영향력 −4')
+    }
+    if(policy==='type'){
+      const recent=records.slice(-3).filter(r=>r.policy==='type').length
+      trustShift('큰 제목 피로',-4-5*recent)
+    }
+    if(issue.displaced.length)trustShift('옛 지면에서 '+issue.displaced.length+'명 빠짐',-Math.min(18,6*issue.displaced.length))
+    if(letter){
+      if(follow){
+        reach-=3
+        trustShift('후속란 −12만 원',6)
+      }else{
+        reach+=2
+        trustShift('독자 편지 보류',-6)
+      }
+    }
+    if(evening==='home')trustShift('저녁에 읽은 독자 편지',5)
+    if(evening==='work')reach+=8
+    issue.influence=Math.max(0,Math.min(100,prior+reach-(i>=9?6:0)))
+    issue.influenceChange=issue.influence-prior
   }
   if(contact!=='press')issue.ties.press=Math.max(-3,Math.min(3,(last?.ties.press??0)+(issue.cash>=0?1:-1)))
   issue.change=issue.trust-(last?.trust??50)

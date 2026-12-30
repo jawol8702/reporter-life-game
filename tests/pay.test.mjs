@@ -89,3 +89,14 @@ test('15호 약속은 18호에 정산하고 마지막 계약은 개인 성과급
   assert.equal(retired.salary,done.salary+offer.amount)
   assert.equal(retired.pledge,'')
 })
+
+test('새 경력은 취재 두 건이 필요하며 기존 계약은 한 건 조건을 유지한다',()=>{
+  const legacy=issues([...first,'lens','type','type'])
+  const updated=legacy.map(r=>({...r,decision:{}}))
+  assert.equal(payReview(updated,['sales']).salary,3200)
+  assert.ok(payReview(legacy,['sales']).salary>3200)
+  const third=updated.slice(0,3)
+  const sales=payReview(third).review.offers[2]
+  assert.match(sales.commitment,/2회 약정/)
+  assert.ok(payReview(third,['sales']).last.includes(sales.commitment))
+})

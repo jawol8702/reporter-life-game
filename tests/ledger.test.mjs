@@ -137,7 +137,7 @@ test('수습 동안 광고와 인맥이 잠기고 4호부터 세 기사 유형�
   }
 })
 
-test('18호의 목표에 도달할 수 있고 전반 누락을 후반에 되찾으면 평판에 반영한다',()=>{
+test('18호의 목표에 도달할 수 있고 전반 누락을 후반에 되찾으면 신뢰에 반영한다',()=>{
   const run=careerRun(data),records=[],goals=new Set(),roles=new Set()
   for(let i=0;i<18;i++){
     const brief=lifeBrief(run,records)
@@ -185,7 +185,7 @@ test('경력에 따라 통화 상대가 열리며 잠긴 상대와 복수 통화
   assert.deepEqual(contactsFor(records),[])
 })
 
-test('선배와의 약속은 당일 평판과 다음 통화의 대사·보상에 반영되고 건너뛰어도 관계가 남는다',()=>{
+test('선배와의 약속은 당일 신뢰와 다음 통화의 대사·보상에 반영되고 건너뛰어도 관계가 남는다',()=>{
   const run=careerRun(data)
   const good=lifeIssue(run,[],'AB','honest','',false,'senior')
   const bad=lifeIssue(run,[],'AB','type','',false,'senior')
@@ -218,13 +218,13 @@ test('인쇄소·돈줄·가상 정치인·후배와의 약속은 지키면 이�
   }
 })
 
-test('평판이 바닥이어도 약속 불이행은 인맥에 남고 차감액을 부풀리지 않는다',()=>{
+test('신뢰가 바닥이어도 약속 불이행은 인맥에 남고 차감액을 부풀리지 않는다',()=>{
   const run=careerRun(data),records=[]
   while(records.length<6)records.push(lifeIssue(run,records,'AB','type'))
   const broken=lifeIssue(run,records,'AB','type','',false,'politics')
   assert.equal(broken.trust,0)
   assert.equal(broken.ties.politics,-1)
-  assert.match(broken.perks.join(' '),/불이행 평판 0/)
+  assert.match(broken.perks.join(' '),/불이행 신뢰 0/)
 })
 test('같은 원칙 보도라도 이름을 적게 실은 첫 호와 가장 많이 실은 첫 호의 가판대는 다르다',()=>{
   const run=careerRun(data)
@@ -232,7 +232,7 @@ test('같은 원칙 보도라도 이름을 적게 실은 첫 호와 가장 많�
   assert.equal(lifeIssue(run,[],'BC','honest').mood,'warm')
 })
 
-test('평판이 상한과 하한에 닿아도 지면에 대한 독자 반응은 사라지지 않는다',()=>{
+test('신뢰가 상한과 하한에 닿아도 지면에 대한 독자 반응은 사라지지 않는다',()=>{
   const run=careerRun(data)
   const old=lifeIssue(run,[],'BC','honest')
   const popular=lifeIssue(run,[{...old,trust:100}],'DE','honest')
@@ -272,4 +272,77 @@ test('직함이 다른 두 원본의 이름을 명확히 구분하고 과거 호
   const report=pressLedger(b,'CE','honest')
   assert.ok(report.kept.includes('김구 독립운동가')&&report.kept.includes('김구'))
   assert.equal(pressLedger(b,'DE','lens',null,null,'김구①').saved,'김구 독립운동가')
+})
+
+test('한 호의 독자 편지가 다음 호 후속란이 되며 원본 명단과 운영비를 구분한다',()=>{
+  const run=careerRun(data)
+  const a=lifeIssue(run,[],'CD','honest','',false,'',{})
+  assert.equal(a.influence,35)
+  const pass=lifeIssue(run,[a],'AB','honest','',false,'',{})
+  const reply=lifeIssue(run,[a],'AB','honest','',false,'',{follow:true})
+  assert.equal(reply.letter,a.missing[0])
+  assert.deepEqual(reply.kept,pass.kept)
+  assert.equal(reply.cash,pass.cash-12)
+  assert.ok(reply.trust>pass.trust&&reply.influence<pass.influence)
+  assert.equal(lifeIssue(run,[],'AB','honest','',false,'',{follow:true}),null)
+})
+
+test('같은 지면이라도 저녁과 인맥의 약속이 다음 취재와 상대편에 영향을 준다',()=>{
+  const run=careerRun(data),history=[]
+  for(let i=0;i<3;i++)history.push(lifeIssue(run,history,'BE','type','',false,'',{}))
+  const saved=structuredClone(history)
+  const home=lifeIssue(run,history,'AB','honest','',false,'senior',{evening:'home'})
+  const work=lifeIssue(run,history,'AB','honest','',false,'senior',{evening:'work'})
+  const neutral=lifeIssue(run,history,'AB','honest','',false,'',{})
+  assert.ok(home.trust>work.trust&&home.influence<work.influence)
+  assert.equal(home.rival,'ads')
+  assert.equal(home.ties.ads,neutral.ties.ads-1)
+  assert.equal(lifeIssue(run,history,'AB','honest','',false,'',{evening:'bad'}),null)
+  assert.deepEqual(history,saved)
+})
+
+test('한계에 닿은 독자 신뢰도 재편집에서 밀려난 이름과 후속 보도에 따라 달라진다',()=>{
+  const run=careerRun(data),history=[]
+  for(let i=0;i<9;i++)history.push(lifeIssue(run,history,'BC','honest','',false,'',{}))
+  const later=lifeIssue(run,history,'CD','honest','',false,'',{})
+  assert.ok(later.displaced.length>0&&later.trust<100)
+  const next=lifeIssue(run,[...history,later],'BE','honest','',false,'',{follow:true})
+  assert.equal(next.letter,later.displaced[0])
+})
+
+
+test('제7호 현금 목표와 인쇄소 관계는 취재 지원 및 후속 비용을 반영하고 심사한다',()=>{
+  const run=careerRun(data),past=[]
+  for(let i=0;i<6;i++)past.push(lifeIssue(run,past,'BC','type','',false,'',{}))
+  past[5]={...past[5],cash:20,influence:70,ties:{...past[5].ties,press:0}}
+  const low=lifeIssue(run,past,'BC','lens','',false,'',{})
+  assert.ok(low&&low.perks.includes('업계 취재 지원 +12만 원'))
+  assert.equal(low.cash,20+low.delta)
+  const one=lifeIssue(run,past.slice(0,1),'BE','honest','',false,'',{follow:true})
+  const prev={...past[0],cash:-one.delta-1}
+  const loss=lifeIssue(run,[prev],'BE','honest','',false,'',{follow:true})
+  assert.equal(loss.cash,-1)
+  assert.equal(loss.ties.press,prev.ties.press-1)
+})
+
+
+test('완벽했던 지면은 다른 조합으로 이름을 지켜야 하며 같은 제목을 반복하지 않는다',()=>{
+  const run=careerRun(data),records=[]
+  for(let i=0;i<9;i++)records.push(lifeIssue(run,records,i===2?'BE':'CD','honest','',false,'',{}))
+  assert.equal(records[2].missing.length,0)
+  records.push(lifeIssue(run,records,'CD','honest','',false,'',{}))
+  records.push(lifeIssue(run,records,'CD','honest','',false,'',{}))
+  const copy=lifeIssue(run,records,'BE','honest','',false,'',{})
+  assert.equal(copy.rewrite,false)
+  assert.notEqual(copy.headline,records[2].headline)
+  const other=['AB','AC','AD','AE','AF','BC','BD','BF','CD','CE','CF','DE','DF','EF'].map(pair=>lifeIssue(run,records,pair,'honest','',false,'',{}))
+  assert.ok(other.some(x=>x.rewrite))
+})
+
+test('큰 제목을 연달아 쓰면 신뢰 하락이 커진다',()=>{
+  const run=careerRun(data)
+  const a=lifeIssue(run,[],'CD','type','',false,'',{})
+  const b=lifeIssue(run,[a],'BC','type','',false,'',{})
+  const c=lifeIssue(run,[{...a,policy:'honest'}],'BC','type','',false,'',{})
+  assert.ok(b.trust<c.trust)
 })

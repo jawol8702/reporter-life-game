@@ -27,6 +27,14 @@ with sync_playwright() as p:
         for i in range(18):
             pair,policy=('CD','honest') if not i else ('BE','honest') if i%2 else ('CE','type')
             go('answer')
+            assert not t.locator('.cost-line').count()
+            if i==1:
+                assert '신사임당' in btn('follow').inner_text()
+                go('follow')
+            if i==3:
+                assert '장 사장' in t.inner_text('.rivalry')
+                assert '오늘' in t.inner_text('.rivalry')
+                assert t.locator('.opposing').count()==2
             for letter in pair:go(letter)
             if not i:
                 if width<=390:
@@ -59,6 +67,8 @@ with sync_playwright() as p:
             if not i:shot('desk')
             go('print')
             assert t.locator('.newsstand').is_visible()
+            assert '영향력' in t.inner_text('.newsstand')
+            if i==1:assert '신사임당' in t.inner_text('.follow-cut')
             assert '출처 GenRank.com' in t.inner_text('.newsstand')
             assert f'오늘 제 {i+1} 호' in t.text_content('.street-art')
             if i==9:
@@ -90,11 +100,23 @@ with sync_playwright() as p:
                         go('phone')
                         assert btn('sign').is_visible()
                 key='offer-sales' if i%2 else 'offer-story'
-                if btn(key).is_enabled():go(key)
+                if btn(key).is_enabled():
+                    go(key)
+                    if i<17:assert '약정' in btn('sign').inner_text()
+                if i<17:assert '후속란 제외' in t.inner_text('.offers')
+                chosen=t.locator('.offer[aria-pressed="true"] b').inner_text().split('✓')[0].strip()
                 go('sign')
+                if i<17:assert chosen in t.inner_text('.after-hours')
                 if i==2 and width!=320:
                     t.reload()
                     go('phone')
+                    assert btn('night-home').is_visible()
+                if i<17:
+                    if i==2:shot('night')
+                    go('night-home' if i%2==0 else 'night-work')
+                    if i==2 and width!=320:
+                        t.reload()
+                        go('phone')
                     assert btn('answer').is_visible()
                 if i==17:assert '은퇴 성과급' in t.inner_text('#career')
         for i in range(3):
@@ -103,10 +125,13 @@ with sync_playwright() as p:
         go('remember-0')
         shot('final')
         assert '은퇴' in t.inner_text('#career')
+        assert '집에서 보낸 저녁 3번' in t.inner_text('#career')
         assert '신사임당' in t.inner_text('.farewell-note')
         if width==1280:
             t.evaluate("""()=>{const k='press:reporter:1',old=JSON.parse(localStorage.getItem(k))
                 delete old.choices
+                delete old.evening
+                old.editions=old.editions.map(x=>x.slice(0,5))
                 localStorage.setItem(k,JSON.stringify(old))}""")
             t.reload()
             go('phone')
