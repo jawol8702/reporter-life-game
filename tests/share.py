@@ -38,6 +38,7 @@ with sync_playwright() as p:
     latest=base+route.replace('r1/',boards[history]['revision']+'/')
     assert tab.locator('dialog textarea').input_value()==latest
     tab.goto(latest)
+    tab.locator('.peek>summary').click()
     assert '정약용' in tab.locator('[data-act="challenge"]').inner_text()
     tab.goto(base+route)
     for action in ('skip-quiz',*'ABDF','seal','share'):
@@ -55,6 +56,7 @@ with sync_playwright() as p:
     peer.locator('[data-act="share"]').first.click()
     peer.go_back()
     peer.wait_for_url(url)
+    assert boards[history]['title'] in peer.title()
     stale = peer.locator('dialog').is_visible()
     tab.keyboard.press('Escape')
     assert not tab.locator('.week-grid').is_visible()
@@ -63,6 +65,7 @@ with sync_playwright() as p:
     tab.keyboard.press('Enter')
     focused = tab.evaluate("document.activeElement.matches('.pairs [data-act=pair-CD]') && document.querySelector('.analysis>details').open")
     assert (stale,focused)==(False,True), (stale,focused)
+    peer.locator('[data-act="skip-quiz"]').click()
     peer.locator('[data-act="challenge"]').click()
     peer.locator('dialog .primary').click()
     for action in (*'ABDF','seal'):
@@ -90,6 +93,7 @@ with sync_playwright() as p:
     assert tab.locator('#app').get_attribute('inert') is None
     assert '정약용' in tab.locator('.mission').inner_text()
     tab.goto(latest)
+    tab.locator('[data-act="practice"]').click()
     tab.locator('[data-act="fold-E"]').click()
     tab.locator('.bonus summary').click()
     tab.locator('#tie-names').uncheck()
@@ -112,6 +116,8 @@ with sync_playwright() as p:
     assert tab.locator('#app .lineup select').nth(1).evaluate('s=>s.selectedOptions[0].text')=='이순신'
     for invalid in ('1,1,2','1,2,999','0,-1,2','0,1,2,3','0,1,2&three=0,1,3'):
         tab.goto(latest+'?three='+invalid)
+        assert tab.locator('.game-launch').is_visible()
+        tab.locator('[data-act="practice"]').click()
         assert tab.locator('.trio-names').text_content()==names
     assert not errors,errors
     print('Fresh Chrome context received original 14/14 board; choices and scoring absent from URL')

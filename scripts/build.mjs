@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
-import { page, gradingExample, safeText as esc } from '../src/page.mjs'
+import { page, gradingExample, printedName, safeText as esc } from '../src/page.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -85,15 +85,15 @@ const label = b => `${b.title} · ${b.week} · ${edition(b)}`
 const sourceLine = b => `<p>측정 주 ${b.week} · ${esc(edition(b))}${b.serviceCount===8?' · 8곳 중 6곳 고정 비교':''}<br>출처: <a href="${source}/q/${b.slug}">GenRank.com</a></p>`
 const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
-const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(item.name)}</a>`).join(' · ')
+const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(printedName(item))}</a>`).join(' · ')
 
-const css = src('game.css') + '\n' + src('print.css')
+const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
 const artFile = join(import.meta.dirname, '../src/woodcut.png')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
 const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
 if (art) write('dist/woodcut.png',art)
-const js = ['round', 'play', 'page', 'ui'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'page', 'tutorial', 'ui'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
@@ -121,7 +121,7 @@ const game = (i, offline = false) => {
 }
 
 function preview(title, path) {
-  const line = ({play:'여섯 원고에서 네 장을 지워 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? 'AI 원고 여섯 장에서 고르는 5분 수업 퍼즐'
+  const line = ({play:'원고 네 장을 빼고 두 장에 이름을 가장 많이 남겨 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? 'AI 원고 여섯 장에서 고르는 5분 수업 퍼즐'
   const units = [...title].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 128 ? .62 : 1), 0)
   const size = Math.min(78, Math.floor(1040 / units))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -164,7 +164,7 @@ function archive(path, title, description, body, heading = title, lead = descrip
 function review(b) {
   const { total, best, pairs, minPages, scores } = solve(b)
   const combined = b.aliases && solve(b, new Map(Object.entries(b.aliases)))
-  const names = new Map(b.pages.flatMap(p => p.items.map(i => [i.id, i.name])))
+  const names = new Map(b.pages.flatMap(p => p.items.map(i => [i.id, printedName(i)])))
   const why = pairs.map(pair => {
     const { missing, sources } = explain(b, pair)
     const omitted = missing.map(id => `${esc(names.get(id))} (${sources[id].join(', ')})`).join(', ')
@@ -172,15 +172,15 @@ function review(b) {
   }).join('')
   const rows = Object.keys(scores).sort().map(pair => `<tr><th scope="row">${pair}</th>
     <td>${scores[pair]}</td>${combined ? `<td>${combined.scores[pair]}</td>` : ''}</tr>`).join('')
-  const links = [...itemsOf(b)].map(([slug, item]) => `<a href="${source}/e/${slug}">${esc(item.name)}</a>`)
+  const links = [...itemsOf(b)].map(([slug, item]) => `<a href="${source}/e/${slug}">${esc(printedName(item))}</a>`)
   archive('/review/' + key(b), '해설 · ' + label(b), `${b.question} 원본 기준으로 ${total}개 중 최대 ${best}개를 남길 수 있습니다. ${b.week} 측정 · ${edition(b)}`,
     `${sourceLine(b)}${playLink(b)}
     <section><h2>가장 많이 남기는 조합</h2><ul>${why}</ul>
     <p>모든 항목을 남기려면 최소 ${minPages}장이 필요합니다. 같은 식별자는 한 번만 세며, 개수는 답변의 정확도나 중요도를 뜻하지 않습니다.</p></section>
-    ${combined ? `<section><h2>표기를 묶는다면?</h2><ul>${Object.entries(b.aliases).map(([id, to]) => `<li>${esc(names.get(to))} + ${esc(names.get(id))}</li>`).join('')}</ul>
+    ${combined ? `<section><h2>같은 사람으로 보고 두 표기를 묶는다면?</h2><p>직함이 붙은 이름과 짧은 이름을 각각 한 사람으로 보는 실험입니다. 실제로 같은 사람인지는 원문을 읽고 판단해 보세요.</p><ul>${Object.entries(b.aliases).map(([id, to]) => `<li>${esc(names.get(to))} + ${esc(names.get(id))}</li>`).join('')}</ul>
     <p>각 쌍을 하나로 세면 ${combined.pairs.join(', ')} 조합이 ${combined.total}개 중 ${combined.best}개를 남깁니다. 어떤 근거가 있어야 두 표기를 합칠 수 있을까요?</p></section>` : ''}
     <section><h2>두 장으로 남긴 항목 수</h2><table><thead><tr><th>조합</th><th>원본 (개)</th>${combined ? '<th>묶음 가정 (개)</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></section>
-    <section><h2>여섯 기록의 출처</h2>${b.pages.map(p => `<p><b>${p.letter} · ${esc(p.service)}</b><br>${p.items.map(i => esc(i.name)).join(', ')}</p>`).join('')}
+    <section><h2>여섯 기록의 출처</h2>${b.pages.map(p => `<p><b>${p.letter} · ${esc(p.service)}</b><br>${p.items.map(i => esc(printedName(i))).join(', ')}</p>`).join('')}
     <h2>원본 항목 확인</h2>${links.join(' · ')}</section>`,
     '해설 · ' + b.title, `${b.question} 여섯 기록의 ${total}개 항목 중 두 장으로 최대 ${best}개를 남길 수 있습니다.`)
 }
@@ -190,8 +190,8 @@ write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
 const sample = gradingExample(boards[start])
-const headline = sample ? '신문에 실을 두 장을 고르세요' : '세 이름, 두 장에 실릴까?'
-const intro = sample ? '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 두 장만 골라 서로 다른 이름을 가장 많이 남겨 보세요.' : '여섯 AI 원고에서 두 장을 골라 세 이름을 함께 실을 수 있을지 맞혀 보세요. 한 명만 바꿔도 정답이 달라집니다.'
+const headline = '네 장을 빼고 두 장을 남기세요'
+const intro = sample ? '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.' : '여섯 AI 원고에서 두 장을 골라 세 이름을 함께 실을 수 있을지 맞혀 보세요. 한 명만 바꿔도 정답이 달라집니다.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)

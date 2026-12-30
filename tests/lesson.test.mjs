@@ -46,6 +46,14 @@ test('매주 같은 두 장은 최신판의 원본 15쌍을 서비스별로 비�
  assert.equal(weeklyPairs([first,same],0,'AB').loss,0)
  assert.doesNotMatch(page([first,same],0,state),/가장 큰 차이/)
 })
+test('약속이 있으면 전체 최고보다 약속을 지킨 조합을 먼저 평가한다',()=>{
+ const view=removed=>page(boards,1,{removed,sealed:true,duo:false},0,'','',false,'',false,'다산-정약용')
+ assert.match(view('ABDF'),/CE · 약속 실패/)
+ assert.match(view('ABEF'),/CD · 약속 달성/)
+ assert.match(view('ABEF'),/약속을 지킨 최고 조합/)
+ assert.doesNotMatch(view('ABEF'),/다른 조합이 있습니다|‘김대중’와/)
+})
+
 test('교정 지면은 제외한 답에 교정선을 긋고 확정 후 빠진 이름부터 차례로 보여 준다',()=>{
  const view=page(boards,1,{removed:'ABDF',sealed:true,duo:false})
  assert.equal((view.match(/class="strike"/g)??[]).length,4)
@@ -67,7 +75,7 @@ test('수업 주인공은 이름을 하드코딩하지 않고 실제 등장 조�
  assert.equal(spotlight(boards[0]).twoCost,0)
  assert.deepEqual(spotlight({...b,pages:b.pages.toReversed()}),f)
  assert.match(page([b],0),/학자 지키기/)
- assert.match(page([b],0,undefined,false,'','',false,'',false,'','',[],true),/여섯 장 중 단 한 장/)
+ assert.match(page([b],0,undefined,false,'','',false,'',false,'','',[],true),/학자 · 여섯 장 중 한 장/)
  assert.doesNotMatch(page([b],0),/정약용 지키기/)
 })
 test('정약용 약속의 기회비용이 한 장 4, 두 장 1, 묶으면 0이 된다',()=>{
@@ -88,7 +96,7 @@ test('결과에서 원고를 바꾸기 전에도 세 가지 기준과 교체의 
  const html=page(boards,1,state,0,'','',false,'',false,'다산-정약용','1')
  const ink=html.match(/<div class="mission">([\s\S]*?)<div class="ledger">/)[1].replace(/<[^>]*>/g,' ')
  assert.match(ink,/CE\s*→\s*CD/)
- assert.match(ink,/김구②.*김대중②/)
+ assert.match(ink,/잃음\s*김구, 김대중/)
  assert.match(ink,/한 장\s*4개[\s\S]*두 장\s*1개[\s\S]*묶기\s*0개/)
  assert.doesNotMatch(page(boards,1,undefined,0,'','',false,'',false,'다산-정약용'),/data-act="balance"/)
 })

@@ -486,6 +486,7 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .handoff .line{min-height:46px;padding:8px 16px;border-color:var(--ink);font-size:16px;font-weight:750}
 .appeal.tried+.handoff .line,.handoff .line:hover{background:var(--ink);color:var(--paper)}
 .handoff span,.read-guide{font-size:14px;color:var(--muted)}
+.handoff span{flex:1 1 370px}
 .read-guide{padding:0 0 10px}
 .bonus{margin:10px 0 0}
 .bonus summary{padding:11px 0;font-weight:700}
@@ -513,6 +514,69 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
  .handoff{gap:8px}
  .handoff .line{width:100%}
  .outcome b{display:block}
+}
+
+.move-result{margin:0 0 10px;font-weight:650;font-size:15px;line-height:1.5;padding:6px 0;border-top:1px dotted var(--rule)}
+.count-rule{border-top:1px solid var(--ink);padding:8px 0 4px;font-size:15px}
+.count-rule p,.score-math{font-size:14px;color:var(--muted)}
+.count-rule+#score,.count-rule+.trial+#score{border-top:0;padding:0}
+.score-meaning{font-size:17px;font-weight:750}
+.score-math{padding:4px 0 12px}
+.edit-guide p{margin:4px 0}
+.appeal>p+p{padding-top:0}
+.play-menu .primary:focus-visible,.closed aside:focus-visible{outline-offset:2px}
+.origin{scroll-margin-top:4px}
+@media(max-width:720px){
+ .open .sheet{scroll-margin-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ .cover-story h1{word-spacing:-.04em}
+}
+.game-launch{display:grid;grid-template-columns:55fr 45fr;align-items:center;padding:clamp(30px,4vw,64px) 2%}
+.cover-story{padding-right:8%;border-right:1px solid var(--rule)}
+.cover-story h1{font-size:clamp(40px,5.15vw,70px);line-height:1.17;margin:18px 0}
+.cover-story .scene{position:static;width:94%;margin:20px auto 16px}
+.cover-story .rules{font-size:clamp(16px,1.42vw,19px);line-height:1.65;margin:0;width:auto}
+.play-menu{padding-left:11%}
+.play-menu p{font-size:16px;color:var(--muted)}
+.play-menu p>b{color:var(--red)}
+.play-menu strong{display:block;margin:6px 0;font:900 clamp(21px,2.15vw,30px)/1.5 var(--serif);letter-spacing:-.065em}
+.play-menu button{display:flex;width:100%;justify-content:space-between;min-height:66px;padding:10px 6px;border-bottom:1px solid var(--rule)}
+.play-menu .primary{border:0;margin:24px 0 12px;padding:10px 24px;font:800 24px var(--serif);letter-spacing:-.04em}
+.play-menu .primary span{font:400 32px/1 sans-serif}
+.play-menu button b{font:800 21px var(--serif);letter-spacing:-.05em}
+.play-menu button b+span{font-size:15px;color:var(--muted)}
+.play-menu button:hover b+span{color:inherit}
+.peek>summary{padding:14px 0;font-weight:650}
+.mode-line,.practice-tools,.replay{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.mode-line .quiet{padding-left:0;text-decoration:underline;text-underline-offset:4px}
+.practice-tools{margin-top:6px;width:fit-content}
+.practice-tools .line,.practice-tools .quiet{min-height:44px}
+.intro .practice-tip{padding:8px 12px;border-block:1px solid var(--rule);margin:6px 0;max-width:65%}
+.replay{margin:10px 0}
+.replay .line{flex:1;white-space:nowrap}
+@media(max-width:900px){
+ .game-launch{padding-inline:0}
+ .play-menu{padding-left:6%}
+ .play-menu button b{font-size:18px}
+ .play-menu button b+span{font-size:14px}
+}
+@media(max-width:720px){
+ .game-launch{display:block;padding:14px 0 18px}
+ .cover-story{padding:0;border:0}
+ .cover-story .lesson{flex-direction:row;gap:10px}
+ .cover-story h1{font-size:clamp(24px,7.6vw,42px);margin:10px 0 4px}
+ .cover-story br{display:none}
+ .cover-story .scene{width:78%;max-width:300px;margin:12px auto}
+ .cover-story .rules{font-size:15px;line-height:1.5}
+ .play-menu{margin-top:14px;padding:10px 0 0;border-top:4px double}
+ .play-menu p{font-size:14px}
+ .play-menu strong{font-size:21px;margin:1px 0}
+ .play-menu button{min-height:50px;padding:7px 4px}
+ .play-menu .primary{min-height:54px;margin:10px 0 2px;padding:7px 14px;font-size:20px}
+ .practice-tools,.mode-line{gap:4px}
+ .practice-tools button{padding-inline:6px}
+ .intro .practice-tip{max-width:none}
+ .mode-line .lesson-steps{display:none}
+ .mode-line button{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{#worksheet{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}}

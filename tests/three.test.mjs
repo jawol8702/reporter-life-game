@@ -71,7 +71,7 @@ test('대표판의 답 단추 위치가 고정되지 않고 이전 주 BE가 현
  const mix=[...boards,...snapshot]
  const variants=new Set()
  for(let i=3;i<mix.length;i++){
-   const html=page(mix,i)
+   const html=page(mix,i,undefined,false,'','',false,'',false,'','',[],false,false,true)
    const choice=html.match(/data-act="choose-([01])"/)
    if(choice)variants.add(choice[1])
  }

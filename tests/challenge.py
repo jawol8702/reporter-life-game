@@ -23,7 +23,9 @@ with sync_playwright() as p:
         assert not tab.locator('.scoop').is_visible()
         assert '신문 편집자' in tab.locator('.rules').inner_text()
         assert '같은 질문' in tab.locator('.rules').inner_text()
+        assert '네 장을 빼' in tab.locator('#app h1').inner_text()
         assert '가장 많이' in tab.locator('.rules').inner_text()
+        go('practice')
         assert '연습' in tab.locator('.appeal').inner_text()
         assert '같은 사람' in tab.locator('.appeal').inner_text()
         assert tab.locator('[data-act="skip-quiz"]').is_visible()
@@ -51,6 +53,7 @@ with sync_playwright() as p:
         assert '둘 다 정답' in tab.locator('.double-answer').inner_text()
         tab.mouse.move(1,1)
         tab.reload()
+        go('practice')
         go('fold-E')
         go('skip-quiz')
         assert '네 장' in tab.locator('.edit-guide').inner_text()
@@ -65,6 +68,7 @@ with sync_playwright() as p:
         tab.evaluate('document.querySelector(".papers>.row").scrollIntoView()')
         tab.screenshot(path=out/f'begin{width}.png')
         tab.reload()
+        go('practice')
         go('fold-E')
         tab.locator('.bonus summary').click()
         tab.locator('#tie-names').uncheck()
@@ -103,6 +107,7 @@ with sync_playwright() as p:
         assert '이순신' in text and 'file:' not in text and '가능' not in text
         tab.keyboard.press('Escape')
         tab.reload()
+        go('practice')
         assert tab.locator('[data-act="challenge"]').is_visible()
         assert not tab.locator('.invitation').count()
         assert not tab.locator('#turn').is_visible()
@@ -138,6 +143,8 @@ with sync_playwright() as p:
         assert tab.locator('.sheet .pledged').all_inner_texts()==['정약용']
         for a in 'ABDF': go(a)
         go('seal')
+        assert '약속 실패' in tab.locator('aside h2').first.inner_text()
+        assert '약속을 지킨 최고 조합' in tab.locator('aside .verdict').inner_text()
         assert '1개 차이' in tab.locator('.mission').inner_text()
         assert '내 예상 1개' in tab.locator('.mission').inner_text()
         costs=tab.locator('.cost b')
@@ -245,9 +252,11 @@ with sync_playwright() as p:
         go('next')
         assert '#2026-12-20/science-best-general/' in tab.url
         if '/api-' in tab.url:
+            go('skip-quiz')
             go('challenge')
             tab.locator('dialog summary').click()
         else:
+            go('skip-quiz')
             go('pick')
         go(f'promise-{science}-0')
         tab.locator('#prediction').select_option('0')
@@ -270,6 +279,7 @@ with sync_playwright() as p:
             assert not tab.locator('[data-act="merge"]').count()
             tab.screenshot(path=out/f'science{width}.png',full_page=True)
             tab.goto(home+'#2026-12-20/science-best-general/r1/')
+            go('skip-quiz')
             go('pick')
             go(tab.locator('dialog [data-act^="promise-"]').first.get_attribute('data-act'))
             assert tab.locator('#prediction').is_visible()

@@ -6,7 +6,7 @@ pop.setAttribute('aria-labelledby','dialog-title')
 sheet.id='worksheet'
 document.body.append(pop,speech,sheet)
 let boardIndex=START_INDEX, gameState=initial(), comparison='', merged=false, highlight='', soundOn=false, audioContext
-let selectedTrio=[],editing=false,hint=false
+let selectedTrio=[],editing=false,hint=false,practice=false
 let reasonNote='',protectedId='',prediction='',savedNote=''
 const noteValue=()=>reasonNote.trim().replace(/\s+/g,' ')
 // 글자가 같아도 저장 파일의 쌍·표기 가정·예상·세 원본이 달라지면 다른 기록이다
@@ -51,8 +51,9 @@ const rootPath=online?globalThis.SITE_BASE||'':''
 function printSheet(b){
   const t=solve(b)
   const first=openingTrio(b), other=flipTrio(b,first)
-  const {labels,aliases}=grouping(b,false), {sources}=explain(b,'')
-  const name=id=>safeText(labels.get(id))
+  const {aliases}=grouping(b,false), {sources}=explain(b,'')
+  const names=new Map(challengeItems(b).map(x=>[x.id,printedName(x)]))
+  const name=id=>safeText(names.get(id))
   let question='',answer=''
   if(first){
     const swap=other?first.findIndex((id,i)=>id!==other[i]):-1
@@ -71,21 +72,21 @@ function printSheet(b){
     if(other&&b.aliases){
       const both=doubleAnswer(b,first,other)
       if(both&&both.firstPair===both.secondPair){
-        answer+=`<p>${name(both.y)}과 ${name(both.x)}를 같은 인물로 가정하면 둘 다 ${both.firstPair}로 가능합니다. 두 원본의 직함과 활동 시기를 대조하세요.</p>`
+        answer+=`<p>두 이름(‘${name(both.y)}’, ‘${name(both.x)}’)이 같은 사람이라면 둘 다 ${both.firstPair}로 가능합니다. 두 원본의 직함과 활동 시기를 대조하세요.</p>`
       }
     }
   }
   return `<h1>마지막 두 장　·　${safeText(b.title??b.categoryName)}</h1>
   <p>${archiveLink(b)}　|　출처: GenRank.com · ${safeText(b.week)} · ${safeText(b.method)}</p>
-  <p>네 장을 지우고 두 장을 남기세요. 서로 다른 이름이 가장 많이 남는 조합을 찾으세요. 번호가 다르면 따로 셉니다.</p>
-  <table>${b.pages.map(p=>`<tr><th>${p.letter}</th><td>${p.items.map(x=>safeText(x.name)).join(' · ')}</td></tr>`).join('')}</table>
+  <p>네 장을 지우고 두 장을 남기세요. 서로 다른 이름이 가장 많이 남는 조합을 찾으세요. 똑같이 적힌 이름은 한 번만 셉니다.</p>
+  <table>${b.pages.map(p=>`<tr><th>${p.letter}</th><td>${p.items.map(x=>safeText(printedName(x))).join(' · ')}</td></tr>`).join('')}</table>
   <section class="student">${question}<h2>내가 남길 두 장　(　　　) + (　　　)</h2>
   <p>남은 이름을 한 번씩만 써 보세요.</p><div class="lines"></div><p>빠진 이름은 어느 장에 있었나요? 한 장을 바꾸면 어떻게 달라지나요?</p><div class="lines"></div></section>
   <section class="teacher">${answer}<h2>교사용 해설 · ${t.pairs.join(', ')}　${t.best}/${t.total}개</h2>
   <p>${b.pages.map(p=>p.letter+' '+safeText(p.service)).join(' · ')}</p>
   <p>${Object.entries(t.scores).sort().map(([k,v])=>k+' '+v).join('　')}</p>
   <p>모두 남기려면 최소 ${t.minPages}장이 필요합니다. 같은 원본 항목은 몇 번 나와도 한 번만 셉니다.</p>
-  ${b.aliases?'<p>CE에 빠진 정약용은 D에 있습니다. 김구와 김대중의 표기를 각각 묶는 가정에서는 CE가 11/12, CD가 12/12입니다. 같은 사람이라고 판단할 근거는 무엇일까요?</p>':''}
+  ${b.aliases?'<p>CE에 빠진 정약용은 D에 있습니다. 김구와 김대중의 이름을 직함에 관계없이 각각 한 번만 세면 CE가 11/12, CD가 12/12입니다. 같은 사람이라고 판단할 근거는 무엇일까요?</p>':''}
   <p>토론 · 더 자주 등장한 이름이 더 중요한 인물일까요? 어떤 질문을 추가하면 다른 이름을 만날 수 있을까요?</p></section>
   <p>https://www.genrank.com/ko-kr/q/${safeText(b.slug)} · AI가 언급한 항목이며 사실이나 공식 후보 명단을 뜻하지 않습니다.</p>`
 }
@@ -99,8 +100,8 @@ function draw(focusAction='',announce='',scope=''){
   const rosterOpen=app.querySelector('.roster')?.open
   const criteriaOpen=app.querySelector('.criteria')?.open
   const weeksOpen=app.querySelector('.weeks')?.open
-  const retry=focusAction==='clues'&&app.querySelector('.appeal.tried + .handoff + .bonus')
-  app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction,selectedTrio,editing,hint)
+  const retry=!editing&&practice&&focusAction!=='retry-practice'&&app.querySelector('.appeal.tried + .handoff + .bonus')
+  app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction,selectedTrio,editing,hint,practice)
   if(rootPath)for(const a of app.querySelectorAll('a[href^="/"]'))a.setAttribute('href',rootPath+a.getAttribute('href'))
   const note=app.querySelector('#reason-note')
   if(note)note.value=reasonNote
@@ -130,25 +131,25 @@ function showDouble(b){
   const sources=explain(b,'').sources
   const line=id=>`<div class="entry-source">${archiveLink(b,items.get(id))}<strong>${sources[id].join(' · ')}</strong></div>`
   const {labels}=grouping(b,false)
-  const name=id=>safeText(/[①②]/.test(labels.get(id))?items.get(id).name:labels.get(id))
+  const name=id=>safeText(labels.get(id))
   const combined=explain(b,'',new Map([[x,y]])).sources
   const row=(ids,pair)=>`<p class="read-pair">${ids.map(id=>`<span>${name(id)} <b>${[...pair].find(l=>combined[id===x?y:id].includes(l))}</b></span>`).join('')}</p>`
   const add=sources[y].filter(l=>!sources[x].includes(l))
-  showPanel('두 표기를 한 사람으로 보면',`<section class="double-answer">
+  showPanel('직함이 달라도 같은 사람이라면?',`<section class="double-answer">
   <h3>둘 다 정답이 됩니다.</h3>
   <p>‘${name(x)}’가 ${sources[x].join('·')}뿐 아니라 ${add.join('·')}에도 실린 셈입니다.</p>
   ${line(x)}${line(y)}
   <p>두 답에서 각 이름이 실린 원고를 확인하세요.</p>${row(first,firstPair)}${row(second,secondPair)}
-  <p>두 원본이 같은 사람이라는 근거는 뭘까요? 직함만 보고 판단해도 될까요?</p>
-  ${inkBtn('back-proof','따로 세어 보기','line')}${inkBtn('edit-now','원본 표기로 돌아가 네 장 빼기 →','primary')}
+  <p>직함만 보고 두 이름이 같은 사람인지 알 수 있을까요? 위 이름을 눌러 두 기록을 읽어 보세요.</p>
+  ${practice?inkBtn('retry-practice','연습 다시 풀기','line'):''}
+  ${inkBtn('back-proof','따로 세어 보기','line')}${inkBtn('edit-now','본게임 시작 · 적힌 대로 세기 →','primary')}
   <p class="trio-source">${archiveLink({...b,question:'출처: GenRank.com'})} · ${safeText(b.week)}</p></section>`)
 }
 function revealThree(b,title,previous,firstPick=false){
   const aliases=new Map(), proof=trios(b,aliases,selectedTrio)
   const before=previous&&trios(b,aliases,previous)
   const next=flipTrio(b,selectedTrio), {labels}=grouping(b,false)
-  const items=challengeItems(b)
-  const name=id=>safeText(/[①②]/.test(labels.get(id))?items.find(x=>x.id===id)?.slug?.replaceAll('-',' ')??labels.get(id):labels.get(id))
+  const name=id=>safeText(labels.get(id))
   const count=proof.pairs.length
   const pairs=Object.keys(solve(b).scores).sort()
   const rows=[]
@@ -171,9 +172,9 @@ function revealThree(b,title,previous,firstPick=false){
     <details class="trio-detail"><summary>원고 조합 ${pairs.length}쌍 모두 보기 · 가능 ${count}쌍</summary>
     <table class="trio-pairs" aria-label="세 이름을 모두 실을 수 있는 원고 조합"><caption>원고 두 장 · ${pairs.length}쌍 <span><u>가능</u>　<s>불가능</s></span></caption><tbody>${rows.join('')}</tbody></table></details>
     ${app.querySelector('.week-change')?`<details class="trio-detail"><summary>지난주와 비교하기</summary>${app.querySelector('.week-change').outerHTML}</details>`:''}
-    ${twist?`<div class="reversal">${inkBtn('double-answer','두 표기를 묶으면 둘 다 정답? →','accent')}</div>`:''}
+    ${twist?`<div class="reversal">${inkBtn('double-answer','직함을 빼고 같은 사람으로 보면? →','accent')}</div>`:''}
     ${switchName}
-    <div class="quiz-actions">${inkBtn('edit-now','원고 빼기 →','quiet')}${inkBtn('three-keep',safeText(spotlight(b).name)+' 지키기','quiet')}${inkBtn('three-share','문제 공유','quiet')}</div>
+    <div class="quiz-actions">${practice?inkBtn('retry-practice','연습 다시 풀기','line'):''}${inkBtn('edit-now','원고 빼기 →','quiet')}${inkBtn('three-keep',safeText(spotlight(b).name)+' 지키기','quiet')}${inkBtn('three-share','문제 공유','quiet')}</div>
     <div class="trio-source">${archiveLink({...b,question:'출처: GenRank.com'})}</div>
   </div>`)
   const flip=pop.querySelector('[data-act="double-answer"]')||pop.querySelector('[data-act="three-flip"]')
@@ -194,6 +195,16 @@ pop.addEventListener('change',e=>{
   revealThree(b,'한 이름만 바꾼 결과',previous)
   pop.querySelector(`[data-slot="${slot}"]`).focus({preventScroll:true})
 })
+function enterPractice(retry){
+  practice=true
+  selectedTrio=[]
+  editing=hint=false
+  draw(retry?'retry-practice':'practice-hint','연습 모드입니다. 몇 번이든 다시 풀 수 있습니다.')
+  scrollTo(0,0)
+}
+pop.addEventListener('cancel',()=>{
+  if(practice&&editing)enterPractice(true)
+})
 pop.addEventListener('close',()=>{
   if(!pop.open&&pop.querySelector('.proofsheet'))pop.replaceChildren()
 })
@@ -205,7 +216,7 @@ function startBoard(i,update=true,keep='',three=[]){
   reasonNote=savedNote=''
   syncLeaveGuard()
   selectedTrio=three
-  editing=hint=false
+  editing=hint=practice=false
   prediction=''
   protectedId=keep
   boardIndex=i
@@ -220,8 +231,8 @@ function startBoard(i,update=true,keep='',three=[]){
     const goal=keep?'?keep='+keepIndex(b):''
     history.pushState({puzzlePosition:position+1},'',(online?rootPath+'/play/'+key:'#'+key)+goal)
     position++
-    document.title=(b.title??b.question)+' · '+b.week+' | 마지막 두 장'
   }
+  document.title=(b.title??b.question)+' · '+b.week+' | 마지막 두 장'
   activeUrl=location.href
   draw(update?'library':'',b.title??b.question)
   scrollTo(0,0)
@@ -285,17 +296,17 @@ function libraryPanel(){
     ${rows}<p>같은 질문의 직전 측정과 비교했습니다. 원본 주소가 같으면 한 이름으로 셉니다. GenRank 질문 원본은 최신 측정을 보여 주므로, 이전 측정은 이 게임의 보관판으로 연결합니다.</p></div>`
 }
 function menu(action,b){
-  if(action==='help')showPanel('마지막 두 장 · 게임 방법',`<p>오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 답한 인물 목록을 한 장씩 받았습니다. 두 장밖에 실을 수 없어 가장 많은 이름을 남길 두 장을 찾습니다.</p>
-  <p><b>연습</b>　이름과 직함을 보고 서로 다른 표기가 같은 사람을 뜻할 수 있는지 생각해 보세요. 같은 사람을 한 번만 세면 꼭 필요했던 원고가 달라집니다.</p>
-  <p><b>본게임</b>　뺄 원고 네 장을 누르고 남은 두 장을 확정하세요. 한 장씩 바꿔 보며 누구의 이름이 빠졌는지 확인하고, 선택한 근거를 적어 보세요.</p>
-  <p>기록을 누르거나 왼쪽으로 밀어 제외하세요. 이름을 눌러 어떤 기록에 있는지 확인하고, 실수하면 취소하세요. 둘이 할 때는 한 장씩 번갈아 고릅니다.</p>
-  <p>항목의 원본이 같으면 한 번만 셉니다. ①과 ②는 서로 다른 원본입니다. ‘두 이름의 비밀’을 확정한 뒤 두 표기를 묶어 보세요. 선택 2분, 짝과 비교 1분, 토론 2분으로 진행할 수 있습니다.</p>
-  <p>노출 빈도는 인물의 가치나 사실 여부를 뜻하지 않습니다. 과학자 기록은 공식 후보 명단이 아닙니다.</p>${archiveLink(b)}`)
+  if(action==='help')showPanel('게임 설명',`<div class="how-to">
+  <p><b>목표</b>　AI 여섯 곳의 원고 중 두 장에 서로 다른 이름을 가장 많이 실어 보세요. 이 판의 기본 목표는 <b>${solve(b).best}개</b>입니다.</p>
+  <p><b>네 장 빼기</b>　뺄 원고를 누르거나 왼쪽으로 미세요. ‘취소’로 직전 원고를 되살릴 수 있어요. 둘이 할 때는 번갈아 한 장씩 뺍니다.</p>
+  <p><b>두 장 확정</b>　두 장에 똑같이 적힌 이름은 한 번만 세요. 한 장에 이름이 2개, 다른 장에 3개 있고 1개가 겹치면 총 4개예요. 두 장이 남으면 ‘이 두 장으로 확정’을 누르세요.</p>
+  <p><b>결과 비교</b>　최고점과 비교하고 한 장을 바꿔 누가 빠지는지 보세요. ${b.aliases?`${namePairs(b)[0]}는 다르게 적혀 있어 2개로 세요. 결과에서 같은 사람으로 보면 1명이 돼요.`:'재도전으로 같은 원고를 다시 골라 볼 수 있어요.'}</p>
+  <p>등장 횟수는 인물의 가치나 사실 여부를 뜻하지 않습니다. 과학자 기록은 공식 후보 명단이 아닙니다.</p>${archiveLink(b)}</div>`)
   if(action==='library'){
     showPanel('수업 보관소',libraryPanel())
     pop.scrollTop=0
   }
-  if(action==='sources')showPanel('이름의 근거',`<p>${archiveLink(b)}</p><p>GenRank.com · ${b.week} 측정 · ${safeText(b.method)}. 질문 페이지는 최신 측정 결과로 바뀔 수 있습니다. 표시명에서 일부 호칭은 줄였습니다.</p>
+  if(action==='sources')showPanel('이름의 근거',`<p>${archiveLink(b)}</p><p>GenRank.com · ${b.week} 측정 · ${safeText(b.method)}. 질문 페이지는 최신 측정 결과로 바뀔 수 있습니다. 이름을 누르면 어떤 기록에서 왔는지 볼 수 있어요.</p>
     ${b.pages.map(p=>`<p><b>${p.letter} ${gameState.sealed?safeText(p.service):''}</b>　${p.items.map(x=>archiveLink(b,x)).join('　')}</p>`).join('')}`)
   if(action==='class')showPanel('교실 활동지',`<p>현재 판을 A4 한 장에 맞춰 인쇄합니다. 인쇄 창에서 PDF로 저장할 수도 있어요.</p>${inkBtn('student','학생용 문제 인쇄','swap')}${inkBtn('teacher','교사용 해설 인쇄 · 정답 포함','swap')}`)
   if(action==='share'||action==='three-share'){
@@ -316,26 +327,35 @@ document.addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(area.value);button.textContent='복사했습니다'}catch{button.textContent='선택한 내용을 직접 복사하세요'}
     return
   }
+  if(a==='tutorial'||a.startsWith('tutor-'))return tutorialAction(a,b)
   const guess=pop.querySelector('#prediction')?.value??''
   if(pop.open)pop.close()
-  if(a==='close')return
+  if(a==='close')return practice&&editing?enterPractice(true):undefined
+  if(a==='rules')return menu('help',b)
+  if(a==='home'){
+    if(!canLeave())return
+    startBoard(boardIndex,!!protectedId||/[?&]three=/.test(activeUrl))
+    app.querySelector('[data-act="skip-quiz"]')?.focus({preventScroll:true})
+    return
+  }
+  if(a==='practice'||a==='retry-practice')return enterPractice(a==='retry-practice')
   if(a.startsWith('fold-')){
     const exercise=button.closest('.appeal'), page=button.closest('.copyline')
     const message=exercise.querySelector('.feedback')
     if(!page.classList.contains('leaf')){
       const missing=page.querySelector('b').textContent
-      message.textContent=`${a.slice(5)}를 빼면 ‘${missing}’ 이름이 사라져요. 두 번 나온 이름을 찾아보세요.`
+      message.textContent=`${a.slice(5)}를 빼면 빠지는 이름은 ‘${missing}’입니다. 다른 한 장을 빼 보세요.`
       return
     }
     message.textContent=''
     exercise.classList.add('tried')
     app.querySelector('[data-act="skip-quiz"]').focus({preventScroll:true})
-    exercise.querySelector('.outcome').scrollIntoView({block:'nearest'})
+    app.querySelector('.handoff').scrollIntoView({block:'nearest'})
     return
   }
-  if(a==='clues'){
+  if(a==='clues'||a==='practice-hint'){
     hint=!hint
-    return draw('clues',hint?'두 후보와 공통 이름에 밑줄을 쳤습니다.':'힌트를 감췄습니다.')
+    return draw(a,hint?'힌트를 열었습니다.':'힌트를 감췄습니다.')
   }
   if(a==='choose-0'||a==='choose-1'){
     const tied=app.querySelector('#tie-names')?.checked
@@ -349,10 +369,12 @@ document.addEventListener('click',async e=>{
     return revealThree(b,right?'맞혔어요! 두 장이면 돼요':'세 장이 필요해요',other,true)
   }
   if(a==='edit-now'||a==='skip-quiz'){
+    if(practice)selectedTrio=[]
+    practice=hint=false
     editing=true
     draw()
     app.querySelector('.sheet:not(:disabled)')?.focus({preventScroll:true})
-    return app.querySelector('.papers>.row').scrollIntoView({block:'start'})
+    return app.querySelector('.origin').scrollIntoView({block:'start'})
   }
   if(a==='double-answer')return showDouble(b)
   if(a==='back-proof')return revealThree(b,'두 표기를 따로 세면')
@@ -376,7 +398,7 @@ document.addEventListener('click',async e=>{
   if(a==='pick'){
     const items=challengeItems(b)
     return showPanel('누구를 꼭 남길까요?',`<p>하나를 고른 뒤, 그 이름을 지키면 몇 개를 놓칠지 예상해 보세요. 새 도전을 시작하면 원고는 처음부터 다시 고릅니다.</p>
-      <div class="ledger">${items.map((v,k)=>inkBtn('promise-'+boardIndex+'-'+k,safeText(v.name))).join('')}</div>`)
+      <div class="ledger">${items.map((v,k)=>inkBtn('promise-'+boardIndex+'-'+k,safeText(printedName(v)))).join('')}</div>`)
   }
   if(a==='challenge'||a.startsWith('promise-')){
     const i=a==='challenge'?(gameState.sealed?chapter(BOARDS,boardIndex).next:boardIndex):Number(a.split('-')[1])
@@ -386,14 +408,14 @@ document.addEventListener('click',async e=>{
     const x=a==='challenge'?items.find(item=>item.id===id):items[Number(a.split('-')[2])]
     const one=singlePage(target,x.id)
     return showPanel('한 사람과의 약속',`<p>${archiveLink(target)}<br>GenRank.com · ${target.week} 측정</p>
-    ${i===boardIndex&&selectedTrio.length===3?`<p class="keep-trio">앞서 고른 세 이름도 함께 검증합니다.<br><b>${selectedTrio.map(id=>safeText(items.find(item=>item.id===id).name)).join(' · ')}</b></p>`:''}
+    ${i===boardIndex&&selectedTrio.length===3?`<p class="keep-trio">앞서 고른 세 이름도 함께 검증합니다.<br><b>${selectedTrio.map(id=>safeText(printedName(items.find(item=>item.id===id)))).join(' · ')}</b></p>`:''}
     <h3>한 장만 남긴다면?</h3>
     <div class="bars"><p>가장 많이 남긴 기록 <b>${one.best}개</b></p><i style="width:100%"></i>
-    <p>${safeText(x.name)} 포함 시 최대 <b>${one.protectedBest}개</b></p><i style="width:${one.protectedBest/one.best*100}%"></i></div>
+    <p>${safeText(printedName(x))} 포함 시 최대 <b>${one.protectedBest}개</b></p><i style="width:${one.protectedBest/one.best*100}%"></i></div>
     <p>한 장일 때 차이는 ${one.cost}개입니다. 두 장이면 이 차이가 사라질까요?</p>
     <label>두 장일 때 차이 예상 <select id="prediction"><option value="">예상 건너뛰기</option>${Array.from({length:one.best+1},(_,n)=>`<option value="${n}">${n}개</option>`).join('')}</select></label>
-    ${inkBtn('accept-'+i+'-'+items.indexOf(x),safeText(x.name)+' 지키러 가기 →','primary')}
-    <details><summary>다른 이름과 약속하기</summary><div class="ledger">${items.map((v,k)=>inkBtn('promise-'+i+'-'+k,safeText(v.name))).join('')}</div></details>`)
+    ${inkBtn('accept-'+i+'-'+items.indexOf(x),safeText(printedName(x))+' 지키러 가기 →','primary')}
+    <details><summary>다른 이름과 약속하기</summary><div class="ledger">${items.map((v,k)=>inkBtn('promise-'+i+'-'+k,safeText(printedName(v)))).join('')}</div></details>`)
   }
   if(a.startsWith('accept-')){
     const [,i,n]=a.split('-')
@@ -505,7 +527,7 @@ document.addEventListener('click',async e=>{
     else if(a.startsWith('pair-'))comparison=a.slice(5)
     else {
       gameState=step(gameState,a)
-      if(a==='reset'){selectedTrio=[];editing=hint=false;merged=false;comparison='';reasonNote=savedNote='';prediction='';syncLeaveGuard()}
+      if(a==='reset'){selectedTrio=[];editing=true;hint=practice=false;merged=false;comparison='';reasonNote=savedNote='';prediction='';syncLeaveGuard()}
     }
   }
   const pair=comparison||remaining(gameState),after=explain(b,pair,aliases())
@@ -519,15 +541,18 @@ document.addEventListener('click',async e=>{
       'notes'
   }
   if(a==='undo')target=pair[0]
-  if(a==='reset')target='library'
+  if(a==='reset')target='A'
   const inPairs=!!button.closest('.pairs')
   // 목록 밖에서 고른 조합의 버튼은 접힌 목록 안에만 남으므로 복귀 버튼으로 포커스를 옮긴다
   if(a.startsWith('pair-')&&!button.closest('details'))target='original'
-  const msg=`${after.kept.length}개 보존. 빠진 이름 ${after.missing.map(x=>names.get(x)).join(', ')||'없음'}.`
+  const msg=/^[A-F]$/.test(a)?moveResult(b,a,pair,after):a==='undo'?'직전 선택을 취소했습니다. '+after.kept.length+'개가 남았습니다.':
+    `${after.kept.length}개 보존. 빠진 이름 ${after.missing.map(x=>names.get(x)).join(', ')||'없음'}.`
   draw(target,highlight?`${names.get(highlight)} 기록 ${after.sources[highlight].join(', ')}`:msg,inPairs?'.pairs':'')
-  if(a==='seal'||a==='original'||(a.startsWith('pair-')&&!inPairs))document.querySelector('aside').scrollIntoView({block:'start'})
-  if(a==='reset')scrollTo(0,0)
-  if(/^[A-F]$/.test(a)&&pair.length===2)app.querySelector('[data-act="seal"]').scrollIntoView({block:'nearest'})
+  if(a==='seal'||a==='original'||a==='merge'||(a.startsWith('pair-')&&!inPairs))document.querySelector('aside').scrollIntoView({block:'start'})
+  if(a==='reset')app.querySelector('.origin').scrollIntoView({block:'start'})
+  if(/^[A-F]$/.test(a)||a==='undo'){
+    document.activeElement.scrollIntoView({block:'nearest'})
+  }
   chime(a==='seal')
 })
 let touchOrigin

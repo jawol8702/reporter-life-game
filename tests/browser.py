@@ -30,11 +30,14 @@ with sync_playwright() as p:
         check()
         assert tab.evaluate("BOARDS.map(b=>b.revision)") == [b["revision"] for b in boards]
         assert tab.evaluate("START_INDEX") == late
+        tab.locator('.peek>summary').click()
         assert "정약용" in tab.locator('[data-act="challenge"]').inner_text()
+        tab.locator('.peek>summary').click()
         tab.screenshot(path=out/f"{width}.png", full_page=True)
         assert tab.locator('.reading').count()==1 and not tab.locator('aside').is_visible()
         assert tab.locator('.reading .sheet:disabled').count()==6
         assert not tab.locator('.reading .foot').first.is_visible()
+        click('practice')
         click('clues')
         assert tab.locator('.reading .clue').count() >= 3
         click('clues')
@@ -112,7 +115,7 @@ with sync_playwright() as p:
                     else:
                         assert '정답' in text
                         if i==late:
-                            assert '김구②(E)' in text and '둘 다 CD' in text
+                            assert '김구(E)' in text and '둘 다 CD' in text
         if width==640:
             tab.evaluate("BOARDS[0].pages[0].items[0].name='아주긴표시이름을연속으로표시하는모바일조판실험';startBoard(0)")
             tab.add_style_tag(content="body {zoom:2}")
