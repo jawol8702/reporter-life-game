@@ -1,0 +1,233 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import data from '../data/snapshot.json' with {type:'json'}
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor} from '../src/ledger.mjs'
+
+const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
+const rare=['신사임당 (조선 시대 예술가)','이이','이황']
+
+test('같은 질문의 최신 완료 3주와 재발행 판본을 고른다',()=>{
+  const revised={...last,revision:'api-revised'}
+  const next={...last,week:'2027-01-03'}
+  assert.deepEqual(careerSeason([...data,revised,next]),[second,revised,next])
+  assert.deepEqual(careerSeason([first,second,{...last,revision:'archive'},first]),[])
+  assert.deepEqual(careerSeason(data.filter(b=>b!==last)).map(b=>b.slug),Array(3).fill('science-best-general'))
+})
+
+test('단독 이름으로 광고 조건을 고르고 동점은 앞 글자에 준다',()=>{
+  assert.deepEqual(pressFacts(first),{ban:'B',rare})
+  const tie={pages:['B','A'].map(letter=>({letter,items:[{id:letter,slug:letter,name:letter}]}))}
+  assert.deepEqual(pressFacts(tie),{ban:'A',rare:['A']})
+  assert.equal(pressLedger(first,'BC','bribe'),null)
+  assert.equal(pressLedger(first,'CC','honest'),null)
+  assert.equal(pressLedger(first,'CZ','type'),null)
+})
+
+test('봉투와 큰 활자는 각각 현금과 조회를 늘리고 신뢰를 잃는다',()=>{
+  const honest=pressLedger(first,'DC','honest')
+  const deal=pressLedger(first,'CD','bribe')
+  const big=pressLedger(first,'CD','type')
+  assert.equal(honest.pair,'CD')
+  assert.equal(honest.kept.length,9)
+  assert.deepEqual(deal.missing,[...rare,'정주영'])
+  assert.ok(deal.cash>honest.cash&&big.views>honest.views)
+  assert.ok(deal.trust<50&&big.trust<50&&honest.trust>50)
+  assert.ok(pressLedger(first,'BC','honest').cash>honest.cash)
+})
+
+test('추가 취재로 살린 이름은 누락과 후속에서 제외한다',()=>{
+  assert.equal(pressLedger(second,'BE','lens'),null)
+  assert.equal(pressLedger(first,'CD','lens',{cash:19,trust:50}),null)
+  const extra=pressLedger(first,'CD','lens',null,null,'이황')
+  assert.equal(extra.saved,'이황')
+  assert.ok(extra.kept.includes('이황')&&!extra.missing.includes('이황'))
+  assert.equal(pressLedger(first,'CD','lens').saved,rare[0])
+  const changed=structuredClone(second)
+  changed.pages[1].items[3].name='율곡 이이'
+  const next=pressLedger(changed,'BE','honest',extra,first)
+  assert.deepEqual(next.echo,[rare[0],'율곡 이이'])
+  const dropped=pressLedger(first,'CD','bribe')
+  assert.deepEqual(pressLedger(second,'CD','honest',dropped,first).echo,rare)
+  for(const old of [null,{...first,slug:'other'},{...first,week:'2026-12-06'}]){
+    assert.deepEqual(pressLedger(second,'CD','honest',dropped,old).echo,[])
+  }
+})
+
+test('첫 호 생존 후 적자 상태에서도 3호까지 정산하며 신뢰 한계를 지킨다',()=>{
+  let previous=null,old=null
+  for(const b of [first,second,last]){
+    const issue=pressLedger(b,'AF','honest',previous,old)
+    assert.equal(issue.cash,(previous?.cash??60)+issue.delta)
+    assert.equal(issue.trust,(previous?.trust??50)+issue.change)
+    if(!previous)assert.ok(issue.cash>0)
+    previous=issue
+    old=b
+  }
+  assert.ok(previous.cash<0)
+  assert.equal(pressLedger(first,'BC','honest',{cash:0,trust:99}).trust,100)
+  assert.equal(pressLedger(first,'CD','bribe',{cash:0,trust:1}).trust,0)
+})
+
+test('인맥은 다음 호의 해당 거래에만 영향을 준다',()=>{
+  const deal=pressLedger(first,'CD','bribe')
+  assert.deepEqual(deal.ties,{press:1,ads:1,reporter:-1})
+  assert.deepEqual(deal.perks,[])
+  for(const [policy,difference] of [['bribe',15],['lens',0],['honest',5]]){
+    const next=pressLedger(second,'CD',policy,deal,first)
+    const base=pressLedger(second,'CD',policy,{...deal,ties:undefined},first)
+    assert.equal(next.delta-base.delta,difference)
+    assert.equal(next.perks.length,policy==='honest'?1:2)
+  }
+})
+
+test('전부 실은 호의 큰 활자 제목에 누락을 암시하지 않는다',()=>{
+  const issue=pressLedger(second,'BE','type')
+  assert.deepEqual(issue.missing,[])
+  assert.doesNotMatch(issue.headline,/놓친|누락/)
+})
+
+test('한국어 완료판 9개가 있어야 같은 판본으로 두 번 살아본다',()=>{
+  const newer={...last,revision:'api-updated'}
+  const run=careerRun([...data,newer])
+  assert.equal(run.length,18)
+  assert.deepEqual(run.slice(0,9),run.slice(9))
+  assert.deepEqual([run[0],run[2],run[5]],[first,second,newer])
+  assert.equal(careerRun([...data.slice(1),newer,{...second,question:'Who?'}]).length,0)
+  const more=careerRun([...data,{...first,week:'2027-01-03'}])
+  assert.equal(more[8].week,'2027-01-03')
+  assert.ok(!more.includes(data.find(b=>b.week===first.week&&b.slug==='science-best-general')))
+})
+
+test('윤서가 첫 스트레이트를 맡기고 다른 질문을 건너뛰어 누락을 찾는다',()=>{
+  const run=careerRun(data)
+  assert.match(lifeBrief(run,[]).caller,/윤서/)
+  const start=lifeIssue(run,[],'CD','honest')
+  assert.equal(start.met,true)
+  assert.equal(start.trust,pressLedger(first,'CD','honest').trust+5)
+  assert.equal(lifeIssue(run,[],'CD','type').met,false)
+  const middle=lifeIssue(run,[start],'DE','honest')
+  const missed=lifeIssue(run,[start],'AB','honest')
+  assert.equal(middle.cash,pressLedger(run[1],'DE','honest',start).cash+15)
+  assert.notEqual(lifeBrief(run,[start,middle]).quote,lifeBrief(run,[start,missed]).quote)
+  assert.deepEqual(lifeIssue(run,[start,middle],'BE','honest').echo,rare)
+})
+
+test('수습 동안 광고와 인맥이 잠기고 4호부터 세 기사 유형마다 광고를 고른다',()=>{
+  const run=careerRun(data),records=[]
+  for(let i=0;i<3;i++){
+    assert.doesNotMatch(JSON.stringify(lifeBrief(run,records)),/광고|봉투|장 사장/)
+    assert.equal(lifeIssue(run,records,'AF','bribe'),null)
+    assert.equal(lifeIssue(run,records,'AF','type','',true),null)
+    const issue=lifeIssue(run,records,'CD','type')
+    assert.equal(issue.ad,false)
+    assert.equal(issue.ties.ads,0)
+    records.push(issue)
+  }
+  assert.match(lifeBrief(run,records).quote,/C.*45/)
+  assert.equal(lifeIssue(run,records,'AB','bribe'),null)
+  for(const policy of ['honest','lens','type']){
+    assert.equal(lifeIssue(run,records,'AC',policy,'',true),null)
+    const deal=lifeIssue(run,records,'AB',policy,'',true)
+    const plain=lifeIssue(run,records,'AB',policy)
+    assert.deepEqual([deal.policy,deal.ad,deal.ties.ads,plain.ties.ads],[policy,true,1,-1])
+    assert.equal(deal.cash-plain.cash,45)
+    assert.ok(deal.trust<plain.trust)
+    assert.deepEqual(deal.kept,plain.kept)
+    assert.notEqual(lifeBrief(run,[...records,deal]).quote,lifeBrief(run,[...records,plain]).quote)
+  }
+})
+
+test('18호의 목표에 도달할 수 있고 전반 누락을 후반에 되찾으면 평판에 반영한다',()=>{
+  const run=careerRun(data),records=[],goals=new Set(),roles=new Set()
+  for(let i=0;i<18;i++){
+    const brief=lifeBrief(run,records)
+    if(i===0||i===17)assert.equal(brief.age,i===0?24:65)
+    goals.add(brief.goal)
+    roles.add(brief.role)
+    const choices=[]
+    for(const a of 'ABCDEF')for(const b of 'ABCDEF')if(a<b){
+      for(const policy of ['honest','type','lens'])for(const ad of [false,true]){
+        const result=lifeIssue(run,records,a+b,policy,'',ad)
+        if(result)choices.push(result)
+      }
+    }
+    assert.ok(choices.some(x=>x.met),brief.goal)
+    const issue=lifeIssue(run,records,i===9?'BC':'CD','type')
+    const previous=records.at(-1)
+    if(i===9){
+      assert.deepEqual(issue.echo,rare)
+      assert.ok(issue.trust>pressLedger(first,'BC','type',previous).trust)
+    }
+    assert.equal(issue.cash,(previous?.cash??60)+issue.delta)
+    assert.equal(issue.trust,(previous?.trust??50)+issue.change)
+    assert.ok(issue.trust<=100&&issue.trust>=0)
+    records.push(issue)
+  }
+  assert.equal(goals.size,18)
+  assert.equal(roles.size,6)
+  assert.equal(lifeIssue(run,records,'AB','honest'),null)
+  assert.equal(lifeBrief(run,records),null)
+})
+
+test('경력에 따라 통화 상대가 열리며 잠긴 상대와 복수 통화는 거부한다',()=>{
+  const run=careerRun(data),records=[],ids=['senior','press','ads','politics','junior']
+  for(let i=0;i<18;i++){
+    const available=ids.slice(0,2+Math.floor(i/3))
+    assert.deepEqual(contactsFor(records).map(x=>x.id),available)
+    for(const id of [...ids.slice(available.length),'unknown',['press','senior']]){
+      assert.equal(lifeIssue(run,records,'AB','type','',false,id),null)
+    }
+    const issue=lifeIssue(run,records,'AB','type')
+    assert.equal(issue.contact,'')
+    assert.deepEqual([issue.ties.senior,issue.ties.politics,issue.ties.junior],[0,0,0])
+    records.push(issue)
+  }
+  assert.deepEqual(contactsFor(records),[])
+})
+
+test('선배와의 약속은 당일 평판과 다음 통화의 대사·보상에 반영되고 건너뛰어도 관계가 남는다',()=>{
+  const run=careerRun(data)
+  const good=lifeIssue(run,[],'AB','honest','',false,'senior')
+  const bad=lifeIssue(run,[],'AB','type','',false,'senior')
+  assert.equal(good.contact,'senior')
+  assert.ok(good.trust>lifeIssue(run,[],'AB','honest').trust)
+  assert.ok(bad.trust<lifeIssue(run,[],'AB','type').trust)
+  assert.deepEqual([good.ties.senior,bad.ties.senior],[1,-1])
+  assert.match(good.perks.join(' '),/윤서/)
+  assert.notEqual(contactsFor([good])[0].line,contactsFor([bad])[0].line)
+  assert.notEqual(contactsFor([good])[0].effect,contactsFor([bad])[0].effect)
+  assert.equal(lifeIssue(run,[good],'AB','type').ties.senior,1)
+})
+
+test('인쇄소·돈줄·가상 정치인·후배와의 약속은 지키면 이득이고 어기면 손실이다',()=>{
+  const run=careerRun(data),records=[]
+  for(const [i,id,good,bad,resource] of [
+    [0,'press','type','honest','cash'],[3,'ads','type','type','cash'],
+    [6,'politics','honest','type','trust'],[9,'junior','lens','type','cash']
+  ]){
+    while(records.length<i)records.push(lifeIssue(run,records,'CD',records.length<2?'honest':'type'))
+    for(const ok of [true,false]){
+      const policy=ok?good:bad,ad=ok&&id==='ads'
+      const issue=lifeIssue(run,records,'AB',policy,'',ad,id)
+      const base=lifeIssue(run,records,'AB',policy,'',ad)
+      assert.ok(ok?issue[resource]>base[resource]:issue[resource]<base[resource],id)
+      assert.equal(issue.ties[id],ok?1:-1)
+      assert.equal(issue.cash,(records.at(-1)?.cash??60)+issue.delta)
+      assert.equal(issue.trust,(records.at(-1)?.trust??50)+issue.change)
+    }
+  }
+})
+
+test('평판이 바닥이어도 약속 불이행은 인맥에 남고 차감액을 부풀리지 않는다',()=>{
+  const run=careerRun(data),records=[]
+  while(records.length<6)records.push(lifeIssue(run,records,'AB','type'))
+  const broken=lifeIssue(run,records,'AB','type','',false,'politics')
+  assert.equal(broken.trust,0)
+  assert.equal(broken.ties.politics,-1)
+  assert.match(broken.perks.join(' '),/불이행 평판 0/)
+})
+test('같은 원칙 보도라도 이름을 적게 실은 첫 호와 가장 많이 실은 첫 호의 가판대는 다르다',()=>{
+  const run=careerRun(data)
+  assert.equal(lifeIssue(run,[],'AF','honest').mood,'quiet')
+  assert.equal(lifeIssue(run,[],'BC','honest').mood,'warm')
+})

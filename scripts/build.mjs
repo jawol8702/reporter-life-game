@@ -1,6 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
+import { careerRun } from '../src/ledger.mjs'
 import { needsOverlap } from '../src/discovery.mjs'
 import { page, printedName, safeText as esc } from '../src/page.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
@@ -89,13 +90,13 @@ const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
 const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(printedName(item))}</a>`).join(' · ')
 
-const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('print.css')
+const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('career.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
 const artFile = join(import.meta.dirname, '../src/woodcut.png')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
 const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
 if (art) write('dist/woodcut.png',art)
-const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'desk-art', 'street', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
@@ -119,18 +120,19 @@ const game = (i, offline = false) => {
     },4000)
     </script><script src="/boards.js" onerror="retryGame('기록을 불러오지 못했습니다. ')"></script><script>${index}</script><script src="/game.js" onerror="retryGame('게임을 불러오지 못했습니다. ')"></script>`
   const markup = page(boards, i, undefined, false, '', '', false, status, !offline)
-  return `${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
+  const prologue=series.length&&i===start?`<section id="opening-note"><h2>기자의 인생</h2><p>${esc(intro)}</p><p>첫 취재　${esc(series[0].question)}</p>${sourceLine(series[0])}</section>`:''
+  return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
 }
 
 function preview(title, path) {
-  const line = ({play:'원고 네 장을 빼고 두 장에 이름을 가장 많이 남겨 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? 'AI 원고 여섯 장에서 고르는 5분 수업 퍼즐'
+  const line = ({play:'원고 네 장을 빼고 두 장에 이름을 가장 많이 남겨 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? '24세 수습기자부터 65세 은퇴까지 · 18번의 마감'
   const units = [...title].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 128 ? .62 : 1), 0)
   const size = Math.min(78, Math.floor(1040 / units))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <rect width="1200" height="630" fill="#f7f4e9"/>
 <path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
 <g fill="#211e19" font-family="'Noto Serif KR',Batang,serif">
-<text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">마지막 두 장</text>
+<text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">한빛일보</text>
 <path fill="#9d2f1d" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
 <text x="72" y="413" font-size="${size}" font-weight="bold">${esc(title)}</text>
 <text x="72" y="508" font-size="32" fill="#9d2f1d">${line}</text>
@@ -141,7 +143,7 @@ const routes = new Set()
 const canonicalPaths = new Map()
 function document(title, description, body, path, cssName = 'archive') {
   const canonical = canonicalPaths.get(path) ?? path
-  const full = esc(title + ' | 마지막 두 장')
+  const full = esc(title==='기자의 인생'?title+' | 한빛일보':title + ' | 기자의 인생')
   const style = path ? `<link rel="stylesheet" href="/${cssName}.css">` : `<style>${offlineCSS}</style>`
   const meta = path ? `<link rel="canonical" href="${url(canonical)}">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
@@ -160,7 +162,7 @@ ${meta}${style}</head><body>${body}</body></html>`
 }
 
 function archive(path, title, description, body, heading = title, lead = description) {
-  document(title, description, `<main><a class="brand" href="/">마지막 두 장</a>
+  document(title, description, `<main><a class="brand" href="/">기자의 인생</a>
   <h1>${esc(heading)}</h1><p>${esc(lead)}</p>${body}</main>`, path)
 }
 function review(b) {
@@ -191,8 +193,9 @@ write('dist/boards.js', data)
 write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
-const headline = '두 장에 서로 다른 이름을 가장 많이 남기세요'
-const intro = '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
+const series=careerRun(boards)
+const headline = series.length?'기자의 인생':'두 장에 서로 다른 이름을 가장 많이 남기세요'
+const intro = series.length?'한빛일보의 수습기자가 되어 18번의 마감을 경험합니다. GenRank.com의 AI 원고를 골라 취재하고, 광고와 평판 사이에서 선택한 내 기사를 은퇴하는 날 다시 펼쳐 보세요.':'오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)

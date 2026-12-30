@@ -12,6 +12,7 @@ with sync_playwright() as p:
         errors=[]
         tab.on('pageerror',lambda e:errors.append(str(e)))
         tab.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        tab.locator('[data-job="classic"]').click()
         def act(key):
             return tab.locator(f'#app [data-act="{key}"]:visible').first
         def snap(label):

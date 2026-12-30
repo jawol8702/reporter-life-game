@@ -335,7 +335,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
       const remove=[...pair].find(x=>!swap.includes(x)), add=[...swap].find(x=>!pair.includes(x))
       const {plus,minus}=changes(swap)
       const action=either?remove+' 대신 '+add+' 넣어 보기':'두 장 모두 바꿔 보기 · '+swap
-      advice=`<div class="swap-impact"><b>${pair} → ${swap}</b><dl><dt>추가</dt><dd>${plus.map(display).join(', ')}</dd><dt>빠짐</dt><dd>${minus.map(display).join(', ')||'없음'}</dd></dl></div>
+      advice=`<div class="swap-impact"><b>${trial?'미리 본 조합에서 다시 교체　':''}${pair} → ${swap}</b><dl><dt>추가</dt><dd>${plus.map(display).join(', ')}</dd><dt>빠짐</dt><dd>${minus.map(display).join(', ')||'없음'}</dd></dl></div>
         ${inkBtn('pair-'+swap,action+' · '+gain+'개 더','accent write-note better-swap')}`
     }
     const differences=k=>{

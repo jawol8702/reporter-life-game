@@ -41,7 +41,7 @@ function honors(past,i){
 }
 function collection(past){
   const got=new Set(past.flatMap((_,i)=>honors(past,i).earned))
-  const goals=['첫 신문을 발행하면 창간 인장이 찍혀요.','가장 많은 이름을 남겨 최고 기록에 도전하세요.','같은 질문에서 지난번에 빠진 이름을 하나라도 실으면 복귀 특종!','세 번째 신문을 발행해 보세요.']
+  const goals=['첫 신문을 발행하면 창간 인장이 찍혀요.','가장 많은 이름을 남겨 최고 기록에 도전하세요.','복귀 특종은 지난 호에서 빠진 이름을 다음 호에 실으면 받습니다.','세 번째 신문을 발행해 보세요.']
   const goal=goals[seals.findIndex(s=>!got.has(s))]
   return `<div class="collection"><b>편집장 인장 ${got.size}/4</b>　${[...got].join(' · ')}<small>${goal||'네 인장을 모두 모았어요. 내 신문에서 다시 읽어 보세요.'}</small></div>`
 }
@@ -50,7 +50,7 @@ function newsroom(){
   const last=past.at(-1)
   const items=pitches.map(i=>{
     const board=BOARDS[i], {best,total}=solve(board)
-    return inkBtn('pitch-'+i,`<span>${safeText(board.categoryName)}　·　${total}개 중 ${best}개 남기기</span><strong>${safeText(board.question)}</strong><i>→</i>`,'pitch')
+    return inkBtn('pitch-'+i,`<span>${safeText(board.categoryName)}　·　${total}개 중 ${best}개 남기기</span><strong>${safeText(board.question)}</strong><i>→</i>`,'pitch')+archiveLink({...board,question:'GenRank 원본'})
   }).join('')
   deskDialog('주간 편집국',`<div class="press-date">${weeks.length}주치 원고 · ${past.length}호 발행<span>GenRank.com</span></div>
     ${collection(past)}

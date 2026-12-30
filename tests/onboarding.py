@@ -12,6 +12,7 @@ with sync_playwright() as p:
         t.on('pageerror', lambda e: errors.append(str(e)))
         t.set_default_timeout(2500)
         t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        t.locator('[data-job="classic"]').click()
 
         t.locator('[data-act=library]').click()
         t.locator('dialog .archive-entry').filter(has_text='두 이름의 비밀').first.click()

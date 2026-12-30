@@ -1,0 +1,196 @@
+#career{
+ --news:#fff0cc;--sun:#f2c16e;--pine:#132827;--leaf:#94ceaf;--brick:#953720;
+ min-height:100svh;color:var(--news);letter-spacing:-.025em;
+ background:radial-gradient(ellipse at 66% 35%,#35524a77,transparent 66%),repeating-linear-gradient(95deg,#162d2b 0 3px,#182e2c 4px 6px,#152b2a 8px 11px);
+ font-size:16px;line-height:1.5
+}
+#career .studio{width:min(1180px,93%);margin:auto;padding:15px 0}
+#career button{font-weight:650;transition:color .14s,transform .16s,background .16s}
+#career button:enabled:hover{color:var(--sun)}
+#career :focus-visible{outline:3px solid #60c8fa;outline-offset:2px}
+#career button:active{transform:translateY(1px)}
+#career button:disabled{opacity:.58}
+#career .prop{display:block;pointer-events:none}
+#career .prop svg{display:block;max-width:100%}
+#career h1,#career h2,#career h3{font:900 32px/1.32 var(--serif);letter-spacing:-.05em;text-wrap:balance}
+#career .ticker,.mode-rail,.folio-top,.wire-tag,.cut-date{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#career .ticker{border-block:1px solid #e1cb9b77;font:700 16px/1.4 var(--serif);letter-spacing:.04em}
+#career .ticker span{color:#e0c798;font:600 14px Pretendard,sans-serif}
+#career .ticker button{padding:4px 0}
+#career .life-cover,.call-scene{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:clamp(490px,68svh,800px);padding:4% 5%;gap:4%}
+#career .life-cover{isolation:isolate;position:relative}
+#career .life-cover:before{content:"";position:absolute;inset:0 -3%;z-index:-2;background:radial-gradient(ellipse 43% 70% at 75% 54%,#ffd58a4a,transparent)}
+#career .dateline{font-size:14px;letter-spacing:.1em;color:var(--sun);font-weight:700}
+#career h1{font-size:clamp(56px,7.37vw,101px);line-height:1.16;letter-spacing:-.09em;margin:20px 0 27px;white-space:nowrap}
+#career h1 em{color:#f5c575;font-style:normal}
+#career .lure{font:750 clamp(22px,2vw,29px)/1.4 var(--serif);margin-bottom:10px}
+#career .title-copy>p:not(.lure){color:#ecdcbf;font-size:18px;line-height:1.7}
+#career .life-rule{margin-top:21px;font-size:14px;color:#cbccaf}
+#career .gold{background:var(--sun);color:var(--pine);min-height:52px;padding:11px 30px;font:900 20px/1.35 var(--serif);box-shadow:0 4px #986339;letter-spacing:-.03em;margin:16px 0 8px}
+#career .gold:hover:enabled{background:#ffda95;color:#131e1a}
+#career .take-call{width:min(335px,100%)}
+#career .phone-still{width:100%;aspect-ratio:1.23;position:relative;padding:0;isolation:isolate}
+.phone-still>.prop{width:100%;filter:drop-shadow(9px 18px 12px #071515a6);transform:rotate(-7deg)}
+#career .memo-slip{position:absolute;color:#3e3627;top:2%;right:10%;width:60%;height:86%;background:repeating-linear-gradient(#f3dbad 0 31px,#ccb991 31px 32px);transform:rotate(11deg);font:900 17px/32px var(--serif);padding:6% 3%;box-shadow:2px 4px #c6a373,4px 9px #887654,5px 16px 22px #101918;z-index:-1}
+#career .memo-slip i{font:600 14px/1.5 Pretendard,sans-serif}
+#career .env{position:absolute;right:3%;bottom:-4%;width:38%;transform:rotate(11deg);filter:drop-shadow(5px 5px 4px #10232099)}
+.mode-rail{border-block:1px solid #caba9577}
+#career .mode-rail button{flex:1;justify-content:space-between;padding:17px 3%;text-align:left}
+.mode-rail button+button{border-left:1px solid #caba9577}
+.mode-rail b{font:800 21px var(--serif)}
+.mode-rail span,.citeline,.fineprint{font-size:14px;color:#d5c8aa}
+.citeline{margin:12px 0 3px}
+.fineprint{font-size:13px;color:#c0c7b3;margin-top:8px}
+.call-scene{min-height:73svh;padding-inline:3%;gap:6%}
+.ringing{text-align:center;font:800 20px var(--serif)}
+.ringing .prop,.twilight .prop{filter:drop-shadow(7px 13px 7px #0005)}
+.call-paper,.cutting,.galley,.contacts-panel{
+ background:linear-gradient(108deg,#f9eac7 20%,#f0dfb9 85%);color:#211f19;box-shadow:0 2px #99866b,0 5px #dbc08e,0 13px 22px #08181790;padding:clamp(19px,3vw,42px)}
+#career .call-paper .dateline,.cut-date{color:#83371e;border-bottom:4px double #473725;padding-bottom:10px}
+#career .call-paper h2,.twilight h2{font-size:clamp(23px,2.2vw,32px);margin:19px 0}
+.call-paper p,.twilight p{margin:14px 0}
+.goal-slip{padding-block:10px;border-block:1px solid #9c8765;font-weight:700}
+.goal-slip b,.cutting b{color:var(--brick)}
+#career .call-paper .gold{color:var(--news);background:var(--pine)}
+.call-paper .citeline,.cutting .citeline{color:#564531}
+.folio-top{padding:12px 0;color:#f9d696;flex-wrap:wrap}
+.workspace{display:grid;grid-template-columns:1fr 1.05fr;gap:26px;align-items:start}
+#career .wires h2{font-size:23px;margin-bottom:5px}
+#career .wires>p,.typesetter>small,.typesetter summary{color:#e0d7bf;font-size:14px}
+.wire-stack{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:11px}
+#career .wire{display:block;background:#f4e5c3;color:#2b241d;box-shadow:0 3px #bca680,0 5px 5px #0003;text-align:left;padding:8px 12px 12px;font-size:15px;line-height:1.45;font-weight:550;align-content:start}
+#career .wire:hover:enabled{color:#742615;background:#fff1ce}
+#career .wire.placed{background:#bfddbf;box-shadow:inset 0 0 0 3px #83bb93,0 3px #649676}
+.wire-tag{border-bottom:1px solid #6c614a77;justify-content:start;margin-bottom:6px;font-size:14px;font-weight:700}
+.wire-tag b{font:900 24px var(--serif)}
+.wire-tag i{margin-left:auto;font:700 13px Pretendard,sans-serif}
+.wire u{text-decoration-color:#ad3f27;text-underline-offset:.23em;text-decoration-thickness:2px}
+.deal{padding:12px 0;border-top:1px solid #bdb18e77;margin-top:12px}
+.deal span{font-size:14px;color:#e0cca6}
+#career .deal button{border:1px solid var(--sun);margin-top:7px;padding:6px 14px}
+.chase,.toolshelf,.rack{display:flex;align-items:stretch;gap:7px}
+#career .typeslot{flex:1;border:1px dashed #e0c595a6;font:800 16px var(--serif);color:var(--sun);background:#101e1d}
+.galley{margin:10px 0 16px;padding:12px 18px}
+#career .galley h3{font-size:22px;padding-bottom:7px;border-bottom:3px double #3f3928;margin-bottom:5px}
+.galley p{font-size:14px}
+#career .tool{flex:1;flex-direction:column;padding:6px 2px 10px;gap:0;background:#102222;border:1px solid #a392706e}
+#career .tool.chosen,.deal .chosen{border:1px solid var(--sun);background:#484431;box-shadow:inset 0 0 0 2px #2d3029}
+.tool .prop{width:min(82px,80%);height:65px}
+.tool b{font:800 17px/1.4 var(--serif)}
+.tool small{color:#f6d597;font-size:14px}
+.typesetter label{display:block;margin:10px 0}
+.typesetter select{background:var(--news);color:#1f2925;max-width:90%;padding:6px}
+.rack{gap:12px;margin:14px 0 6px}
+.forecast{flex:1;background:#0e201ec9;border-block:1px solid #b9ad86bb;padding:10px 12px;align-content:center;font-size:15px}
+.cash-row,.tie-row{display:flex;flex-wrap:wrap;gap:4px 14px}
+.cash-row>b{color:#eacb91}
+.tie-row{border-top:1px dashed #9c99846b;padding-top:7px;margin-top:6px;font-size:14px}
+.forecast small{color:#e8d2a6}
+.debit{color:#ffa789}
+.credit{color:#a7efc8}
+#career .lever,#career .reverse{padding:0 4px;flex-direction:column;color:var(--sun);touch-action:none}
+.lever .prop{width:84px;height:86px}
+.handle{transform-box:fill-box;transform-origin:50% 96%;transform:rotate(var(--pull,0deg));transition:transform .15s}
+.typesetter details{margin-top:9px;font-size:14px}
+.typesetter summary{cursor:pointer}
+.newsstand{max-width:1000px;margin:14px auto}
+.street-art{position:relative}
+.street-art>svg{display:block;width:100%;height:auto;max-height:36vh}
+.street-art p{padding:10px;text-align:center;font:700 18px/1.5 var(--serif);color:#ffdfab}
+.street-bottom{display:grid;gap:28px;grid-template-columns:1.2fr 1fr;align-items:center}
+.cutting{padding:20px 24px}
+#career .cutting h2,.street-bottom h2{font-size:24px;margin:9px 0}
+.cut-names{padding:10px 0;margin:10px 0;border-block:1px solid #b7a47e;font:700 16px/1.6 var(--serif)}
+.cut-date,.cutting p{font-size:14px}
+.street-bottom .forecast{margin-top:12px}
+#career .twilight .reverse{flex-direction:row;font-size:20px;font-family:var(--serif)}
+.reverse .prop{width:105px}
+#career .keep-cut{display:flex;width:100%;justify-content:flex-start;text-align:left;border-bottom:1px solid #f2db9c55;padding:11px 0}
+#career .twilight small,.title-copy>small{display:block;margin-top:12px}
+.printing-now{position:fixed;inset:0;background:#132524ed;display:grid;place-content:center;justify-items:center;font:800 25px var(--serif);z-index:30}
+.printing-now .prop{width:min(85vw,430px)}
+@media(prefers-reduced-motion:no-preference){
+ .phone-still>.prop{animation:ringpress 4s infinite}
+ .printing-now .prop{animation:pressRattle .1s alternate infinite}
+ .wire.placed,.cutting,.call-paper,.street-art{animation:newsprint .32s ease-out}
+ @keyframes pressRattle{to{transform:translateY(-4px) rotate(-.5deg)}}
+ @keyframes ringpress{4%,10%{transform:rotate(-4deg)}7%,13%{transform:rotate(-9deg)}16%,100%{transform:rotate(-7deg)}}
+ @keyframes newsprint{from{opacity:.25;translate:0 8px}}
+}
+@media(max-width:920px){
+ .workspace{gap:14px;grid-template-columns:1fr 1fr}
+ #career .wire{font-size:14px;padding:6px 8px 8px}
+ .wire-tag{gap:5px;font-size:13px}
+ #career .life-cover,.call-scene{padding-inline:1%}
+ .mode-rail button{flex-wrap:wrap}
+}
+@media(max-width:700px){
+ #career .studio{width:92%;padding-top:7px}
+ #career .life-cover,.call-scene,.workspace,.street-bottom{display:flex;flex-direction:column;align-items:stretch;gap:13px;min-height:0}
+ #career .life-cover{position:relative;padding:16px 0 14px;text-align:center}
+ #career .title-copy{display:contents}
+ #career h1{font-size:clamp(48px,13.6vw,74px);margin:0;order:-2}
+ #career .phone-still{order:-1;width:clamp(186px,61vw,300px);margin:0 auto}
+ #career .memo-slip{font-size:12px;line-height:1.5}
+ #career .title-copy .dateline{display:none}
+ #career .lure{font-size:21px;margin:0}
+ #career .title-copy>p:not(.lure){font-size:16px;line-height:1.5}
+ #career .life-rule{margin-top:0;font-size:13px}
+ #career .take-call{width:100%;margin:0 auto 5px}
+ #career .mode-rail button{padding:11px 2%;display:block}
+ .mode-rail b,.mode-rail span{display:block;text-align:center;font-size:16px}
+ .mode-rail span{font-size:12px;margin-top:5px}
+ .citeline,.fineprint{font-size:12px}
+ .ringing .prop,.twilight>section>.prop{max-width:200px;margin:auto}
+ .ringing{font-size:16px}
+ .call-scene{padding:18px 0}
+ .folio-top{gap:4px;font-size:14px;padding:8px 0}
+ #career .wires h2{font-size:19px}
+ .wire-stack{gap:7px}
+ .deal{font-size:14px;padding-bottom:0}
+ .lever .prop{width:58px;height:65px}
+ .toolshelf{gap:4px}
+ .tool b{font-size:15px}.tool small{font-size:12px}
+ .rack{gap:4px}
+ .forecast{font-size:14px;padding:8px}
+ .tie-row{font-size:13px}
+ .newsstand .street-art p{font-size:16px}
+ .cutting{padding:14px}
+ #career .ticker{font-size:14px}
+ .street-bottom .gold{width:100%}
+}
+@media(prefers-reduced-motion:reduce){#career *{transition:none!important;animation:none!important}}
+.address-list{display:flex;gap:6px;align-items:stretch;margin-top:12px;flex-wrap:wrap}
+#career .address-list button{padding:4px;flex-direction:column;font-size:13px;border-bottom:2px solid #d1bb87}
+#career .address-list button.selected-friend{background:#405849;border-bottom:3px solid var(--sun)}
+.portrait{display:block;width:65px;height:72px}
+.portrait svg{width:100%;height:100%}
+#career .person-panel{background:#f9edcf;width:min(390px,92%);padding:30px;color:var(--pine)}
+#career .person-panel .portrait{width:110px;height:122px;float:left;margin-right:14px}
+#career .person-panel h2{font-size:23px;margin-bottom:10px}
+#career .person-panel p+p{clear:both;padding-top:16px}
+#career .person-panel button:hover{color:#78270f}
+#career .person-panel::backdrop{background:#071815c7}
+.deal{display:flex;align-items:center;gap:12px}
+.deal .prop{width:52px}
+#career .deal button{margin:0;padding:5px 8px;flex:none}
+.life-back{font:800 20px var(--serif);padding:0}
+@media(max-width:700px){
+ .portrait{width:47px;height:52px}
+ #career .address-list button{max-width:18%;font-size:12px}
+ .life-back{font-size:16px}
+ #career .deal button{flex-direction:column;font-size:14px}
+}
+@media(max-width:700px){
+ #career .street-bottom>section{order:-1;display:grid;grid-template-columns:1fr;gap:4px}
+ #career .street-bottom>section h2{font-size:22px;margin:4px 0}
+ #career .street-bottom .gold{margin:10px 0 5px}
+ #career .street-bottom .forecast{margin-top:6px}
+}
+#career .trade-list button{display:block;width:100%;text-align:left;border-bottom:1px solid #ffffff38;font-weight:500}
+#career .trade-list button b{color:var(--sun);margin-right:10px}
+#career .trade-list button small{display:block;font-size:14px}
+#career .cutting .recovered{border-top:1px dashed #88795e;padding-top:6px;margin-top:9px;color:#81351a}
+@media(max-width:360px){
+ #career .street-art p{font-size:14px}
+}

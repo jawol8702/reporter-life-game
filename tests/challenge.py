@@ -11,6 +11,7 @@ with sync_playwright() as p:
         tab.set_default_timeout(2500)
         home=Path('outputs/Last-Two-Pages.html').resolve().as_uri()
         tab.goto(home)
+        tab.locator('[data-job="classic"]').click()
         current={(b['week'],b['slug']):i for i,b in enumerate(tab.evaluate('BOARDS'))}
         early=current['2026-12-20','historical-best-general']
         late=current['2026-12-27','historical-best-general']

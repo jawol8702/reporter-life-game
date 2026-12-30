@@ -12,6 +12,7 @@ with sync_playwright() as p:
         blocked=width==320
         if blocked:t.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}})")
         t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
+        t.locator('[data-job="classic"]').click()
         def act(k):
             area='dialog' if t.locator('dialog[open]').count() else '#app'
             return t.locator(f'{area} [data-act="{k}"]:visible').first
