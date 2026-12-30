@@ -1,0 +1,51 @@
+/* 주간 편집국 */
+.play-menu .primary.desk-start{line-height:1.2;padding:10px 15px}
+.play-menu .primary.desk-start span{font:600 14px/1.3 Pretendard,sans-serif}
+.desk-start small{font:500 13px/1.3 Pretendard,sans-serif}
+.news-desk{font-size:15px;line-height:1.56;overflow-wrap:anywhere}
+dialog:has(.news-desk){width:min(94%,580px)}
+.news-desk h3{font:850 22px/1.35 var(--serif);margin:16px 0 5px;letter-spacing:-.04em}
+.news-desk small,.news-desk .byline{display:block;font-size:14px;color:var(--muted);line-height:1.5}
+.press-date{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;padding:6px 0;border-top:3px double;border-bottom:1px solid;font-weight:750}
+.press-date span{font-size:14px}
+.news-desk p{margin:8px 0 12px}
+.news-desk .pitch,.back-issue{display:grid;justify-items:start;justify-content:stretch;width:100%;gap:3px;padding:12px 27px 12px 0;text-align:left;border-top:1px solid var(--rule)}
+.pitch span,.back-issue span,.followup p>b{font-size:14px;font-weight:650;color:var(--red)}
+.pitch strong{font:800 18px/1.4 var(--serif)}
+.pitch i{position:absolute;right:1px;top:calc(50% - 14px);font:22px var(--serif)}
+.pitch+.pitch{margin-top:0}
+.pitch:hover,.back-issue:hover{background:var(--soft)}
+.pitch+small{border-top:1px solid;padding-top:10px}
+.news-desk label{display:block;font-weight:700;margin:14px 0 5px}
+.news-desk input,.news-desk textarea{width:100%;font:16px/1.45 Pretendard,sans-serif;border:1px solid var(--rule);background:#fffcf5;padding:9px 10px}
+.news-desk #headline{font:750 19px/1.4 var(--serif)}
+.news-desk .primary,.compose{display:flex;width:100%;min-height:46px;margin:12px 0}
+.frontpage h3{font-size:clamp(25px,5.5vw,36px);overflow-wrap:anywhere;margin:12px 0}
+.by-names{font:650 16px/1.75 var(--serif);padding:10px 0;border-bottom:1px solid var(--rule)}
+.followup{border-block:1px solid var(--ink);background:var(--soft);padding:12px;margin:12px 0}
+.news-desk .followup h3{margin-top:6px;font-size:19px}
+.last-title{font:700 17px/1.4 var(--serif)}
+.edit-guide .comeback{display:block;color:var(--red);margin-top:3px}
+@media(max-width:720px){
+ .play-menu .primary.desk-start{margin-top:10px;min-height:52px}
+ .play-menu button:not(.primary){min-height:45px}
+ .news-desk h3{font-size:20px}
+ .news-desk .pitch{padding-block:11px}
+}
+
+.collection{margin:10px 0 16px;line-height:1.6}
+.collection b,.recovered{color:var(--red)}
+.mast{display:flex;align-items:center;justify-content:space-between;border-bottom:3px double}
+.mast strong{font:950 clamp(23px,5vw,32px)/1.1 var(--serif);letter-spacing:-.075em}
+.mast .scene{position:static;width:45%;margin:8px 0}
+.news-desk .frontpage h3{font-size:clamp(25px,6vw,34px);text-wrap:balance}
+.frontpage p{font:550 16px/1.6 var(--serif);white-space:pre-wrap}
+.stamps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 1px;align-items:center}
+.stamps b{color:var(--red);border:3px double;padding:3px 9px;transform:rotate(-4deg);font:900 16px/1.25 var(--serif);letter-spacing:.04em}
+.stamps b:nth-child(even){transform:rotate(2deg)}
+@media(prefers-reduced-motion:no-preference){
+ .frontpage{animation:ink-in .28s ease-out}
+ .stamps b{animation:imprint .2s .24s ease-out backwards}
+ @keyframes ink-in{from{opacity:.25;translate:0 12px}}
+ @keyframes imprint{from{opacity:0;scale:1.4}}
+}

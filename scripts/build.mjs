@@ -1,7 +1,8 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
-import { page, gradingExample, printedName, safeText as esc } from '../src/page.mjs'
+import { needsOverlap } from '../src/discovery.mjs'
+import { page, printedName, safeText as esc } from '../src/page.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -65,9 +66,10 @@ const apiBoards = load(existsSync('data/live.json') ? 'data/live.json' : 'data/s
 const boards = [...archiveBoards.map(publish), ...apiBoards]
 // Keep every previous URL stable. Prefer the most instructive case in the latest API week.
 const candidates=currentIndices(boards).map(i=>({i,week:boards[i].week,live:i>=archiveBoards.length,lesson:spotlight(boards[i])}))
-const start=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(a.week) ||
+const latestChoice=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(a.week) ||
   Number(!!boards[b.i].aliases)-Number(!!boards[a.i].aliases) ||
   (b.lesson?.twoCost??0)-(a.lesson?.twoCost??0) || (b.lesson?.oneCost??0)-(a.lesson?.oneCost??0) || b.i-a.i)[0]?.i??0
+const start=candidates.find(x=>x.live && x.lesson && boards[x.i].slug===boards[latestChoice].slug && needsOverlap(boards[x.i]))?.i??latestChoice
 const { message, checkedAt } = load(existsSync('data/status.json') ? 'data/status.json' : 'data/verified.json', {})
 const checked = new Date(checkedAt)
 let status = typeof message === 'string' ? message : ''
@@ -87,13 +89,13 @@ const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
 const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(printedName(item))}</a>`).join(' · ')
 
-const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('print.css')
+const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
 const artFile = join(import.meta.dirname, '../src/woodcut.png')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
 const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
 if (art) write('dist/woodcut.png',art)
-const js = ['round', 'play', 'discovery', 'page', 'tutorial', 'ui'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
@@ -189,9 +191,8 @@ write('dist/boards.js', data)
 write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
-const sample = gradingExample(boards[start])
 const headline = '두 장에 서로 다른 이름을 가장 많이 남기세요'
-const intro = sample ? '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.' : '여섯 AI 원고에서 두 장을 골라 세 이름을 함께 실을 수 있을지 맞혀 보세요. 한 명만 바꿔도 정답이 달라집니다.'
+const intro = '오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)

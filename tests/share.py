@@ -36,7 +36,8 @@ with sync_playwright() as p:
     tab.goto(base)
     tab.locator('footer [data-act="share"]').click()
     latest=base+route.replace('r1/',boards[history]['revision']+'/')
-    assert tab.locator('dialog textarea').input_value()==latest
+    opening=boards[current['2026-12-13','historical-best-general']]
+    assert tab.locator('dialog textarea').input_value()==base+'play/2026-12-13/historical-best-general/'+opening['revision']+'/'
     tab.goto(latest)
     tab.locator('.peek>summary').click()
     assert '정약용' in tab.locator('[data-act="challenge"]').inner_text()

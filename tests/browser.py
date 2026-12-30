@@ -29,7 +29,9 @@ with sync_playwright() as p:
             assert not errors,errors
         check()
         assert tab.evaluate("BOARDS.map(b=>b.revision)") == [b["revision"] for b in boards]
-        assert tab.evaluate("START_INDEX") == late
+        assert tab.evaluate("START_INDEX") == current["2026-12-13","historical-best-general"]
+        click('library')
+        tab.locator(f'dialog [data-act="board-{late}"]').click()
         tab.locator('.peek>summary').click()
         assert "정약용" in tab.locator('[data-act="challenge"]').inner_text()
         tab.locator('.peek>summary').click()

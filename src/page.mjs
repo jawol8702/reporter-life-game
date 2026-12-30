@@ -1,4 +1,4 @@
-import { discovery, frequencyContrast, lengthChallenge } from './discovery.mjs'
+import { discovery, frequencyContrast, lengthChallenge, needsOverlap } from './discovery.mjs'
 import { initial, remaining, currentPlayer } from './play.mjs'
 import { explain, solve, pledge, singlePage, spotlight, currentIndices, weeklyPairs, trios, openingTrio, flipTrio, doubleAnswer } from './round.mjs'
 export function safeText(x) {
@@ -245,7 +245,7 @@ export function gradingExample(b,first,second){
   const names=[...rest.map(id=>items.find(x=>x.id===id).name),answer]
   return {pair,clip,answer,entry,twin,rest,id:twist.y,prompt:`${names.join(' · ')}. 이 세 사람을 두 장에 모두 실을 수 있을까요?`}
 }
-export function page(boards,index,state=initial(),merge=false,trial='',focus='',audio=false,status='',web=false,keep='',prediction='',chosen=[],editing=false,hint=false,practice=false) {
+export function page(boards,index,state=initial(),merge=false,trial='',focus='',audio=false,status='',web=false,keep='',prediction='',chosen=[],editing=false,hint=false,practice=false,duty=false) {
   const {number,next,last,latest}=chapter(boards,index)
   const b=boards[index],data=b.pages.flatMap(p=>p.items)
   const {mode,title,aliases,labels}=grouping(b,merge)
@@ -374,6 +374,11 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   const extraTools=sealed&&b.aliases&&!mode&&!keepPreview&&(!win||promise)
   const nameRule=namePairs(b)
   const recent=!sealed&&state.removed?moveResult(b,state.removed.at(-1),picked,result):''
+  const overlap=(sealed||lobby)&&needsOverlap(b)
+  const follow=overlap&&sealed&&currentIndices(boards).find(i=>boards[i].slug===b.slug&&boards[i].week>b.week&&boards[i].aliases)
+  const lostNow=recent&&b.pages.find(p=>p.letter===state.removed.at(-1)).items.filter(x=>gone.includes(x.id))
+  const lossLine=recent&&gone.length?inkBtn('losses',`<span>${state.removed.at(-1)} 제외 · ${lostNow.length?lostNow.length+'개 더 빠짐':'이름 수 그대로'}</span>
+    <b>빠진 이름 ${gone.length}개　${gone.map(display).join(' · ')}</b><em>명단 보기 〉</em>`,'move-result loss-list'):''
   const launch=lobby?`<section class="game-launch" aria-label="시작 메뉴">
     <div class="cover-story">
       <p class="lesson"><b>신문 편집 퍼즐</b><span>중·고교 국어·사회 수업 5분</span></p>
@@ -385,8 +390,9 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
       <p><b>이번 판</b>　${safeText(b.title??b.question)}</p>
       <strong>목표　${tally.total}개 중 ${tally.best}개 남기기</strong>
       <p>${b.aliases?`똑같이 적힌 이름은 한 번만 세요.<br>${nameRule[0]}는 따로 세요.<br><b class="hook">두 이름을 하나로 세면 정답도 바뀔까요?</b>`:'두 장에 똑같이 적힌 이름은 한 번만 세요.'}</p>
-      ${contrast?`<p class="riddle">‘${safeText(contrast.often)}’는 ${contrast.count}장, ‘${safeText(contrast.rare)}’는 한 장에 나와요. 최고점을 받으면 누구의 이름이 남을까요?</p>`:''}
-      ${inkBtn('skip-quiz','게임 시작 <span aria-hidden="true">→</span>','primary')}
+      ${overlap?'<b class="hook">내가 뺀 이름, 다음 주에 다시 나올까요?</b>':contrast?`<p class="riddle">‘${safeText(contrast.often)}’는 ${contrast.count}장, ‘${safeText(contrast.rare)}’는 한 장에 나와요. 최고점을 받으면 누구의 이름이 남을까요?</p>`:''}
+      ${boards.some(x=>x.revision?.startsWith('api-'))?inkBtn('newsroom','주간 편집국 <span>창간호 만들기 →</span>','primary desk-start'):''}
+      ${inkBtn('skip-quiz','<b>한 판 바로 하기</b><span>게임 시작 →</span>')}
       ${inkBtn('rules','<b>게임 설명</b><span>규칙과 점수 계산</span>')}
       ${inkBtn('tutorial','<b>튜토리얼</b><span>따라 하며 조작 익히기</span>')}
       ${inkBtn('practice','<b>연습 모드</b><span>힌트로 풀고 다시 도전</span>')}
@@ -425,14 +431,14 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   <div class="origin"><span>${archiveLink(b)}</span><span>출처: GenRank.com · ${safeText(b.week)}${b.method==='공개 기록'?' · 보관판':''}</span></div>
   ${lobby?'<details class="peek"><summary>원고 여섯 장 미리 보기</summary>':''}
   <div class="desk"><section class="papers"><div class="row"><h2>${question?`AI 답변 ${b.pages.length}개`:sealed?'여섯 원고':left===2?'남은 두 장을 확정하세요':'뺄 원고를 고르세요'}</h2>${!sealed&&!candidate?inkBtn('pick',keep?'약속 바꾸기':'지킬 이름 선택','line'):''}${lobby||sealed?'':question?inkBtn('clues',hint?'힌트 감추기':'힌트 보기','quiet'):inkBtn('reset',inkIcon('reset')+'처음부터','quiet')}</div>
-  ${lobby?'':question?`<div class="read-guide">${clip?'연습에 쓴 이름을 원고에서 확인해 보세요.':inkBtn('skip-quiz','연습 건너뛰고 본게임 시작 →','line')}</div>`:!sealed?`<div class="edit-guide"><b>본게임</b>　네 장을 빼고, 남은 두 장에 서로 다른 이름을 가장 많이 담으세요. <span>잘못 뺐다면 ‘취소’를 누르세요.</span>${candidate&&result.sources[candidate.id].length===1?`<strong class="one-page">관찰　${subject} · 한 장에만 나와요.</strong>`:''}</div>`:''}
+  ${lobby?'':question?`<div class="read-guide">${clip?'연습에 쓴 이름을 원고에서 확인해 보세요.':inkBtn('skip-quiz','연습 건너뛰고 본게임 시작 →','line')}</div>`:!sealed?`<div class="edit-guide"><b>${duty?'1면 편집':'본게임'}</b>　네 장을 빼고, 남은 두 장에 서로 다른 이름을 가장 많이 담으세요. <span>잘못 뺐다면 ‘취소’를 누르세요.</span>${candidate&&result.sources[candidate.id].length===1?`<strong class="one-page">관찰　${subject} · 한 장에만 나와요.</strong>`:''}</div>`:''}
   <div class="cards">${b.pages.map(p=>puzzleCard(p,trial?{...state,removed:[...'ABCDEF'].filter(x=>!trial.includes(x)).join('')}:state,focus,aliases,labels,aliases.get(keep)??keep,question?(hint?[...shared,...options]:[]):null)).join('')}</div>
   <div class="source"><b>출처: GenRank.com</b>　${safeText(b.week)} 측정<br>${archiveLink(b)}
   <details class="mini"><summary>기록 갱신 안내</summary>${provenance}${updated&&status.includes('검산 시각')?' · <time>검산 '+safeText(status.split('검산 시각 ')[1])+'</time>':''}${updated?feed:''}</details>
   ${candidate?inkBtn('challenge',subject+' 지키기 →','line'):''}
   ${inkBtn('sources','항목별 근거 ↗','quiet')}${web?`<p><a href="/q/${b.slug}/">같은 질문의 기록</a>　<a href="/c/${b.category}/">분야별 기록</a>${sealed?`　<a href="/review/${b.week}/${b.slug}/${b.revision}/">원본 해설</a>`:''}</p>`:''}</div></section>
   <aside>${!sealed&&!question?`<div class="edit-dock">
-    <p class="move-result">${recent?safeText(recent):b.aliases?nameRule[0]+'는 따로 세요.':'같은 이름은 두 장에 있어도 한 번만 세요.'}</p>
+    ${lossLine||`<p class="move-result">${recent?safeText(recent):b.aliases?nameRule[0]+'는 따로 세요.':'같은 이름은 두 장에 있어도 한 번만 세요.'}</p>`}
     ${playing}</div>`:''}<div class="row"><h2>${sealed?pair+' · '+verdict:'뺀 원고 '+state.removed.length+' / 4장'}</h2><span class="goal">${promise&&!sealed?'약속 도전':(sealed?'전체 최고 ':'두 장 목표 ')+tally.best+'개'}</span></div>
   ${sealed?`
   ${trial?`<p class="trial">확정 ${picked} ${tally.scores[picked]}개 → 미리보기 ${pair} ${result.kept.length}개</p>`:''}
@@ -442,6 +448,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   </div>
   <div class="count-rule"><b>${mode?'같은 사람으로 묶어 센 결과':'원고에 적힌 이름 그대로'}</b>
     ${b.aliases?`<p>${mode?nameRule.filter((_,i)=>aliases.has(Object.keys(b.aliases)[i])).join('<br>')+(`<strong class="recount">${pair}만 비교　묶기 전 ${originalTally.scores[pair]}/${originalTally.total} → 묶은 뒤 ${result.kept.length}/${tally.total}</strong>`):nameRule[0]+'는 따로 세요.'}</p>`:''}</div>`:`<div class="count"><span><span class="wide-turn">현재 ${left}장에 </span>남은 이름</span> <b>${result.kept.length}개</b></div>`}
+  ${duty&&sealed?inkBtn('compose',pair+'로 제목 쓰고 발행하기 →','primary compose'):''}
   ${mission}${advice}
   ${insight?`<div class="insight"><b>이 판의 발견</b><p>${contrast?`‘${safeText(contrast.often)}’는 ${contrast.count}장에 나와도 ${pair}에는 없어요. ${contrast.letter}에만 나온 ‘${safeText(contrast.rare)}’는 남았어요.`:safeText(insight.text)}</p>
     ${inkBtn(insight.week?'weeks':'pair-'+insight.swap,insight.week?'주별 원고 비교하기':insight.swap+' 두 장으로 확인하기','accent')}</div>`:''}
@@ -455,10 +462,14 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
     ${inkBtn('notes','세 이름 검증 ↓',trial&&!keepPreview?'primary':'line')}
     ${inkBtn('write','근거 한 줄 쓰기 ↓','line')}</div>`:''}
   ${sealed?`<div class="replay">${inkBtn('reset',inkIcon('reset')+'같은 판 재도전','line')}${inkBtn('home','시작 메뉴','quiet')}</div>`:''}
-  ${rematch>=0?`<div class="rematch"><b>이름이 가장 많은 두 장이 늘 이길까요?</b>
+  ${!duty&&rematch>=0?`<div class="rematch"><b>이름이 가장 많은 두 장이 늘 이길까요?</b>
     <p>처음 고른 ${picked}는 적힌 대로 세면 최고점이에요. 같은 질문의 다른 주에도 해 보세요.</p>
     ${inkBtn('board-'+rematch,safeText(boards[rematch].week)+' 판 도전 →','line')}
     ${archiveLink({...boards[rematch],question:'GenRank 원본'})}</div>`:''}
+  ${!duty&&Number.isInteger(follow)?`<div class="rematch continuation"><b>‘김구’와 ‘김구 독립운동가’는 한 명일까요?</b>
+    <p>다음 판에서는 이름을 세는 기준도 정해 보세요.</p>
+    ${inkBtn('board-'+follow,safeText(boards[follow].week)+' 판 도전 →','line')}
+    ${archiveLink({...boards[follow],question:'GenRank 원본'})}</div>`:''}
   ${sealed?dataReference(b):''}
   ${sealed?`<details class="roster"><summary>전체 이름 ${ids.length}개 · 빠진 이름 ${gone.length}개</summary>`:''}
   <div class="ledger">${ids.map((x,i)=>inkBtn('name-'+i,display(x),`${gone.includes(x)?'lost ':''}${x===focus||x===(aliases.get(keep)??keep)?'chosen':''}`)).join('')}</div>

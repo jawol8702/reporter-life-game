@@ -19,6 +19,43 @@ with sync_playwright() as p:
             if width in (360,1280):tab.screenshot(path=out/f'{label}{width}.png')
         def positions():
             return tab.locator('.sheet').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().top+scrollY)')
+        assert tab.evaluate('BOARDS[START_INDEX].week')=='2026-12-13'
+        snap('opening')
+        act('skip-quiz').tap()
+        start=positions()
+        snap('overlap')
+        for key in 'ABEF':act(key).tap()
+        assert positions()==start
+        act('seal').tap()
+        assert '9/13' in tab.inner_text('#score')
+        tab.locator('aside .better-swap').tap()
+        assert '11/13' in tab.inner_text('#score')
+        tab.locator('aside .continuation button').tap()
+        assert '2026-12-27/historical-best-general' in tab.url
+        act('skip-quiz').tap()
+        original=positions()
+        for key in ('D','F','undo'):
+            act(key).tap()
+            assert positions()==original
+            assert '정약용' in act('losses').inner_text()
+            if width in (360,390):
+                assert act('seal').bounding_box()['y']+act('seal').bounding_box()['height']<=height
+                assert tab.locator('.sheet').last.bounding_box()['y']+tab.locator('.sheet').last.bounding_box()['height']<=act('losses').bounding_box()['y']
+            if key=='F':tab.screenshot(path=out/f'loss{width}.png')
+        act('undo').tap()
+        assert not act('losses').count()
+        for key in 'BCDE':act(key).tap()
+        act('losses').press('Enter')
+        lost=tab.locator('dialog .entry-source')
+        assert lost.count()==len(tab.locator('.ledger .lost').all())
+        assert lost.count()>6 and '정약용' in tab.inner_text('dialog')
+        assert '2026-12-27' in tab.inner_text('dialog')
+        snap('losslist')
+        tab.keyboard.press('Escape')
+        assert tab.locator('.sheet.off').count()==4
+        act('reset').tap()
+        assert not act('losses').count()
+        act('home').tap()
         if width in (360,1280):
             for key in ('skip-quiz','A','B','E','F','seal'):act(key).tap()
             tab.locator('aside .better-swap').tap()

@@ -105,7 +105,16 @@ function draw(focusAction='',announce='',scope=''){
   const criteriaOpen=app.querySelector('.criteria')?.open
   const weeksOpen=app.querySelector('.weeks')?.open
   const retry=!editing&&practice&&focusAction!=='retry-practice'&&app.querySelector('.appeal.tried + .handoff + .bonus')
-  app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction,selectedTrio,editing,hint,practice)
+  app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction,selectedTrio,editing,hint,practice,onDuty)
+  if(onDuty&&!gameState.sealed){
+    const mission=comeback(BOARDS[boardIndex],remaining(gameState))
+    if(mission)app.querySelector('.edit-guide').innerHTML=`<b>1면 편집</b>　네 장을 빼고 이름을 최대한 많이 남기세요.${mission}`
+  }
+  const deskStart=app.querySelector('.desk-start span')
+  if(deskStart){
+    const {issues:past,week}=readIssues()
+    if(past.length)deskStart.textContent=week?`제${past.length+1}호 이어하기 →`:'내 신문 보기 →'
+  }
   if(rootPath)for(const a of app.querySelectorAll('a[href^="/"]'))a.setAttribute('href',rootPath+a.getAttribute('href'))
   const note=app.querySelector('#reason-note')
   if(note)note.value=reasonNote
@@ -219,12 +228,14 @@ history.scrollRestoration='manual'
 let position=history.state?.puzzlePosition??0
 let activeUrl=location.href
 history.replaceState({...history.state,puzzlePosition:position},'')
-function startBoard(i,update=true,keep='',three=[]){
+function startBoard(i,update=true,keep='',three=[],assignment=false){
   if(update&&!canLeave())return false
   reasonNote=savedNote=''
   syncLeaveGuard()
   selectedTrio=three
-  editing=hint=practice=false
+  onDuty=assignment
+  editing=assignment
+  hint=practice=false
   prediction=''
   protectedId=keep
   boardIndex=i
@@ -340,6 +351,7 @@ document.addEventListener('click',async e=>{
   const button=e.target.closest('button[data-act]')
   if(!button||button.disabled)return
   const a=button.dataset.act==='three-keep'?'challenge':button.dataset.act,b=BOARDS[boardIndex]
+  if(a==='issue')return finishIssue(b)
   if(a==='copy'){
     const area=pop.querySelector('textarea')
     area.select()
@@ -350,6 +362,24 @@ document.addEventListener('click',async e=>{
   const guess=pop.querySelector('#prediction')?.value??''
   if(pop.open)pop.close()
   if(a==='close')return practice&&editing?enterPractice(true):undefined
+  if(a==='newsroom')return newsroom()
+  if(a==='compose')return composeIssue(b)
+  if(a.startsWith('edition-'))return openIssue(Number(a.slice(8)))
+  if(a.startsWith('pitch-')){
+    const i=Number(a.slice(6))
+    if(startBoard(i,true,'',[],true)){
+      app.querySelector('.sheet:enabled').focus({preventScroll:true})
+      showDesk()
+    }
+    return
+  }
+  if(a==='losses'){
+    const {missing,sources}=explain(b,remaining(gameState))
+    const names=new Map(challengeItems(b).map(x=>[x.id,x]))
+    return showPanel('지금까지 빠진 이름 '+missing.length+'개',`<p>빠진 이름 옆에 원래 실렸던 원고를 표시했어요. 닫고 ‘취소’를 누르면 마지막 원고가 돌아와요.</p>
+      ${missing.map(id=>`<div class="entry-source">${archiveLink(b,names.get(id))}<strong>${sources[id].join(' · ')}</strong></div>`).join('')}
+      ${dataReference(b)}`)
+  }
   if(a==='rules')return menu('help',b)
   if(a==='home'){
     if(!canLeave())return

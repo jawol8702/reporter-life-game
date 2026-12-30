@@ -13,6 +13,8 @@ with sync_playwright() as p:
         t.set_default_timeout(2500)
         t.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
 
+        t.locator('[data-act=library]').click()
+        t.locator('dialog .archive-entry').filter(has_text='두 이름의 비밀').first.click()
         def btn(a):
             scope = 'dialog[open]' if t.locator('dialog[open]').count() else '#app'
             return t.locator(f'{scope} [data-act="{a}"]:visible').first
@@ -58,7 +60,7 @@ with sync_playwright() as p:
         go('D')
         assert '정약용' in t.inner_text('.move-result')
         go('A')
-        assert '그대로' in t.inner_text('.move-result') and '정약용' not in t.inner_text('.move-result')
+        assert '그대로' in t.inner_text('.move-result') and '정약용' in t.inner_text('.move-result')
         go('undo')
         assert t.locator('.sheet.off').count() == 1
         go('home')

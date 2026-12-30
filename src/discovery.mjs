@@ -1,17 +1,20 @@
 import {explain,solve,weeklyPairs,currentIndices} from './round.mjs'
 
-// 긴 두 장 중 동률인 어느 조합으로도 최고점을 낼 수 없는 주만 제안한다.
+function longest(board){
+  const sizes=Object.fromEntries(board.pages.map(p=>[p.letter,new Set(p.items.map(x=>x.id)).size]))
+  const [first,second]=Object.values(sizes).sort((a,b)=>b-a)
+  return ([a,b])=>sizes[a]+sizes[b]===first+second
+}
+// 동률을 포함해 최장 두 장으로는 최고점이 나오지 않는 판.
+export function needsOverlap(board){
+  return !solve(board).pairs.some(longest(board))
+}
 export function lengthChallenge(boards,index,pair){
-  function longest(board){
-    const sizes=Object.fromEntries(board.pages.map(p=>[p.letter,new Set(p.items.map(x=>x.id)).size]))
-    const [first,second]=Object.values(sizes).sort((a,b)=>b-a)
-    return ([a,b])=>sizes[a]+sizes[b]===first+second
-  }
   const board=boards[index]
   if(!longest(board)(pair)||!solve(board).pairs.includes(pair))return -1
   return currentIndices(boards).find(i=>{
     const other=boards[i]
-    return other.slug===board.slug&&other.week!==board.week&&!solve(other).pairs.some(longest(other))
+    return other.slug===board.slug&&other.week!==board.week&&needsOverlap(other)
   })??-1
 }
 

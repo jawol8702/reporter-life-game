@@ -25,6 +25,8 @@ with sync_playwright() as p:
         assert '같은 질문' in tab.locator('.rules').inner_text()
         assert '가장 많이' in tab.locator('#app h1').inner_text()
         assert '뺄 원고 네 장' in tab.locator('.rules').inner_text()
+        go('library')
+        tab.locator(f'dialog [data-act="board-{late}"]').click()
         go('practice')
         assert '연습' in tab.locator('.appeal').inner_text()
         assert '같은 사람' in tab.locator('.appeal').inner_text()
