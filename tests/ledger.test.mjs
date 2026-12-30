@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -345,4 +345,46 @@ test('큰 제목을 연달아 쓰면 신뢰 하락이 커진다',()=>{
   const b=lifeIssue(run,[a],'BC','type','',false,'',{})
   const c=lifeIssue(run,[{...a,policy:'honest'}],'BC','type','',false,'',{})
   assert.ok(b.trust<c.trust)
+})
+
+const life=careerRun(data),fresh={evening:'',follow:false,rules:2},v13={evening:'',follow:false}
+const publish=(count,choice)=>{
+  const records=[]
+  while(records.length<count)records.push(lifeIssue(life,records,...choice(records.length)))
+  return records
+}
+
+test('큰 제목을 되풀이하면 조회가 줄고 신뢰를 잃은 신문은 광고비도 깎인다',()=>{
+  const loud=n=>['AD','type','',n>=3,'',fresh]
+  const records=publish(7,n=>[n===6?'AB':'AD',...loud(n).slice(1)])
+  const again=lifeIssue(life,records,'AB','type','',false,'',fresh)
+  const old=lifeIssue(life,records,'AB','type','',false,'',v13)
+  assert.equal(old.views-again.views,2700)
+  assert.equal(old.delta-again.delta,27)
+  assert.ok(records.at(-1).trust<20)
+  assert.equal(adCut(records.at(-1)),30)
+  const ad=['DE','honest','',true,'']
+  assert.equal(lifeIssue(life,records,...ad,v13).delta-lifeIssue(life,records,...ad,fresh).delta,30)
+  assert.equal(adCut(publish(3,()=>['CD','honest','',false,'',fresh]).at(-1)),0)
+  // 처음 쓰는 큰 제목은 종전과 같다.
+  assert.equal(lifeIssue(life,[],'CD','type','',false,'',fresh).views,lifeIssue(life,[],'CD','type','',false,'',v13).views)
+})
+
+test('v13에서 저장한 발행은 당시 규칙으로 재생하고 새 규칙 표시는 저장된다',()=>{
+  const old=publish(8,n=>['AD','type','',n>=3,'',v13])
+  assert.deepEqual([old[7].views,old[7].cash,old[7].decision],[4425,392,v13])
+  assert.deepEqual(publish(1,()=>['CD','honest','',false,'',fresh])[0].decision,fresh)
+  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:9}),null)
+})
+
+test('지난 호를 떠올리는 말은 상대마다 다르고 같은 말이 이어지지 않는다',()=>{
+  const pair=n=>pressFacts(life[n]).ban==='D'?'AC':'AD'
+  for(const choice of [n=>[pair(n),'type','',n>=3,'',fresh],n=>['AD','type','',false,'',fresh],()=>['CD','honest','',false,'',fresh]]){
+    const records=publish(17,choice)
+    const lines=records.map((_,i)=>lifeBrief(life,records.slice(0,i+1)).quote.split(/(?<=[.?!]) /)[0])
+    lines.slice(1).forEach((line,i)=>assert.notEqual(line,lines[i],`${i+2}·${i+3}호`))
+    assert.ok(Math.max(...lines.map(x=>lines.filter(y=>y===x).length))<=3,lines.join('\n'))
+  }
+  const deal=publish(5,n=>['AD','honest','',n>=3,'',fresh])
+  assert.doesNotMatch(lifeBrief(life,deal).quote,/얘기 들었/)
 })

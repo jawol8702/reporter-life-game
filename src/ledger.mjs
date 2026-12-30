@@ -92,6 +92,24 @@ export function careerRun(boards){
   return weeks.concat(weeks)
 }
 
+// 전화한 사람의 입장에서 지난 호를 말한다. 같은 선택이 이어지면 횟수를 짚는다.
+function recall(who,records){
+  const i=records.length,last=records.at(-1)
+  const kind=last.ad?'ad':last.saved?'saved':last.policy==='type'?'type':last.met?'met':last.missing.length?'missing':'quiet'
+  const streak=test=>i-1-records.findLastIndex(r=>!test(r))
+  const ads=streak(r=>r.ad),loud=streak(r=>r.policy==='type'),n=last.missing.length
+  return {
+    writer:{ad:ads>1?'광고가 '+ads+'호째 1면을 차지했네요. ':'광고 자리를 내주느라 원고 하나를 포기했더군요. ',saved:'제'+i+'호 「'+last.saved+'」 취재, 잘 읽었어요. ',
+      type:loud>1?'큰 제목만 '+loud+'호째예요. ':'그 큰 제목, 멀리서도 보이던데요. ',met:'제'+i+'호 '+last.pair+' 조합, 목표를 이뤘군요. ',missing:'지난 호 교정지에 빠진 이름 '+n+'개를 적어 뒀어요. ',quiet:'지난 호는 아쉬웠어요. '},
+    reader:{ad:ads>1?'단골들이 '+ads+'호째 광고 면부터 빼고 가져가요. ':'어제는 손님들이 광고 면을 두고 가더라고요. ',saved:'「'+last.saved+'」 기사는 오려 간 손님이 있어요. ',
+      type:loud>1?'제목이 '+loud+'호째 크니까 이젠 그냥들 지나가요. ':'제목 보고 다들 한 번씩은 멈췄어요. ',met:'제'+i+'호는 가판대에 오래 안 남았어요. ',missing:'지난 호에서 '+n+'명을 못 찾았다는 손님이 있었어요. ',quiet:'지난 호는 몇 부 남았어요. '},
+    printer:{ad:'광고 동판까지 '+(ads>1?ads+'호째 ':'')+'거느라 밤을 새웠어요. ',saved:'「'+last.saved+'」 기사 때문에 판을 다시 짰죠. ',
+      type:'큰 활자는 '+(loud>1?loud+'호 내리 써서 다 닳았어요. ':'잉크를 두 배로 먹어요. '),met:'제'+i+'호 '+last.pair+' 판, 깨끗하게 찍혔어요. ',missing:'지난 판에 못 넣은 이름이 '+n+'개였죠. ',quiet:'지난 호 종이가 조금 남았어요. '},
+    ad:{ad:ads>1?'벌써 '+ads+'호째 함께하는군요. ':'지난번 광고 자리, 마음에 들었습니다. ',saved:'「'+last.saved+'」 취재에 돈깨나 쓰셨다면서요. ',
+      type:loud>1?'큰 제목이 '+loud+'호째면 옆의 광고가 묻힙니다. ':'그런 큰 제목 옆이라면 광고도 잘 보이겠더군요. ',met:'지난 호 평이 좋더군요. ',missing:'지난 호는 '+n+'명이나 빠졌더군요. ',quiet:'지난 호는 조용하더군요. '}
+  }[who][kind]
+}
+
 function lifeAssignment(run,records){
   const i=records.length,board=run[i]
   if(!board)return null
@@ -103,9 +121,6 @@ function lifeAssignment(run,records){
   const oldPair=past?.pair
   const ad='광고주 장 사장',printer='인쇄소 오 반장',writer='선배 윤서',reader='가판대 순자 씨'
   const last=records.at(-1)
-  const memory=last?.contact==='senior'&&i===1?(last.promiseKept?'첫 약속, 지켜 줬네요. ':'약속한 원고와 다르더군요. '):last?.ad?'광고 계약 얘기 들었어요. ':last?.saved?'제'+i+'호 「'+last.saved+'」 취재, 잘 읽었어요. ':
-    last?.policy==='type'?'그 큰 제목, 멀리서도 보이던데요. ':
-    last?.met?'제'+i+'호 '+last.pair+' 조합, 목표를 이뤘군요. ':last?.missing.length?'지난 호엔 '+last.missing.length+'개가 빠졌네요. ':'지난 호는 아쉬웠어요. '
   const jobs=[
     [writer,'옆자리 윤서예요. 첫 특집은 두 원고를 대조해서 사실만 간결하게 써 봐요.','스트레이트 기사 발행',r=>r.policy==='honest',0,5],
     [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',best+'개 이상 싣기',r=>r.kept.length>=best,15,0],
@@ -132,7 +147,9 @@ function lifeAssignment(run,records){
   const [caller,line,goal,check,cash,trust]=jobs[i]
   const age=[24,26,28,30,32,35,37,40,43,45,48,51,53,55,57,60,63,65][i]
   const role=['수습기자','취재기자','선임기자','특별취재기자','수석기자','대기자'][Math.floor(i/3)]
-  const quote=(last?memory:'')+line
+  const who={[writer]:'writer',[reader]:'reader',[printer]:'printer',[ad]:'ad'}[caller]
+  const memory=!last?'':last.contact==='senior'&&i===1?(last.promiseKept?'첫 약속, 지켜 줬네요. ':'약속한 원고와 다르더군요. '):recall(who,records)
+  const quote=memory+line
   const prize=cash?'운영비 +'+cash+'만 원':'신뢰 최대 +'+trust
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
@@ -198,6 +215,19 @@ export function readerLetter(records){
   return last.displaced[0]||((records.length%3===1||records.length>=9)?last.missing[0]:'')||''
 }
 
+// 독자가 떠난 신문의 광고 자리는 값이 내려간다.
+export const adCut=last=>(last?.trust??50)<20?30:0
+
+// 같은 큰 제목이 반복되면 조회가 줄어, 신뢰가 바닥난 뒤에도 대가가 남는다.
+function wearOut(issue,records,ad){
+  const repeats=issue.policy==='type'?records.slice(-3).filter(r=>r.policy==='type').length:0
+  const views=issue.views-900*repeats,cut=ad?adCut(records.at(-1)):0
+  const loss=Math.round(issue.views/100)-Math.round(views/100)+cut
+  issue.views=views;issue.delta-=loss;issue.cash-=loss
+  if(repeats)issue.perks.push('반복된 큰 제목 조회 −'+(900*repeats).toLocaleString('ko-KR')+'회')
+  if(cut)issue.perks.push('떠난 독자만큼 광고비 −'+cut+'만 원')
+}
+
 export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',decision=null){
   const i=records.length,board=run[i]
   if(!board||policy==='bribe'||typeof ad!=='boolean'||(ad&&i<3))return null
@@ -207,7 +237,9 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const j=i<9?run.slice(0,i).findLastIndex(b=>b.slug===board.slug):-1
   const previous=j<0?last:{...last,missing:records[j].missing}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue)return null
+  const rules=decision?.rules??1
+  if(!issue||![1,2].includes(rules))return null
+  if(rules===2)wearOut(issue,records,ad)
   issue.ad=ad
   issue.contact=contact
   const opposedAd=decision&&rivalCalls(i+1)?.[1]==='ads'&&contact===rivalCalls(i+1)[0]
@@ -258,7 +290,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
     const {follow=false,evening=''}=decision
     const letter=readerLetter(records)
     if(typeof follow!=='boolean'||(follow&&!letter)||!['','home','work'].includes(evening)||(evening&&(!i||i%3)))return null
-    issue.decision={follow,evening}
+    issue.decision={follow,evening,...(rules>1&&{rules})}
     issue.letter=letter
     const clashing=rivalCalls(i+1)
     let reach=policy==='type'?8:policy==='lens'?4:0

@@ -212,6 +212,13 @@
  #career .desk-jump button{flex:1;min-height:42px;color:var(--news);font-size:15px}
  #career .street-bottom .forecast small{font-size:12px}
 }
+.pact,.since{font-size:14px;margin-top:5px}
+.pact{color:var(--sun)}
+.since{border-top:1px dashed #9c99846b;padding-top:5px}
+.ledger-more{font-size:14px}
+.ledger-more summary{cursor:pointer;color:#e0d7bf;padding:4px 0}
+.since-names{border-bottom:1px dashed #88795e;padding-bottom:5px;margin-bottom:5px}
+.since-names b{color:var(--brick)}
 .cost-line{font-size:14px;color:#e7d6ba;margin:3px 0}
 .speaker{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
 .speaker .portrait{width:62px;height:69px;transform:rotate(-4deg);border:2px solid #ecd3a6;box-shadow:3px 4px #0003}
@@ -290,4 +297,19 @@
  #career .contract-sheet .offer{padding:8px 10px}
  #career .contract-sheet .sign-row{margin-top:5px;padding-top:8px;gap:5px}
  #career .sign-row .gold{padding:9px;font-size:16px}
+}
+
+/* 모바일: 두 장을 고르면 장부와 인쇄 손잡이가 화면 아래에 남아 원고와 방침을 바꿔도 결과를 비교한다. */
+@media(max-width:700px){
+ #career .rack.ready{position:sticky;bottom:0;z-index:4;margin:12px 0 6px;background:#132827;border-top:2px solid var(--sun);box-shadow:0 -8px 14px #0a191a99}
+ .rack.ready .forecast{border-block:0;padding:6px 8px;line-height:1.4}
+ .rack .cash-row{gap:1px 10px}
+ .pact,.since{font-size:13px;margin-top:3px;padding-top:3px}
+ #career .workspace button{scroll-margin-bottom:150px}
+ .galley{padding:8px 13px;margin-bottom:10px}
+ #career .galley h3{font-size:19px;margin-top:0}
+ .galley p{line-height:1.45}
+ .tool .prop{height:44px}
+ #career .tool{padding:3px 2px 6px}
+ #career .folio-top:has(.desk-jump){padding-bottom:0}
 }

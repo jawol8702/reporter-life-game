@@ -22,7 +22,8 @@ function mountLife(){
   let run=recent,records=[],pageName='cover',resume='call',picked='',policy='honest',rescue='',temp=false
   let ad=false,contact='',dial='',memory=[],heart=-1,heard=false,busy=false,muted=false
   let choices=[],offer='base',evening='',follow=false
-  const decision=()=>({evening,follow})
+  let look=null,glance=null,ledgerOpen=false
+  const decision=()=>({evening,follow,rules:2})
   const pay=()=>payReview(records,choices)
   const money=n=>n.toLocaleString('ko-KR')+'만 원'
   const book=()=>records.at(-1)||init
@@ -94,6 +95,16 @@ function mountLife(){
       <div class="mode-rail">${action('weekly','<b>주간 편집국</b><span>내 제목으로 신문 발행　↗</span>')}${action('classic','<b>마지막 두 장</b><span>한 판 퍼즐 · 튜토리얼　↗</span>')}</div>
       <div class="citeline">출처 GenRank.com API　${archiveLink({...run[0],question:"첫 원고 보기"})}　 인물 간 거래와 수입·신뢰·조회수는 게임 속 설정입니다.</div>`
   }
+  function weekChange(from,to){
+    const names=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,printedName(x)]))
+    const a=names(from),z=names(to)
+    const list=(label,now,then)=>{
+      const only=[...now].filter(([slug])=>!then.has(slug)).map(([,name])=>name)
+      return only.length?label+'　'+joinNames(only.slice(0,3))+(only.length>3?' 외 '+(only.length-3)+'개':'')+'<br>':''
+    }
+    const noun=to.aliases?'표기':'이름'
+    return list('새로 나온 '+noun,z,a)+list('이번 주엔 없는 '+noun,a,z)
+  }
   function call(){
     const brief=shift(),n=records.length,b=board(),old=records[n-9]
     const contract=pay(),letter=readerLetter(records)
@@ -104,8 +115,9 @@ function mountLife(){
       <div class="call-paper"><div class="dateline">제${n+1}호　 /　 ${brief.age}세　 /　 ${html(contract.role)}</div>
       <h2>${html(brief.quote)}</h2>
       ${old?`<p>내가 썼던 제${n-8}호　<strong>${html(old.headline)}</strong><br>${old.missing.length?'그때 빠진 이름　'+joinNames(old.missing):'그때는 모두 실었어요. 오늘은 '+old.pair+' 대신 새 조합으로 「'+html(secondLead(b,records))+'」 지키기.'}</p>`:''}
+      ${old?`<p class="mail-line">제${n-8}호와 같은 ${b.week} 측정 원고입니다. 새 자료가 아니라 그때 내 편집을 다시 합니다.</p>`:''}
       <p>${html(b.question)}</p>
-      ${priorWeek>=0?`<p class="mail-line">제${priorWeek+1}호와 같은 질문, 새 측정 주입니다. ${run[priorWeek].week} → ${b.week}<br>그때 빠진 이름　${joinNames(records[priorWeek].missing)}</p>`:''}
+      ${priorWeek>=0?`<p class="mail-line">제${priorWeek+1}호와 같은 질문, 새 측정 주입니다. ${run[priorWeek].week} → ${b.week}<br>${weekChange(run[priorWeek],b)}그때 빠진 이름　${joinNames(records[priorWeek].missing)}</p>`:''}
       <div class="goal-slip">${html(brief.goal)}　<b>${html(brief.prize)}</b></div>
       <p>${!n?'AI 여섯 곳의 원고 중 두 장을 고르세요. 다른 이름을 많이 실을수록 독자가 늘어요. 운영비는 60만 원. 인쇄비 55만 원을 내고 조회 100회당 1만 원을 벌어요.':'신문사 운영비 '+book().cash+'만 원 · 독자 신뢰 '+book().trust+' · 업계 영향력 '+(book().influence??35)}</p>
       ${letter?`<p class="mail-line">“제${n}호에 ${html(letter)} 이야기가 없더군요. 오늘 후속란에 실어 주시겠어요?”　${archiveLink({...run[n-1],question:run[n-1].week+' 측정 원고'})}</p>`:''}
@@ -114,15 +126,19 @@ function mountLife(){
       <br>${html(contract.pledge||(n%3===0&&contract.last)||'제'+(Math.floor(n/3)*3+3)+'호 발행 후 인사평가')}</div>
       ${action('answer','원고 펼치기　→','gold')}${sourceFor(b)}</div></div>`
   }
-  function forecast(r,old,label){
-    const diff=d=>`<strong class="${d<0?'debit':'credit'}">${num(d)}</strong>`
+  const diff=d=>`<strong class="${d<0?'debit':'credit'}">${num(d)}</strong>`
+  function forecast(r,old,label,extra=''){
     return `<div class="forecast" aria-live="polite"><div class="cash-row"><b>${label}</b>
       <span>순수입 ${diff(r.delta)}만</span><span>운영비 <b>${r.cash}만 원</b></span>
       <span>독자 신뢰 <b>${r.trust}</b> (${diff(r.change)})</span>
-      <span>업계 영향력 <b>${r.influence??35}</b> (${diff(r.influenceChange??0)})</span></div>
+      <span>업계 영향력 <b>${r.influence??35}</b> (${diff(r.influenceChange??0)})</span>
+      ${r.contact?`<span>${html(people[r.contact])} 약속 <b class="${r.promiseKept?'credit':'debit'}">${r.promiseKept?'지킴':'어김'}</b></span>`:''}</div>${extra}</div>`
+  }
+  function ledgerMore(r,old,label){
+    return `<details class="ledger-more" ${ledgerOpen?'open':''}><summary>인맥 변화와 비용 내역</summary>
       <div class="tie-row">${Object.entries(people).filter(([k])=>!['ads','politics','junior'].includes(k)||records.length+(label==='결산'?0:1)>={ads:4,politics:7,junior:10}[k]).map(([k,v])=>`<span>${v}　${num(old.ties[k])} → ${diff(r.ties[k])}</span>`).join('')}</div>
       ${r.views?`<div class="cost-line">조회 수익 +${Math.round(r.views/100)}만　인쇄 −55만${r.ad?'　광고 +45만':''}${r.saved?'　취재 −20만':''}</div>`:''}
-      ${r.perks.length?`<small>${r.perks.map(html).join(' · ')}</small>`:''}</div>`
+      ${r.perks.length?`<small>${r.perks.map(html).join(' · ')}</small>`:''}</details>`
   }
   const artPortrait=id=>`<span class="portrait">${portraitArt(id)}</span>`
   function trades(b,r){
@@ -146,6 +162,11 @@ function mountLife(){
     const check=full&&lifeIssue(run,records,picked,'honest')
     let r=full&&estimate()
     if(full&&!r){policy='honest';rescue='';r=estimate()}
+    const key=full&&[r.pair,policy,r.saved,ad,contact,follow].join('/')
+    if(full&&look?.key!==key){glance=look;look={key,r}}
+    const since=full&&glance?.r
+    const overlap=full&&b.pages.filter(p=>picked.includes(p.letter)).reduce((n,p)=>n+p.items.length,0)-check.kept.length
+    const gained=since?r.kept.filter(x=>!since.kept.includes(x)):[],lost=since?since.kept.filter(x=>!r.kept.includes(x)):[]
     const pages=b.pages.map(p=>{
       const letter=p.letter,chosen=picked.includes(letter)
       return `<button type="button" data-job="${letter}" draggable="true" aria-pressed="${chosen}" class="wire ${chosen?'placed':''}">
@@ -158,6 +179,11 @@ function mountLife(){
       const help=['사실 위주',full?(prev.cash<20?'운영비 20만 필요':'누락 없음'):'한 이름 더 취재','조회수 높이기'][i]
       return action(k,`${art(['pen','lens','type'][i])}<b>${v}</b><small>${alt?num(alt.delta)+'만 · 신뢰 '+num(alt.change):help}</small>`,'tool '+(policy===k?'chosen':''),!alt)
     }).join('')
+    const label=!full?'현재 장부':r.met?'목표 달성 예상':'예상 결산'
+    const shown=full?r:{...prev,contact:'',views:0,delta:0,change:0,influenceChange:0,perks:[]}
+    const pact=full&&pay().pledge&&payReview([...records,r],choices)
+    const ahead=(pact?`<div class="pact">약정　${html((pact.pledge||pact.review.settled).split(' · ')[0])}</div>`:'')+
+      (since?`<div class="since">직전 선택보다　순수입 ${diff(r.delta-since.delta)}만 · 신뢰 ${diff(r.trust-since.trust)} · 영향력 ${diff((r.influence??35)-(since.influence??35))}</div>`:'')
     return `<div class="folio-top"><span>제${n+1}호　 ${brief.age}세 · ${html(pay().role)}　<b>운영비 ${prev.cash}만</b></span><strong>${html(brief.goal)}　${html(brief.prize)}</strong>
     ${full?`<nav class="desk-jump" aria-label="편집대 이동">${action('to-copy','↑ 원고')}<small>수록 ${r.kept.length} · 누락 ${r.missing.length}</small>${action('to-print','↓ 인쇄대')}</nav>`:''}</div>
     ${pay().pledge?`<div class="promise-line">연봉 협상　${html(pay().pledge)}</div>`:''}
@@ -171,22 +197,24 @@ function mountLife(){
     <small>${contact?'통화 약속 중 · '+html(contactsFor(records).find(c=>c.id===contact).effect):'취재 수첩　·　한 사람을 눌러 도움을 청할 수 있어요.'}</small></section>
     <section class="typesetter"><div class="chase">${slots}</div>
     <div class="galley">${full?`<h3>${headline(r.headline)}</h3>
-      <p>두 원고에서 ${b.pages.filter(p=>picked.includes(p.letter)).reduce((n,p)=>n+p.items.length,0)-check.kept.length}개 겹침 · ${r.kept.length}개 수록<br>빠짐　${joinNames(r.missing)}</p>
-      ${r.echo.length?`<p>${n>=9?'되살린 이름':'다시 등장'}　${joinNames(r.echo)}</p>`:''}
-      ${old?`<p>제${n-8}호와 ${old.pair===r.pair?'같은 조합':'다른 조합'} · 수록 ${num(r.kept.length-old.kept.length)}개${lead?(r.rewrite?' · 이름 지킴':' · 재편집 미달'):''}</p>`:''}
-      ${r.displaced.length?`<p>이번엔 빠짐　${joinNames(r.displaced)} · 신뢰 −${Math.min(18,6*r.displaced.length)}</p>`:''}`:
+      ${gained.length||lost.length?`<p class="since-names">${[['얻음',gained],['잃음',lost]].filter(([,a])=>a.length).map(([k,a])=>`<b>${k}</b>　${joinNames(a)}`).join('<br>')}</p>`:''}
+      ${old?`<p>제${n-8}호와 ${old.pair===r.pair?'같은 조합':'다른 조합'} · 수록 ${r.kept.length}개(${num(r.kept.length-old.kept.length)}) · 겹침 ${overlap}개${lead?(r.rewrite?' · 이름 지킴':' · 재편집 미달'):''}</p>
+      ${[['되살림',r.echo],['밀어냄',r.displaced,` · 신뢰 −${Math.min(18,6*r.displaced.length)}`],['계속 빠짐',r.missing.filter(x=>!r.displaced.includes(x))]].filter(([,a])=>a.length).map(([k,a,cost=''])=>`<p>${k}　${joinNames(a)}${cost}</p>`).join('')}`:
+      `<p>두 원고에서 ${overlap}개 겹침 · ${r.kept.length}개 수록<br>빠짐　${joinNames(r.missing)}</p>
+      ${r.echo.length?`<p>다시 등장　${joinNames(r.echo)}</p>`:''}`}`:
       `<h3>${picked?'한 장 더 고르세요':'오늘의 1면'}</h3><p>같은 이름은 한 번만 인쇄됩니다. 방침을 고르기 전까지는 스트레이트로 계산합니다.</p>`}</div>
     <div class="toolshelf">${policies}</div>
     ${policy==='lens'?`<label>취재로 살릴 이름　<select id="rescue">${check.missing.map((s,i)=>`<option value="${i}" ${r.saved===s?'selected':''}>${html(s)}</option>`).join('')}</select></label>`:''}
     ${n>=3?`<div class="deal">${action('ad',art('bribe')+(ad?'계약 취소':'광고 받기'),'accept'+(ad?' chosen':''),picked.includes(ban))}
-      <div><b>장 사장</b>　“${ban} 원고를 빼면 ${45+10*Math.sign(prev.ties.ads)}만 원 드리죠.”<br><span>${picked.includes(ban)?ban+' 선택 중 · 교체해야 수락 가능':ad?'광고 계약 중 · 신뢰 −16':contact==='ads'?'아직 미계약 · ‘광고 받기’를 눌러야 약속 이행':'수락 시 신뢰 −16 · 버튼을 눌러 계약'}</span></div></div>`:''}
+      <div><b>장 사장</b>　“${ban} 원고를 빼면 ${45+10*Math.sign(prev.ties.ads)-adCut(prev)}만 원 드리죠.${adCut(prev)?' 읽는 사람이 줄었잖습니까.':''}”<br><span>${picked.includes(ban)?ban+' 선택 중 · 교체해야 수락 가능':ad?'광고 계약 중 · 신뢰 −16':contact==='ads'?'아직 미계약 · ‘광고 받기’를 눌러야 약속 이행':'수락 시 신뢰 −16 · 버튼을 눌러 계약'}</span></div></div>`:''}
     ${letter?`<div class="letter-row">${action('follow',`<b>제${n}호 독자 편지　·　${html(letter)}</b><br>${follow?'✓ 후속란에 싣기 취소':'별도 후속란에 싣기'}`,follow?'on':'')}
       <small>게재　운영비 −12만 · 신뢰 +6 · 영향력 −3<br>보류　신뢰 −6 · 영향력 +2<br>후속란은 연봉 약정의 누락 복원에서 제외</small></div>`:''}
-    <div class="rack">${full?forecast(r,prev,r.met?'목표 달성 예상':'예상 결산'):forecast({...prev,views:0,delta:0,change:0,influenceChange:0,perks:[]},prev,'현재 장부')}
+    <div class="rack ${full?'ready':''}">${forecast(shown,prev,label,ahead)}
     ${action('print',art('lever')+'<b>인쇄하기</b>','lever',!full)}</div>
     <small>${!full?'두 장을 골라 순수입과 인맥 변화를 비교하세요.':`예상 조회 ${r.views.toLocaleString('ko-KR')}회 · ${marks[policy]} · 손잡이를 당기면 확정`}</small>
+    ${ledgerMore(shown,prev,label)}
     ${full?trades(b,r):''}
-    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 5점씩 더 잃어요. 조회 100회당 1만 원, 기본 인쇄비 55만 원. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
+    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다. 조회 100회당 1만 원, 기본 인쇄비 55만 원. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
   }
   function edition(i){
     const r=records[i],b=run[i],bio=lifeBrief(run,records.slice(0,i))
@@ -201,24 +229,38 @@ function mountLife(){
         const from=b.pages.filter(p=>r.pair.includes(p.letter)&&p.items.some(x=>printedName(x)===name)).map(p=>p.letter)
         return html(name)+' ('+(from.join('·')||'추가 취재')+')'
       }).join(' · ')||'없음'}</p>`:''}
+      ${r.displaced.length?`<p class="recovered">제${i-8}호엔 실었지만 이번에 밀어낸 이름　${joinNames(r.displaced)}</p>`:''}
       ${r.letter?`<div class="follow-cut"><b>제${i}호 후속란 ${r.decision.follow?'게재':'보류'}</b>　${html(r.letter)} · ${archiveLink({...run[i-1],question:run[i-1].week+' 측정 원고'})}</div>`:''}
       ${sourceFor(b)}</article>`
   }
   function readerLine(i,r){
     const name=html(r.echo[0]||r.saved||r.missing[0]||r.kept[0])
-    if(i>=9&&r.echo.length)return `“${name}… 제${i-8}호엔 없었죠. 이번엔 오려 둘게요.”`
-    if(r.rewrite!==undefined)return r.rewrite?`“두 장을 바꿔도 「${html(secondLead(run[i],records.slice(0,i)))}」 이야기는 지켰네요.”`:r.pair===records[i-9].pair?`“제${i-8}호의 ${r.pair} 원고 그대로군요. 달라진 이야기도 듣고 싶어요.”`:`“새 지면을 보니 「${html(secondLead(run[i],records.slice(0,i)))}」 이야기가 빠졌네요.”`
-    if(r.decision?.follow)return `“${html(r.letter)}, 어제 못 읽었던 이야기예요.” 독자가 후속란에 밑줄을 긋는다.`
-    if(r.ad)return `“${pressFacts(run[i]).ban} 원고는 왜 빠졌어요?” 단골이 광고 면을 접는다.`
-    if(r.policy==='type')return `조회 ${r.views.toLocaleString('ko-KR')}회. “제목 보고 왔는데, 다음 호까지 살지는 모르겠어요.”`
-    if(r.saved)return `“${html(r.saved)} 부분도 나왔네요. 취재해 준 기자님께 전해 주세요.”`
+    const {ban}=pressFacts(run[i]),views=r.views.toLocaleString('ko-KR')
+    // 같은 원고를 다시 만나는 9호 뒤에도 다른 대사가 나오도록 한 칸 민다.
+    const turn=lines=>lines[(i+Math.floor(i/9))%lines.length]
+    if(i>=9&&r.echo.length)return turn([`“${name}… 제${i-8}호엔 없었죠. 이번엔 오려 둘게요.”`,`학생이 제${i-8}호를 꺼내 나란히 편다. “${name}, 이제야 실렸네요.”`,`“${name} 기사 기다렸어요.” 단골이 제${i-8}호 옆에 오늘 신문을 끼운다.`])
+    if(r.rewrite!==undefined){
+      const lead=html(secondLead(run[i],records.slice(0,i)))
+      if(r.rewrite)return turn([`“두 장을 바꿔도 「${lead}」 이야기는 지켰네요.”`,`“제${i-8}호랑 다른 원고인데 「${lead}」 이야기가 또 있어요.” 학생이 두 신문을 겹쳐 본다.`])
+      return r.pair===records[i-9].pair?turn([`“제${i-8}호의 ${r.pair} 원고 그대로군요. 달라진 이야기도 듣고 싶어요.”`,`“이 신문, 집에 있는 것 같은데.” 단골이 제${i-8}호 날짜를 떠올린다.`,`순자 씨가 제${i-8}호를 옆에 놓는다. “원고 두 장이 똑같네?”`]):
+        turn([`“새 지면을 보니 「${lead}」 이야기가 빠졌네요.”`,`“제${i-8}호에선 「${lead}」 기사부터 읽었는데.” 단골이 끝장까지 넘긴다.`])
+    }
+    if(r.decision?.follow)return turn([`“${html(r.letter)}, 어제 못 읽었던 이야기예요.” 독자가 후속란에 밑줄을 긋는다.`,`“편지 보낸 게 저예요.” 학생이 후속란의 「${html(r.letter)}」 기사를 가리킨다.`,`순자 씨가 후속란을 접어 건넨다. “「${html(r.letter)}」 찾던 손님 몫이야.”`])
+    if(r.ad&&r.trust<20)return turn(['가판대 앞이 한산하다. 바람이 광고 면만 넘긴다.','“광고 전단인 줄 알았어요.” 행인이 신문을 도로 내려놓는다.','순자 씨가 묶음을 풀지 않는다. “어제 것도 그대로 남았어.”',`“여기 ${ban} 원고도 있었다면서요?” 묻던 학생이 다른 신문을 집는다.`])
+    if(r.ad)return turn([`“${ban} 원고는 왜 빠졌어요?” 단골이 광고 면을 접는다.`,'순자 씨가 광고 면을 빼고 건넨다. “다들 이것부터 버리더라고.”',`“광고 다음 장에 ${ban} 원고가 있을 줄 알았는데.” 학생이 끝장까지 넘긴다.`])
+    if(r.policy==='type'){
+      const loud=records.slice(Math.max(0,i-3),i).filter(x=>x.policy==='type').length
+      return loud>1?turn([`조회 ${views}회. “또 이런 제목이네.” 손님 절반이 그냥 지나친다.`,`조회 ${views}회. “지난번에도 속았는데요.” 단골이 제목만 읽고 돌아선다.`,`조회 ${views}회. 순자 씨가 고개를 젓는다. “글자만 커지고 손님은 줄어.”`]):
+        turn([`조회 ${views}회. “제목 보고 왔는데, 다음 호까지 살지는 모르겠어요.”`,`조회 ${views}회. 가판대 앞에 사람이 몰렸다가 금세 흩어진다.`,`조회 ${views}회. “제목만큼 놀랄 일은 아니던데요?” 학생이 웃는다.`])
+    }
+    if(r.saved)return turn([`“${html(r.saved)} 부분도 나왔네요. 취재해 준 기자님께 전해 주세요.”`,`“다른 신문엔 「${html(r.saved)}」 기사가 없던데요.” 단골이 두 부를 산다.`,`학생이 「${html(r.saved)}」 기사를 수첩에 옮겨 적는다.`])
     if(r.echo.length)return r.kept.includes(r.echo[0])?`“지난번에 찾던 ${name}, 여기 있네요.”`:`“${name}… 이번에도 없군요.” 단골이 두 번 더 지면을 훑는다.`
-    if(i>=9&&r.displaced.length)return `“${html(r.displaced[0])}, 예전엔 이 지면에서 봤는데….” 순자 씨가 옛 신문을 꺼낸다.`
+    if(i>=9&&r.displaced.length)return turn([`“${html(r.displaced[0])}, 예전엔 이 지면에서 봤는데….” 순자 씨가 옛 신문을 꺼낸다.`,`“제${i-8}호에 있던 ${html(r.displaced[0])} 이야기는 어디 갔어요?”`])
     if(i===8)return '“이제 이 동네에선 기자님 이름도 다 알아요.” 순자 씨가 내 이름을 짚는다.'
     if(i===11)return '학생 둘이 신문을 나눠 든다. “읽고 나면 나도 빌려 줘.”'
-    if(r.mood==='cold')return '단골이 신문을 제자리에 놓는다. “기다린 기사는 이게 아닌데…”'
-    if(r.mood==='quiet')return `“${name} 이야기를 찾고 있는데요.” 단골이 신문을 펼친다.`
-    return ['순자 씨가 신문 두 부를 꺼낸다. “한 부는 저 학생 몫이야.”','“오늘은 한 부 더 주세요. 집에서도 같이 읽게요.”','“방금 마지막 한 부 나갔어.” 순자 씨가 빈 매대를 두드린다.'][i%3]
+    if(r.mood==='cold')return turn(['단골이 신문을 제자리에 놓는다. “기다린 기사는 이게 아닌데…”',`“${name} 이야기는 다음에 나오나요?” 손님이 빈손으로 돌아선다.`,'순자 씨가 남은 부수를 센다. “오늘은 좀 남네.”'])
+    if(r.mood==='quiet')return turn([`“${name} 이야기를 찾고 있는데요.” 단골이 신문을 펼친다.`,'출근길 손님이 말없이 동전을 놓고 한 부를 집어 간다.','“늘 보던 걸로 한 부요.” 단골이 지갑을 꺼낸다.'])
+    return turn(['순자 씨가 신문 두 부를 꺼낸다. “한 부는 저 학생 몫이야.”','“오늘은 한 부 더 주세요. 집에서도 같이 읽게요.”','“방금 마지막 한 부 나갔어.” 순자 씨가 빈 매대를 두드린다.'])
   }
   function street(){
     const i=records.length-1,r=book(),before=records[i-1]||init
@@ -227,7 +269,7 @@ function mountLife(){
     <div class="street-art">${streetScene(r.mood,i+1)}<p>${voice}</p></div>
     <div class="street-bottom">${edition(i)}<section>
     <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i)).goal)}</p>
-    ${forecast(r,before,'결산')}
+    ${forecast(r,before,'결산')}${ledgerMore(r,before,'결산')}
     ${action('next',pay().review?(i===17?'은퇴 성과급 협상 →':'인사평가 · 연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}</section></div></div>`
   }
   function night(){
@@ -327,6 +369,10 @@ function mountLife(){
     document.title=BOARDS[boardIndex].title+' · 마지막 두 장'
     scrollTo(0,0)
   }
+  // 고정된 머리줄이 도착한 칸을 덮지 않게 그 아래에 맞춘다.
+  function below(target){
+    scrollBy(0,stage.querySelector(target).getBoundingClientRect().top-stage.querySelector('.folio-top').offsetHeight-8)
+  }
   function setPage(letter,slotIndex){
     if(picked.includes(letter))picked=picked.replace(letter,'')
     else if(picked.length===2)picked=slotIndex===0?letter+picked[1]:picked[1]+letter
@@ -335,7 +381,7 @@ function mountLife(){
     if(picked.length===2&&policy==='lens'&&!estimate())rescue=''
     foley('paper')
     render('desk',letter)
-    if(picked.length===2&&innerWidth<=700)stage.querySelector('.typesetter').scrollIntoView({block:'nearest'})
+    if(picked.length===2&&innerWidth<=700)below('.typesetter')
   }
   function printNow(){
     if(busy||pageName!=='desk'||picked.length!==2)return
@@ -360,7 +406,7 @@ function mountLife(){
     if(key==='classic'||key==='weekly'){leave();if(key==='weekly')newsroom();return}
     if(key==='exit')return render('cover')
     if(key==='phone'){heard=true;foley('phone');return render(resume)}
-    if(key==='answer'){ad=false;contact='';picked='';rescue='';policy='honest';foley('paper');return render('desk')}
+    if(key==='answer'){look=glance=null;ad=false;contact='';picked='';rescue='';policy='honest';foley('paper');return render('desk')}
     if(/^[A-F]$/.test(key))return setPage(key)
     if(key.startsWith('slot')){
       const letter=picked[Number(key.at(-1))]
@@ -373,11 +419,10 @@ function mountLife(){
       return
     }
     if(key==='to-copy'||key==='to-print'){
-      const target=stage.querySelector(key==='to-copy'?'.wires':'.typesetter')
+      const spot=key==='to-copy'?'.wires':'.typesetter',target=stage.querySelector(spot)
       target.tabIndex=-1
       target.focus({preventScroll:true})
-      scrollBy(0,target.getBoundingClientRect().top-stage.querySelector('.folio-top').offsetHeight-8)
-      return
+      return below(spot)
     }
     if(key==='follow'){follow=!follow;foley('paper');return render('desk','follow')}
     if(key==='ad'){ad=!ad;foley('paper');return render('desk','ad')}
@@ -443,6 +488,7 @@ function mountLife(){
     render('desk')
     stage.querySelector('#rescue').focus({preventScroll:true})
   })
+  stage.addEventListener('toggle',e=>{if(e.target.matches('.ledger-more'))ledgerOpen=e.target.open},true)
   stage.addEventListener('dragstart',e=>{
     const el=e.target.closest('.wire')
     if(el)e.dataTransfer.setData('text/plain',el.dataset.job)

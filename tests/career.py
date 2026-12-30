@@ -41,7 +41,10 @@ with sync_playwright() as p:
                     assert '수록 9' in t.inner_text('.desk-jump') and '누락 4' in t.inner_text('.desk-jump')
                     for job,target in [('to-copy','.wires'),('to-print','.typesetter')]:
                         go(job)
-                        assert 0<=t.locator(target).bounding_box()['y']<160
+                        # 1호는 화면이 짧아 맨 아래에서 멈춘다. 이때는 조판대 전체가 보여야 한다.
+                        top=t.locator(target).bounding_box()['y']
+                        end=t.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-1")
+                        assert 0<=top<160 or end and top<300 and btn('print').bounding_box()['y']<760,(width,job,top,end)
                 t.locator('.trade-list summary').click()
                 assert '신사임당' in btn('swap-BC').inner_text()
                 assert t.locator('.trade-list button').count()==8
