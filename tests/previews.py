@@ -19,12 +19,14 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
     shutil.copy("data/boards.json", data)
     live = json.loads((data / "boards.json").read_text("utf-8"))[0]
     del live["title"]
+    live["week"] = "2027-01-03"
+    live["method"] = "7.3"
     live["revision"] = "api-123456789abc"
     (data / "live.json").write_text(json.dumps([live]), "utf-8")
     subprocess.run(["node", Path("scripts/build.mjs").resolve()], cwd=root, check=True,
                    env={**os.environ, "SITE_ORIGIN": "https://example.org/contest/"})
     cards = list((root / "dist").rglob("share.svg"))
-    long_card = root / "dist/review/2026-12-20/historical-best-general/api-123456789abc/share.svg"
+    long_card = root / "dist/review/2027-01-03/historical-best-general/api-123456789abc/share.svg"
     assert long_card in cards
     originals = {card: card.read_bytes() for card in cards}
     command = [sys.executable, Path("scripts/preview.py").resolve()]

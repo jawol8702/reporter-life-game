@@ -1,5 +1,6 @@
 """Run after npm run build to render local sharing cards with Playwright and Chrome."""
 import re
+from base64 import b64encode
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -28,12 +29,17 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width": 1200, "height": 630}, offline=True,
                             java_script_enabled=False, locale="ko-KR")
+    art = Path("dist/woodcut.png")
+    illustration = ""
+    if art.exists():
+        payload = b64encode(art.read_bytes()).decode("ascii")
+        illustration = f'<img style="position:absolute;left:620px;top:83px;width:490px;mix-blend-mode:multiply" src="data:image/png;base64,{payload}">'
     for card in cards:
         page.set_content("""<!doctype html><html lang="ko"><style>
           body{margin:0}
           strong{position:absolute;left:72px;top:392px;width:1056px;transform:translateY(-50%);
                  line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
-        </style>""" + card.read_text("utf-8"))
+        </style>""" + card.read_text("utf-8") + illustration)
         # A dated API revision can shrink the single SVG line below the subtitle size.
         fits = page.evaluate(r"""() => {
           const title = document.querySelectorAll('svg text')[1]

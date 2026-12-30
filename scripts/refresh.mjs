@@ -13,13 +13,13 @@ async function save(file, data, commit = rename) {
   }
 }
 
-async function load(file) {
+async function load(file, fallback) {
   try {
     const data = JSON.parse(await readFile(file, 'utf8'))
     if (!Array.isArray(data)) throw new Error()
     return data
   } catch (error) {
-    if (error.code === 'ENOENT') return []
+    if (error.code === 'ENOENT') return fallback ? load(fallback) : []
     throw error
   }
 }
@@ -58,7 +58,7 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
   const checked = []
   let state = 'updated', reason
   try {
-    const results = await Promise.allSettled([load(join(dir, 'boards.json')), load(file)])
+    const results = await Promise.allSettled([load(join(dir, 'boards.json')), load(file, join(dir, 'snapshot.json'))])
     for (const result of results) {
       if (result.status === 'fulfilled') saved.push(...result.value)
     }
@@ -66,8 +66,9 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
     if (failed) throw failed.reason
     const [boards, live] = results.map(result => result.value)
     if (week !== undefined && !isWeek(week)) throw new SourceError('측정 주는 일요일 날짜로 지정하세요.')
-    const selected = boards.filter(b => b.week === week)
-    const seeds = new Map((selected.length ? selected : boards).map(b => [b.slug, b]))
+    const catalog = [...boards, ...await load(join(dir, 'snapshot.json'))]
+    const selected = catalog.filter(b => b.week === week)
+    const seeds = new Map((selected.length ? selected : catalog).map(b => [b.slug, b]))
     if (!seeds.size) throw new SourceError('승인된 질문이 없습니다.')
     const { runs } = await get('/runs?scope=national&weeks=26')
     const date = runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national' &&

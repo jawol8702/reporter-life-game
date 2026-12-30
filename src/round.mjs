@@ -49,6 +49,34 @@ export function solve(round, aliases = new Map()) {
   return { total, best, pairs, scores, minPages }
 }
 
+export function weeklyPairs(boards,index,picked) {
+  const b=boards[index]
+  const indices=currentIndices(boards).filter(i=>boards[i].slug===b.slug)
+    .sort((i,j)=>boards[i].week.localeCompare(boards[j].week))
+  if(indices.length<2)return null
+  const services=new Map(b.pages.map(p=>[p.letter,p.service]))
+  if(services.size!==6||new Set(services.values()).size!==6)return null
+  const weeks=[]
+  for(const i of indices){
+    const board=boards[i]
+    const letters=new Map(board.pages.map(p=>[p.service,p.letter]))
+    if(board.pages.length!==6||new Set(letters.values()).size!==6||[...services.values()].some(s=>!letters.has(s)))return null
+    const raw={...board,pages:board.pages.map(p=>({...p,items:p.items.map(a=>({...a,id:a.slug??a.id}))}))}
+    const {scores,best,total}=solve(raw)
+    const local=pair=>[...pair].map(l=>letters.get(services.get(l))).sort().join('')
+    weeks.push({index:i,week:board.week,best,total,mine:scores[local(picked)],score:pair=>scores[local(pair)]})
+  }
+  const letters=[...services.keys()].sort()
+  const choices=letters.flatMap((a,i)=>letters.slice(i+1).map(b=>{
+    const pair=a+b
+    const scores=weeks.map(w=>w.score(pair))
+    const loss=Math.max(...weeks.map((w,j)=>w.best-scores[j]))
+    return {pair,services:[services.get(a),services.get(b)],scores,loss}
+  }))
+  const loss=Math.min(...choices.map(c=>c.loss))
+  return {loss,pairs:choices.filter(c=>c.loss===loss),weeks:weeks.map(({score,...w})=>w)}
+}
+
 export function singlePage(round,id) {
   const sizes=round.pages.map(p=>new Set(p.items.map(x=>x.id)))
   const best=Math.max(...sizes.map(s=>s.size))

@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
-import { page, panorama, safeText as esc } from '../src/page.mjs'
+import { page, safeText as esc } from '../src/page.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = new URL(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -38,6 +38,12 @@ const editorial = load('data/editorial.json', {})
 // Carry over a reviewed hypothesis only when the question and every service's set match.
 function reviewedBoard(raw) {
   const {aliases: ignored, ...board} = publish(raw)
+  const reviewed = archiveBoards.find(b => sameSources(board, b))
+  if (reviewed) {
+    board.title = reviewed.title
+    const names = new Map(reviewed.pages.flatMap(p => p.items.map(x => [x.slug, x.name])))
+    for (const p of board.pages) for (const x of p.items) x.name = names.get(x.slug)
+  }
   const note = editorial[board.week]
   if (!note || note.slug !== board.slug) return board
   const original = archiveBoards.find(b=>b.week===board.week && b.slug===note.slug && b.revision===note.revision)
@@ -48,22 +54,37 @@ function reviewedBoard(raw) {
   if (pairs.length===2 && pairs.flat().every(Boolean)) board.aliases=Object.fromEntries(pairs)
   return board
 }
-const boards = [...archiveBoards.map(publish), ...load('data/live.json', []).map(reviewedBoard)]
+const boards = [...archiveBoards.map(publish), ...load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json', []).map(reviewedBoard)]
 // Keep every previous URL stable. Prefer the most instructive case in the latest API week.
 const candidates=currentIndices(boards).map(i=>({i,week:boards[i].week,live:i>=archiveBoards.length,lesson:spotlight(boards[i])}))
 const start=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(a.week) ||
+  Number(!!boards[b.i].aliases)-Number(!!boards[a.i].aliases) ||
   (b.lesson?.twoCost??0)-(a.lesson?.twoCost??0) || (b.lesson?.oneCost??0)-(a.lesson?.oneCost??0) || b.i-a.i)[0]?.i??0
-const status = load('data/status.json', {}).message ?? ''
+const { message, checkedAt } = load(existsSync('data/status.json') ? 'data/status.json' : 'data/verified.json', {})
+const checked = new Date(checkedAt)
+let status = typeof message === 'string' ? message : ''
+if (status && typeof checkedAt === 'string' && Number.isFinite(checked.getTime())) {
+  status += ' · 검산 시각 ' + checked.toLocaleString('sv-SE', { timeZone:'Asia/Seoul', dateStyle:'short', timeStyle:'short' }) + ' KST'
+}
 const source = 'https://www.genrank.com/ko-kr'
 const key = b => `${b.week}/${b.slug}/${b.revision}/`
-const label = b => `${b.title} · ${b.week} · ${b.revision}`
-const sourceLine = b => `<p>측정 주 ${b.week} · ${esc(b.method)} · ${b.revision}${b.serviceCount===8?' · 8곳 중 6곳 고정 비교':''}<br>출처: <a href="${source}/q/${b.slug}">GenRank.com</a></p>`
-const playLink = b => `<a href="/play/${key(b)}">${esc(b.title)} 풀기</a>`
+const edition = b => {
+  if (!b.revision.startsWith('api-')) return '보관판'
+  const versions = boards.filter(x=>x.week===b.week && x.slug===b.slug && x.revision.startsWith('api-'))
+  return 'API ' + b.method + (versions.length>1 ? ' · ' + (versions.indexOf(b)+1) + '판' : '')
+}
+const label = b => `${b.title} · ${b.week} · ${edition(b)}`
+const sourceLine = b => `<p>측정 주 ${b.week} · ${esc(edition(b))}${b.serviceCount===8?' · 8곳 중 6곳 고정 비교':''}<br>출처: <a href="${source}/q/${b.slug}">GenRank.com</a></p>`
+const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
 const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(item.name)}</a>`).join(' · ')
 
 const css = src('game.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
+const artFile = join(import.meta.dirname, '../src/woodcut.png')
+const art = existsSync(artFile) ? readFileSync(artFile) : null
+const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
+if (art) write('dist/woodcut.png',art)
 const js = ['round', 'play', 'page', 'ui'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
@@ -91,24 +112,25 @@ const game = (i, offline = false) => {
   return `${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
 }
 
-function preview(title) {
+function preview(title, path) {
+  const line = ({play:'여섯 원고에서 네 장을 지워 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? '여섯 답변에서 네 장을 지우는 기록 퍼즐'
   const units = [...title].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 128 ? .62 : 1), 0)
   const size = Math.min(78, Math.floor(1040 / units))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<rect width="1200" height="630" fill="#102e2a"/>
-${panorama().replace('<svg ', '<svg width="1200" height="270" y="50" ')}
-<g fill="#f7efd9" font-family="system-ui, sans-serif">
-<rect x="72" y="155" width="10" height="55" fill="#dd623e"/>
-<text x="104" y="200" font-size="46" font-weight="bold">마지막 두 장</text>
-<text x="72" y="415" font-size="${size}" font-weight="bold">${esc(title)}</text>
-<text x="72" y="505" font-size="32">여섯 장 중 두 장만 남긴다면?</text>
+<rect width="1200" height="630" fill="#f7f4e9"/>
+<path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
+<g fill="#211e19" font-family="'Noto Serif KR',Batang,serif">
+<text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">마지막 두 장</text>
+<path fill="none" stroke="#b13523" stroke-width="6" d="M402 116C546 35 653 202 500 217S284 138 461 94"/>
+<text x="72" y="413" font-size="${size}" font-weight="bold">${esc(title)}</text>
+<text x="72" y="508" font-size="32" fill="#9d2f1d">${line}</text>
 </g></svg>`
 }
 
 const routes = new Set()
 function document(title, description, body, path, cssName = 'archive') {
   const full = esc(title + ' | 마지막 두 장')
-  const style = path ? `<link rel="stylesheet" href="/${cssName}.css">` : `<style>${css}</style>`
+  const style = path ? `<link rel="stylesheet" href="/${cssName}.css">` : `<style>${offlineCSS}</style>`
   const meta = path ? `<link rel="canonical" href="${url(path)}">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${full}"><meta property="og:description" content="${esc(description)}">
@@ -121,7 +143,7 @@ ${meta}${style}</head><body>${body}</body></html>`
   if (!path) return write('outputs/Last-Two-Pages.html', html)
   if (routes.has(path)) throw Error('중복된 판 주소 ' + path)
   routes.add(path)
-  write('dist' + path + 'share.svg', preview(title))
+  write('dist' + path + 'share.svg', preview(title, path))
   write('dist' + path + 'index.html', rooted(html))
 }
 
@@ -141,7 +163,7 @@ function review(b) {
   const rows = Object.keys(scores).sort().map(pair => `<tr><th scope="row">${pair}</th>
     <td>${scores[pair]}</td>${combined ? `<td>${combined.scores[pair]}</td>` : ''}</tr>`).join('')
   const links = [...itemsOf(b)].map(([slug, item]) => `<a href="${source}/e/${slug}">${esc(item.name)}</a>`)
-  archive('/review/' + key(b), '해설 · ' + label(b), `${b.question} 원본 기준으로 ${total}개 중 최대 ${best}개를 남길 수 있습니다. ${b.week} 측정 · ${b.revision}`,
+  archive('/review/' + key(b), '해설 · ' + label(b), `${b.question} 원본 기준으로 ${total}개 중 최대 ${best}개를 남길 수 있습니다. ${b.week} 측정 · ${edition(b)}`,
     `${sourceLine(b)}${playLink(b)}
     <section><h2>가장 많이 남기는 조합</h2><ul>${why}</ul>
     <p>모든 항목을 남기려면 최소 ${minPages}장이 필요합니다. 같은 식별자는 한 번만 세며, 개수는 답변의 정확도나 중요도를 뜻하지 않습니다.</p></section>
@@ -165,7 +187,7 @@ document(home, intro, boards.length ? game(start, true) : empty)
 
 const entities = new Map()
 for (const [i, b] of boards.entries()) {
-  document(label(b), `${b.question} ${b.week} 측정 · ${b.revision} 판에서 두 장을 골라 이름을 남겨 보세요.`, game(i), '/play/' + key(b), 'game')
+  document(label(b), `${b.question} ${b.week} 측정 · ${edition(b)} 판에서 두 장을 골라 이름을 남겨 보세요.`, game(i), '/play/' + key(b), 'game')
   review(b)
   for (const [slug, item] of itemsOf(b)) {
     if (!entities.has(slug)) entities.set(slug, { name: item.name, list: [] })

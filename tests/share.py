@@ -20,14 +20,25 @@ with sync_playwright() as p:
     req=[]
     tab.on('request',lambda r:req.append(r.url))
     tab.goto(Path('outputs/Last-Two-Pages.html').resolve().as_uri())
-    for action in ('library','board-1',*'ABDF','seal'):
+    boards=tab.evaluate('BOARDS')
+    current={(b['week'],b['slug']):i for i,b in enumerate(boards)}
+    history=current['2026-12-27','historical-best-general']
+    science=current['2026-12-20','science-best-general']
+    for action in ('library',f'board-{history}',*'ABDF','seal'):
         tab.locator('[data-act="'+action+'"]').first.click(timeout=2500)
     assert '13/14' in tab.locator('#score').inner_text().replace(' ','')
+    assert tab.url.endswith('/'+boards[history]['revision']+'/')
     assert all(url.startswith('file://') for url in req) and len(req)==1,req
     print('Offline game sealed 13/14 with one file and zero network requests')
     offline.close()
     tab=browser.new_page()
     tab.on('pageerror',lambda e: errors.append(str(e)))
+    tab.goto(base)
+    tab.locator('[data-act="share"]').first.click()
+    latest=base+route.replace('r1/',boards[history]['revision']+'/')
+    assert tab.locator('dialog textarea').input_value()==latest
+    tab.goto(latest)
+    assert '정약용' in tab.locator('[data-act="challenge"]').inner_text()
     tab.goto(base+route)
     for action in (*'ABDF','seal','share'):
         tab.locator('[data-act="'+action+'"]').first.click(timeout=2500)
@@ -39,17 +50,17 @@ with sync_playwright() as p:
     assert not peer.locator('.sheet.off').count()
     assert peer.locator('[data-act="seal"]').is_disabled()
     peer.locator('[data-act="library"]').click()
-    peer.locator('[data-act="board-2"]').click()
+    peer.locator(f'[data-act="board-{science}"]').click()
     peer.locator('[data-act="share"]').first.click()
     peer.go_back()
     peer.wait_for_url(url)
     stale = peer.locator('dialog').is_visible()
     tab.keyboard.press('Escape')
     assert not tab.locator('.week-grid').is_visible()
-    tab.locator('summary').first.click()
+    tab.locator('.analysis>details>summary').first.click()
     tab.locator('.pairs [data-act="pair-CD"]').focus()
     tab.keyboard.press('Enter')
-    focused = tab.evaluate("document.activeElement.matches('.pairs [data-act=pair-CD]') && document.querySelector('details').open")
+    focused = tab.evaluate("document.activeElement.matches('.pairs [data-act=pair-CD]') && document.querySelector('.analysis>details').open")
     assert (stale,focused)==(False,True), (stale,focused)
     peer.locator('[data-act="challenge"]').click()
     peer.locator('dialog .primary').click()

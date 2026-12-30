@@ -92,6 +92,28 @@ test('갱신 후 기존 판과 단일 파일을 유지하고 원문과 인증 �
   for (const [, code] of scripts) new Script(code)
 })
 
+test('검산 시각은 한국 시간으로 표시하고 일부 질문 실패는 게임 상단에 알린다', t => {
+  const { save, build, html, read } = setup(t)
+  const result = { state:'updated', message:'2026-12-27 기준 1판을 추가했습니다.', checkedAt:'2026-12-30T19:30:25.725Z' }
+  save('verified', result)
+  build()
+  const source = html('/').split('<script')[0].split('class="source"')[1]
+  assert.ok(source.includes('2026-12-31 04:30 KST'))
+  save('status', { ...result, message:result.message + ' 질문 1건 실패.' })
+  build()
+  for (const doc of [html('/'), read('outputs/Last-Two-Pages.html')]) {
+    const banner = doc.split('class="desk"')[0]
+    assert.ok(banner.includes('질문 1건 실패'))
+    assert.ok(banner.includes('2026-12-31 04:30 KST'))
+  }
+  save('status', { state:'retained', message:'보관판을 유지합니다.' })
+  build()
+  assert.doesNotMatch(read('dist/boards.js'), /KST|Invalid Date/)
+  save('status', { message:null, checkedAt:'잘못된 시각' })
+  build()
+  assert.doesNotMatch(html('/'), /class="feed"|Invalid Date/)
+})
+
 test('보관판이 없으면 재시도할 수 있고 게임을 시작하지 않는다', t => {
   const { save, build, html, read } = setup(t)
   save('boards', [])
@@ -149,4 +171,39 @@ test('같은 주 동일한 질문에서 이전 판이 더 어려워도 최신 �
   build()
   assert.ok(html('/').includes('START_INDEX=4;'))
   assert.ok(html(play.replace('r1/','api-0001/')).includes('START_INDEX=3;'))
+})
+
+test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표기 실험이 있는 판을 먼저 연다', t=>{
+  const {build,save,html,read}=setup(t)
+  const [early,late,science]=boards
+  // 마지막 과학 판도 같은 난이도로 만들어 입력 순서만으로는 한국사 판을 고를 수 없게 한다.
+  const live=structuredClone([early,science,late,{...science,week:late.week,pages:late.pages}])
+  for (const [i,b] of live.entries()) {
+    delete b.aliases
+    delete b.title
+    b.method=i<2?'7.2':'7.3'
+    b.revision='api-'+i
+    for(const p of b.pages) for(const x of p.items) x.id='id-'+x.slug
+  }
+  save('editorial',editorial)
+  save('snapshot',live.slice(0,2))
+  save('verified',{message:'첫 주 두 판 확인'})
+  build()
+  assert.ok(html('/').includes('첫 주 두 판 확인'))
+  assert.ok(html('/play/2026-12-20/historical-best-general/api-0/').includes('START_INDEX=3;'))
+  save('live',live)
+  save('status',{message:'최신 주 두 판 확인'})
+  build()
+  for(const doc of [html('/'),read('outputs/Last-Two-Pages.html')]) {
+    const body=doc.split('<script')[0]
+    assert.ok(doc.includes('START_INDEX=5;'))
+    assert.ok(body.includes('정약용 지키기'))
+    assert.ok(body.includes('최신 주 두 판 확인'))
+    assert.ok(!body.includes('첫 주 두 판 확인'))
+  }
+  for (const [i,b] of [...boards,...live].entries()) {
+    const path=`/${b.week}/${b.slug}/${b.revision}/`
+    assert.ok(html('/play'+path).includes(`START_INDEX=${i};`),path)
+    assert.equal(html('/review'+path).includes('표기를 묶는다면'),i===1||i===5,path)
+  }
 })

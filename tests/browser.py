@@ -1,8 +1,19 @@
 """Run after npm run build with Python Playwright and Chrome installed."""
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 out = Path("work/check")
 out.mkdir(exist_ok=True, parents=True)
+boards = json.loads(Path("data/boards.json").read_text("utf-8"))
+live = Path("data/live.json")
+if not live.exists():
+    live = Path("data/snapshot.json")
+if live.exists():
+    boards.extend(json.loads(live.read_text("utf-8")))
+current = {(b["week"], b["slug"]): i for i, b in enumerate(boards)}
+early = current["2026-12-20", "historical-best-general"]
+late = current["2026-12-27", "historical-best-general"]
+order = list(current.values())
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     errors = []
@@ -14,21 +25,28 @@ with sync_playwright() as p:
         def click(action):
             tab.locator(f'[data-act="{action}"]').first.click()
         def check():
-            assert tab.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+            assert tab.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, tab.url)
             assert not errors,errors
         check()
+        assert tab.evaluate("BOARDS.map(b=>b.revision)") == [b["revision"] for b in boards]
+        assert tab.evaluate("START_INDEX") == late
+        assert "정약용" in tab.locator('[data-act="challenge"]').inner_text()
         tab.screenshot(path=out/f"{width}.png", full_page=True)
         if width <= 720:
             assert tab.locator('.mobile-kept').is_visible()
             assert tab.locator('[data-act="seal"]').bounding_box()['y'] < 850
         click("library")
-        click("board-0")
+        choices = tab.locator('dialog [data-act^="board-"]').evaluate_all("buttons=>buttons.map(b=>b.dataset.act)")
+        assert choices == [f"board-{i}" for i in order], choices
+        check()
+        click(f"board-{early}")
         click("duo")
         click("B")
         if width <= 720:
             assert '7개' in tab.locator('.mobile-kept').inner_text()
         assert "2번" in tab.locator("#turn").inner_text()
-        assert "신사임당" in tab.locator(".lost").all_inner_texts()
+        lost = tab.locator(".lost").all_inner_texts()
+        assert {name.split(" (")[0] for name in lost} == {"신사임당", "이이", "이황"}, lost
         click("undo")
         assert tab.locator(".lost").count()==0
         for a in "ACDF":
@@ -38,21 +56,39 @@ with sync_playwright() as p:
         assert "10/10" in tab.locator("#score").inner_text().replace(" ","")
         check()
         click("next")
+        assert tab.url.endswith(f'/historical-best-general/{boards[late]["revision"]}/')
         for a in "ABDF": click(a)
         click("seal")
+        tab.screenshot(path=out/f"sealed{width}.png", full_page=True)
         for expected in ("13/14","11/12","13/14"):
             assert expected in tab.locator("#score").inner_text().replace(" ","")
             check()
             click("merge")
         click("pair-CD")
         assert "12/12" in tab.locator("#score").inner_text().replace(" ","")
+        check()
         tab.screenshot(path=out/f"result{width}.png", full_page=True)
+        # 두 한국사 판을 푼 뒤 나머지 판을 차례로 풀고 처음으로 돌아간다.
+        for i in order[2:] + [early]:
+            click("next")
+            board = boards[i]
+            assert tab.url.endswith(f'#{board["week"]}/{board["slug"]}/{board["revision"]}/'), tab.url
+            assert not tab.locator(".sheet.off").count()
+            check()
+            if i == early:
+                break
+            for a in "ABCF": click(a)
+            click("seal")
+            names = {p["letter"]: {x["id"] for x in p["items"]} for p in board["pages"]}
+            expected = f'{len(names["D"] | names["E"])}/{len(set.union(*names.values()))}'
+            assert tab.locator("#score").inner_text().replace(" ","") == expected, tab.url
+            check()
         click("reset")
         click("help")
         tab.keyboard.press("Escape")
         check()
         if width==1280:
-            for i in range(3):
+            for i in range(len(boards)):
                 tab.evaluate(f"startBoard({i})")
                 for mode in ["student","teacher"]:
                     tab.evaluate(f"document.body.dataset.print='{mode}'")
@@ -63,4 +99,4 @@ with sync_playwright() as p:
             check()
         tab.close()
     browser.close()
-    print("Six viewports passed. No JS errors.")
+    print(f"Six viewports passed. {len(current)} current boards across {len({slug for _, slug in current})} questions. No JS errors.")

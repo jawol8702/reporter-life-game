@@ -62,6 +62,28 @@ async function setup(t, boards = [seed]) {
   return { dir, get: api }
 }
 const read = (dir, name = 'live') => readFile(join(dir, name+'.json'), 'utf8').then(JSON.parse)
+test('검증된 스냅샷에서 추가한 질문도 주간 조회 대상이다', async t => {
+  const opts=await setup(t)
+  await writeFile(join(opts.dir,'snapshot.json'),JSON.stringify([{...seed,slug:'artist'}]))
+  const status=await refresh({...opts,get:path=>{
+    const response=api(path)
+    if(path.includes('/artist/'))response.question.slug='artist'
+    return response
+  }})
+  assert.deepEqual(status.checked.map(b=>b.slug),['history','artist'])
+})
+
+test('깨끗한 설치의 인증판은 재수집 시 중복되지 않고 이후 회차에도 유지된다', async t => {
+  const opts = await setup(t)
+  const baseline = { ...seed, revision:'api-saved' }
+  await writeFile(join(opts.dir,'snapshot.json'), JSON.stringify([baseline]))
+  assert.equal((await refresh(opts)).state, 'updated')
+  const all = await read(opts.dir)
+  assert.deepEqual(all.map(x=>x.week),[old,week])
+  assert.deepEqual(all[0],baseline)
+  assert.equal((await refresh(opts)).state,'verified')
+  assert.deepEqual(await read(opts.dir),all)
+})
 
 test('완료된 한국 전국 회차만 추가하고 중복 실행 및 과거판 조회 시 기존 판을 보존한다', async t => {
   const opts = await setup(t)

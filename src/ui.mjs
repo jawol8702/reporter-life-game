@@ -6,12 +6,25 @@ pop.setAttribute('aria-labelledby','dialog-title')
 sheet.id='worksheet'
 document.body.append(pop,speech,sheet)
 let boardIndex=START_INDEX, gameState=initial(), comparison='', merged=false, highlight='', soundOn=false, audioContext
-let reasonNote='',protectedId='',prediction=''
+let reasonNote='',protectedId='',prediction='',savedNote=''
+const noteValue=()=>reasonNote.trim().replace(/\s+/g,' ')
+const dirty=()=>!!noteValue()&&noteValue()!==savedNote
+const warnLeave=e=>{
+  if(!dirty())return
+  e.preventDefault()
+  e.returnValue=true
+}
+function syncLeaveGuard(){
+  if(dirty())window.addEventListener('beforeunload',warnLeave)
+  else window.removeEventListener('beforeunload',warnLeave)
+}
+const canLeave=()=>!dirty()||window.confirm('저장하지 않은 탐구 기록이 사라집니다.\n계속하려면 확인, 이 판에 남으려면 취소를 누르세요.')
 const challengeItems=b=>[...new Map(b.pages.flatMap(p=>p.items.map(x=>[x.id,x]))).values()]
 const keepIndex=b=>challengeItems(b).findIndex(x=>x.id===protectedId)
 app.addEventListener('input',e=>{
   if(e.target.id==='reason-note'){
     reasonNote=e.target.value
+    syncLeaveGuard()
     e.target.setCustomValidity('')
   }
 })
@@ -40,15 +53,17 @@ function showPanel(title,body){
 }
 function draw(focusAction='',announce='',scope=''){
   const y=scrollY
-  const wasOpen=app.querySelector('details')?.open
+  const wasOpen=app.querySelector('.analysis>details')?.open
+  const rosterOpen=app.querySelector('.roster')?.open
   const weeksOpen=app.querySelector('.weeks')?.open
   app.innerHTML=page(BOARDS,boardIndex,gameState,merged,comparison,highlight,soundOn,FEED_STATUS,online,protectedId,prediction)
   if(rootPath)for(const a of app.querySelectorAll('a[href^="/"]'))a.setAttribute('href',rootPath+a.getAttribute('href'))
   const note=app.querySelector('#reason-note')
   if(note)note.value=reasonNote
-  if(matchMedia('(max-width:720px)').matches)app.querySelector('.scene').setAttribute('viewBox','490 0 540 270')
-  const details=app.querySelector('details')
+  const details=app.querySelector('.analysis>details')
   if(details&&wasOpen)details.open=true
+  const roster=app.querySelector('.roster')
+  if(roster&&rosterOpen)roster.open=true
   const weeks=app.querySelector('.weeks')
   if(weeks&&weeksOpen)weeks.open=true
   const el=app.querySelector(`${scope} [data-act="${CSS.escape(focusAction)}"]:not(:disabled)`)
@@ -56,8 +71,13 @@ function draw(focusAction='',announce='',scope=''){
   speech.textContent=announce
   scrollTo(0,y)
 }
+let position=history.state?.puzzlePosition??0
+let activeUrl=location.href
+history.replaceState({...history.state,puzzlePosition:position},'')
 function startBoard(i,update=true,keep=''){
-  reasonNote=''
+  if(update&&!canLeave())return false
+  reasonNote=savedNote=''
+  syncLeaveGuard()
   prediction=''
   protectedId=keep
   boardIndex=i
@@ -70,11 +90,14 @@ function startBoard(i,update=true,keep=''){
   if(update){
     const key=boardPath(b)
     const goal=keep?'?keep='+keepIndex(b):''
-    history.pushState(null,'',(online?rootPath+'/play/'+key:'#'+key)+goal)
+    history.pushState({puzzlePosition:position+1},'',(online?rootPath+'/play/'+key:'#'+key)+goal)
+    position++
     document.title=(b.title??b.question)+' · '+b.week+' | 마지막 두 장'
   }
+  activeUrl=location.href
   draw(update?'library':'',b.title??b.question)
   scrollTo(0,0)
+  return true
 }
 function routeBoard(){
   if(pop.open)pop.close()
@@ -85,7 +108,17 @@ function routeBoard(){
   startBoard(i<0?0:i,false,item?.id)
   if(i<0)showPanel('이 판을 찾지 못했습니다','<p>보관 중인 첫 판을 열었습니다. 상단 제목을 눌러 다른 판을 고를 수 있어요.</p>')
 }
-window.addEventListener('popstate',routeBoard)
+window.addEventListener('popstate',e=>{
+  const next=e.state?.puzzlePosition
+  if(next===position&&location.href===activeUrl)return
+  if(!canLeave()){
+    if(Number.isInteger(next)&&position!==next)history.go(position-next)
+    else history.pushState({puzzlePosition:position},'',activeUrl)
+    return
+  }
+  position=next??0
+  routeBoard()
+})
 function chime(seal){
   if(!soundOn||!window.AudioContext)return
   audioContext??=new AudioContext()
@@ -100,9 +133,9 @@ function chime(seal){
 function menu(action,b){
   if(action==='help')showPanel('기록을 지키는 법',`<p>같은 질문에 AI 여섯 곳이 언급한 이름입니다. 네 장을 제외하고 남은 두 장에 서로 다른 이름이 가장 많으면 성공합니다.</p>
   <p>기록을 누르거나 왼쪽으로 밀어 제외하세요. 이름을 눌러 어떤 기록에 있는지 확인하고, 실수하면 취소하세요. 둘이 할 때는 한 장씩 번갈아 고릅니다.</p>
-  <p>항목의 원본이 같으면 한 번만 셉니다. ①과 ②는 서로 다른 원본입니다. 두 번째 판을 봉인한 뒤 두 표기를 묶어 보세요.</p>
+  <p>항목의 원본이 같으면 한 번만 셉니다. ①과 ②는 서로 다른 원본입니다. ‘두 이름의 비밀’을 확정한 뒤 두 표기를 묶어 보세요. 선택 2분, 짝과 비교 1분, 토론 2분으로 진행할 수 있습니다.</p>
   <p>노출 빈도는 인물의 가치나 사실 여부를 뜻하지 않습니다. 과학자 기록은 공식 후보 명단이 아닙니다.</p>${archiveLink(b)}`)
-  if(action==='library')showPanel('기록 보관소',BOARDS.map((x,i)=>inkBtn('board-'+i,`<b>${i+1}. ${safeText(x.title??x.question)}</b><small>${x.week} · ${safeText(x.method)}</small>`,'swap')).join('')+'<p>판을 고르면 처음부터 시작합니다.</p>')
+  if(action==='library')showPanel('기록 보관소',currentIndices(BOARDS).map((i,n)=>{const x=BOARDS[i];return inkBtn('board-'+i,`<b>${n+1}. ${safeText(x.title??x.question)}</b><small>${x.week} · ${x.revision.startsWith('api-')?'API ':''}${safeText(x.method)}</small>`,'swap')}).join('')+'<p>판을 고르면 처음부터 시작합니다.</p>')
   if(action==='sources')showPanel('이름의 근거',`<p>${archiveLink(b)}</p><p>GenRank.com · ${b.week} 측정 · ${safeText(b.method)}. 질문 페이지는 최신 측정 결과로 바뀔 수 있습니다. 표시명에서 일부 호칭은 줄였습니다.</p>
     ${b.pages.map(p=>`<p><b>${p.letter} ${gameState.sealed?safeText(p.service):''}</b>　${p.items.map(x=>archiveLink(b,x)).join('　')}</p>`).join('')}`)
   if(action==='class')showPanel('교실 활동지',`<p>현재 판을 A4 한 장에 맞춰 인쇄합니다. 인쇄 창에서 PDF로 저장할 수도 있어요.</p>${inkBtn('student','학생용 문제 인쇄','swap')}${inkBtn('teacher','교사용 해설 인쇄 · 정답 포함','swap')}`)
@@ -132,7 +165,7 @@ document.addEventListener('click',async e=>{
       <div class="ledger">${items.map((v,k)=>inkBtn('promise-'+boardIndex+'-'+k,safeText(v.name))).join('')}</div>`)
   }
   if(a==='challenge'||a.startsWith('promise-')){
-    const i=a==='challenge'?boardIndex+Number(gameState.sealed):Number(a.split('-')[1])
+    const i=a==='challenge'?(gameState.sealed?chapter(BOARDS,boardIndex).next:boardIndex):Number(a.split('-')[1])
     if(i<0)return menu('library',b)
     const target=BOARDS[i],items=challengeItems(target)
     const id=a==='challenge'?spotlight(target).id:null
@@ -149,18 +182,13 @@ document.addEventListener('click',async e=>{
   }
   if(a.startsWith('accept-')){
     const [,i,n]=a.split('-')
-    startBoard(Number(i),true,challengeItems(BOARDS[Number(i)])[Number(n)].id)
-    prediction=guess
+    if(startBoard(Number(i),true,challengeItems(BOARDS[Number(i)])[Number(n)].id))prediction=guess
     return
   }
   if(a==='balance'&&protectedId){
-    const one=singlePage(b,protectedId)
-    const stages=[['한 장',one.best,one.protectedBest],...(b.aliases?[0,3]:[0]).map(n=>{
-      const opt=grouping(b,n),p=pledge(b,remaining(gameState),protectedId,opt.aliases)
-      return [n?'두 장 · 두 표기 쌍 묶기':'두 장 · 원본',solve(b,opt.aliases).best,p.best]
-    })]
+    const stages=balanceStages(b,remaining(gameState),protectedId)
     return showPanel('약속을 지키면?',`<p>${archiveLink(b,challengeItems(b)[keepIndex(b)])} 지키기 · ${b.week}<br>${prediction!==''?'두 장 원본 · 내 예상 '+prediction+'개 / 실제 '+(stages[1][1]-stages[1][2])+'개 차이':'약속이 없을 때와 남는 이름의 수를 비교해 보세요.'}</p>
-    <div class="bars">${stages.map(([label,top,got])=>`<p>${label}　<b>${top-got}개 차이</b><br>최대 ${top}개 / 약속을 지키면 ${got}개</p><i style="width:${got/top*100}%"></i>`).join('')}</div>
+    <div class="bars">${stages.map(([label,top,got])=>`<p>${label}　<b>${top-got}개 차이</b><br>약속을 지킬 때 / 전체 최고　<strong>${got}/${top}</strong></p><i style="width:${got/top*100}%"></i>`).join('')}</div>
     <p>${b.aliases?'표기를 합치면 세는 대상 자체가 달라집니다. 같은 인물이라고 판단할 근거는 무엇일까요?':'선택한 이름이 빠진다면 어느 기록을 다시 읽어야 할까요?'}</p>
     ${inkBtn('notes','내 근거 남기기','accent')}${inkBtn('share','친구에게 도전장 보내기','line')}`)
   }
@@ -172,7 +200,7 @@ document.addEventListener('click',async e=>{
   if(a==='weeks'||a==='notes'){
     const area=app.querySelector(a==='weeks'?'.weeks':'.experiment')
     if(a==='weeks')area.open=true
-    area.querySelector('textarea,button').focus({preventScroll:true})
+    area.querySelector(a==='notes'?'#reason-note':'button').focus({preventScroll:true})
     area.scrollIntoView({block:'start'})
     return
   }
@@ -183,11 +211,11 @@ document.addEventListener('click',async e=>{
     document.body.dataset.print='student'
     return
   }
-  if(a==='next'||a.startsWith('board-'))return startBoard(a==='next'?(boardIndex+1)%BOARDS.length:Number(a.slice(6)))
+  if(a==='next'||a.startsWith('board-'))return startBoard(a==='next'?chapter(BOARDS,boardIndex).next:Number(a.slice(6)))
   const aliases=()=>grouping(b,merged).aliases
   if((a==='save-note'||a==='print-card')&&gameState.sealed){
     const note=app.querySelector('#reason-note')
-    const reason=note.value.trim().replace(/\s+/g,' ')
+    const reason=noteValue()
     if(!reason){
       note.setCustomValidity('판단한 근거를 한 줄 적어 주세요.')
       note.reportValidity()
@@ -199,7 +227,7 @@ document.addEventListener('click',async e=>{
     const lines=[
       '마지막 두 장 · 탐구 기록',b.question??b.title,
       `측정 ${b.week} · ${b.method} · 판본 ${b.revision}`,
-      `봉인 ${picked} · 선택 ${pair}${comparison?' (교체 미리보기)':''}`,
+      `확정 ${picked} · 선택 ${pair}${comparison?' (교체 미리보기)':''}`,
       `표기 기준 ${g.title}`,
       ...(protectedId?['약속한 이름 '+g.labels.get(protectedId)+' · https://www.genrank.com/ko-kr/e/'+items.get(protectedId).slug,
         (prediction!==''?'내 예상 '+prediction+'개 · ':'')+'두 장 원본에서 실제 '+pledge(b,pair,protectedId).cost+'개 차이']:[]),
@@ -232,11 +260,14 @@ document.addEventListener('click',async e=>{
     link.download=`마지막두장-${b.week}-${pair}.txt`
     document.body.append(link)
     link.click()
+    savedNote=reason
+    syncLeaveGuard()
     link.remove()
     setTimeout(()=>URL.revokeObjectURL(url),10000)
     speech.textContent='탐구 기록 파일 다운로드를 요청했습니다.'
     return
   }
+  if(a==='reset'&&!canLeave())return
   const before=explain(b,comparison||remaining(gameState),aliases())
   if(a==='duo')gameState={...gameState,duo:!gameState.duo}
   else if(a==='sound')soundOn=!soundOn
@@ -251,14 +282,18 @@ document.addEventListener('click',async e=>{
     else if(a.startsWith('pair-'))comparison=a.slice(5)
     else {
       gameState=step(gameState,a)
-      if(a==='reset'){merged=false;comparison=''}
+      if(a==='reset'){merged=false;comparison='';reasonNote=savedNote='';prediction='';syncLeaveGuard()}
     }
   }
   const pair=comparison||remaining(gameState),after=explain(b,pair,aliases())
   const names=grouping(b,merged).labels
   let target=a
   if(/^[A-F]$/.test(a))target=pair.length===2?'seal':[...pair].find(x=>x>a)||pair[0]
-  if(a==='seal')target=b.aliases?'merge':'next'
+  if(a==='seal'){
+    const promised=aliases().get(protectedId)??protectedId
+    target=after.missing.includes(promised)?'pair-'+pledge(b,pair,protectedId,aliases()).example:
+      protectedId?'notes':after.missing.length?'name-'+Object.keys(after.sources).indexOf(after.missing[0]):'compare'
+  }
   if(a==='undo')target=pair[0]
   if(a==='reset')target='A'
   const inPairs=!!button.closest('.pairs')
