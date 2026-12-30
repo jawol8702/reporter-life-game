@@ -171,7 +171,7 @@ function revealThree(b,title,previous,firstPick=false){
   const twist=firstPick&&doubleAnswer(b,selectedTrio,previous)
   const switchName=next?`<div class="trio-switch"><span id="trio-replacement">${name(selectedTrio[i])} → ${name(next[i])}</span>${inkBtn('three-flip','한 명 바꾸기',twist?'quiet':'accent')}</div>`:''
   showPanel(title,`<div class="trio-result">
-    ${proofSheet(b,selectedTrio,aliases,'원본 기준','')}
+    ${proofSheet(b,proof,aliases,'원본 기준','')}
     ${shift}
     <details class="trio-detail"><summary>원고 조합 ${pairs.length}쌍 모두 보기 · 가능 ${count}쌍</summary>
     <table class="trio-pairs" aria-label="세 이름을 모두 실을 수 있는 원고 조합"><caption>원고 두 장 · ${pairs.length}쌍 <span><u>가능</u>　<s>불가능</s></span></caption><tbody>${rows.join('')}</tbody></table></details>
@@ -214,6 +214,8 @@ pop.addEventListener('cancel',()=>{
 pop.addEventListener('close',()=>{
   if(!pop.open&&pop.querySelector('.proofsheet'))pop.replaceChildren()
 })
+// 판을 다시 열면 선택을 초기화하므로 이전 결과 화면의 스크롤도 복원하지 않는다.
+history.scrollRestoration='manual'
 let position=history.state?.puzzlePosition??0
 let activeUrl=location.href
 history.replaceState({...history.state,puzzlePosition:position},'')
@@ -290,8 +292,8 @@ function libraryPanel(){
     previous.set(x,last.get(x.slug))
     last.set(x.slug,x)
   }
-  const rows=issues.map((x,n)=>{
-    const i=indices[n], person=spotlight(x), before=previous.get(x)
+  const rows=[...indices].sort((a,b)=>BOARDS[b].week.localeCompare(BOARDS[a].week)).map(i=>{
+    const x=BOARDS[i], n=indices.indexOf(i), person=spotlight(x), before=previous.get(x)
     const figure=person&&challengeItems(x).find(item=>item.id===person.id)
     const label=[x.title!==x.question&&x.title,x.revision.startsWith('api-')?'API '+x.method:'보관판'].filter(Boolean).map(safeText).join(' · ')
     return `<div class="archive-row">${inkBtn('board-'+i,`<span class="archive-date"><time>${safeText(x.week)}</time><small>제 ${String(n+1).padStart(2,'0')}호</small>

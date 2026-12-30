@@ -2,9 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import boards from '../data/snapshot.json' with {type:'json'}
 import {solve} from '../src/round.mjs'
-import {discovery,frequencyContrast} from '../src/discovery.mjs'
+import {discovery,frequencyContrast,lengthChallenge} from '../src/discovery.mjs'
 
 const board=(slug,week='2026-12-27')=>boards.find(b=>b.slug===slug&&b.week===week)
+test('같은 질문의 다른 주에서 가장 긴 두 장이 모두 최고점에 못 미칠 때만 다시 묻는다',()=>{
+  const history=board('historical-best-general'), early=board(history.slug,'2026-12-13')
+  const tied=board(history.slug,'2026-12-20')
+  const editions=[history,early,tied,board('arts-best-general')]
+  assert.equal(lengthChallenge(editions,0,'CE'),1)
+  assert.equal(lengthChallenge(editions,0,'CD'),-1)
+  assert.equal(lengthChallenge([history,tied],0,'CE'),-1)
+  assert.equal(lengthChallenge([history,{...early,slug:'other'}],0,'CE'),-1)
+  assert.equal(lengthChallenge([history,early,{...tied,week:early.week}],0,'CE'),-1)
+  assert.equal(lengthChallenge([history,early],1,'CD'),-1)
+})
+
 const science=[board('science-best-general','2026-12-20'),board('science-best-general')]
 
 test('모든 보관 판의 15쌍을 원본 ID 합집합으로 검산하고 실제 한 장 교체만 제안한다',()=>{

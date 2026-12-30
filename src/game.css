@@ -578,7 +578,8 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .swap-impact b{white-space:nowrap;font:750 17px var(--serif)}
 .trial{font-weight:700;color:var(--red)}
 .alternative{display:flex;justify-content:flex-start;padding-inline:0;text-decoration:underline;text-underline-offset:4px;font-size:15px}
-.closed .note-link{font-weight:650}
+.closed .note-link{font-weight:650;flex-direction:column;gap:2px;padding:8px 6px}
+.closed .note-link span{font-size:14px;font-weight:450;line-height:1.4}
 .closed .replay button{font-size:15px}
 .closed .replay .line{border:0;justify-content:flex-start;padding-left:0}
 .edit-guide p{margin:4px 0}
@@ -613,6 +614,10 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .practice-tools .line,.practice-tools .quiet{min-height:44px}
 .intro .practice-tip{padding:8px 12px;border-block:1px solid var(--rule);margin:6px 0;max-width:65%}
 .replay{margin:10px 0}
+.rematch{border-block:1px solid var(--rule);padding:12px 0;margin-bottom:14px;font-size:15px}
+.rematch b{font:800 19px/1.4 var(--serif)}
+.rematch a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;margin-left:10px}
+.rematch button{min-height:44px}
 .replay .line{flex:1;white-space:nowrap}
 @media(max-width:900px){
  .game-launch{padding-inline:0}

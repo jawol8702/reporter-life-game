@@ -48,7 +48,9 @@ with sync_playwright() as p:
             assert tab.locator('[data-act="seal"]').bounding_box()['y'] < 850
         click("library")
         choices = tab.locator('dialog [data-act^="board-"]').evaluate_all("buttons=>buttons.map(b=>b.dataset.act)")
-        assert choices == [f"board-{i}" for i in order], choices
+        recent = sorted(order,key=lambda i:boards[i]['week'],reverse=True)
+        assert choices == [f"board-{i}" for i in recent], choices
+        assert tab.locator('dialog .archive-date small').all_inner_texts()==[f'제 {order.index(i)+1:02}호' for i in recent]
         check()
         click(f"board-{early}")
         click("duo")
