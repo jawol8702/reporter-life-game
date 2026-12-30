@@ -69,6 +69,10 @@
 .deal{padding:12px 0;border-top:1px solid #bdb18e77;margin-top:12px}
 .deal span{font-size:14px;color:#e0cca6}
 #career .deal button{border:1px solid var(--sun);margin-top:7px;padding:6px 14px}
+.seen{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;font-size:14px}
+#career .seen button{padding:0 12px;min-height:32px;border:1px solid currentColor;font-weight:700}
+#career .seen .on{background:var(--sun);color:var(--pine)}
+#career .wire:disabled{opacity:.5}
 .style-note{margin:6px 0 0;font-size:14px;line-height:1.5}
 .chase,.toolshelf,.rack{display:flex;align-items:stretch;gap:7px}
 #career .typeslot{flex:1;border:1px dashed #e0c595a6;font:800 16px var(--serif);color:var(--sun);background:#101e1d}

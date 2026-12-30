@@ -24,9 +24,12 @@ with sync_playwright() as p:
             def box(s):
                 b=t.locator('#career '+s).first.bounding_box()
                 return b['y'],b['y']+b['height']
-            def numbers():
-                s=t.inner_text('.forecast .cash-row')
-                return [int(re.search(k,s).group(1)) for k in (r'순수입\s*([+-]?\d+)만',r'신뢰\s*(\d+)',r'영향력\s*(\d+)')]
+            def hidden(step):
+                # 인쇄 전에는 돈과 평판의 방향만 보인다.
+                for s in ('.forecast .cash-row','.toolshelf'):
+                    text=t.inner_text(s).replace('운영비 20만 필요','')
+                    assert not re.search(r'\d',text) and re.search('[↑↓→]',text),(where,step,s,text)
+                assert '예상 조회' not in t.inner_text('.typesetter') and not t.locator('.trade-list,.cost-line').count(),(where,step)
             def in_view(step):
                 top=box('.folio-top')[1]
                 assert box('.chase')[0]>=top,(where,step,'머리줄이 고른 두 장을 가림',box('.chase'),top)
@@ -40,13 +43,13 @@ with sync_playwright() as p:
             btn('C').click();btn('D').click()
             t.wait_for_timeout(50)
             in_view('두 장')
-            assert not t.locator('.since').count(),(where,'비교할 직전 선택이 없음')
-            before=numbers()
+            hidden('두 장')
+            assert re.search(r'겹친 \d+개는 한 번만',t.inner_text('.galley')) or issue==10
+            before=t.inner_text('.forecast')
             btn('type').click()
             in_view('제목 변경')
-            assert t.locator('.since').is_visible()
-            change=[int(x) for x in re.findall(r'[+-]?\d+',t.inner_text('.since'))]
-            assert change==[b-a for a,b in zip(before,numbers())],(where,before,numbers(),change)
+            hidden('제목 변경')
+            assert t.inner_text('.forecast')!=before,where
             t.screenshot(path=out/f'desk-{issue}-{width}.png')
             # 원고를 바꾸면 얻고 잃은 이름을 지면에서 구별한다.
             btn('to-copy').click();btn('B').click()
@@ -61,8 +64,24 @@ with sync_playwright() as p:
             assert t.locator('.tie-row').is_visible()
             btn('honest').click()
             assert t.locator('.tie-row').is_visible(),where
+            # 새 조합은 세 번까지. 다 쓰면 본 조합으로만 돌아갈 수 있다.
+            assert '1번 더' in t.inner_text('.seen'),(where,t.inner_text('.seen'))
+            btn('E').click()
+            chips=t.locator('.seen button');assert chips.count()==3
+            assert t.locator('.wire:not(.placed):enabled').count()==0
+            t.wait_for_timeout(50);in_view('교체 소진')
+            t.screenshot(path=out/f'desk-spent-{issue}-{width}.png')
+            btn('slot0').click()
+            open_=t.locator('.wire:not(.placed):enabled').evaluate_all('a=>a.map(x=>x.dataset.job).join("")')
+            left=t.locator('.wire.placed').get_attribute('data-job')
+            pairs=[s for s in ('CD','BD','BE') if left in s]
+            assert set(open_)=={s.replace(left,'') for s in pairs},(where,left,open_)
+            btn('swap-CD').click()
+            assert t.locator('.wire.placed').evaluate_all('a=>a.map(x=>x.dataset.job).join("")')=='CD'
             btn('print').click()
             assert t.locator('.newsstand').is_visible() and not errors,(where,errors)
+            assert re.search(r'순수입\s*[+-]?\d+만',t.inner_text('.newsstand .forecast')),where
+            assert '최대' in t.inner_text('.street-bottom')
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
     browser.close()

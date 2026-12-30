@@ -45,10 +45,7 @@ with sync_playwright() as p:
                         top=t.locator(target).bounding_box()['y']
                         end=t.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-1")
                         assert 0<=top<160 or end and top<300 and btn('print').bounding_box()['y']<760,(width,job,top,end)
-                t.locator('.trade-list summary').click()
-                assert '신사임당' in btn('swap-BC').inner_text()
-                assert t.locator('.trade-list button').count()==8
-                t.locator('.trade-list summary').click()
+                assert '겹친 5개는 한 번만' in t.inner_text('.galley')
                 old=t.inner_text('.forecast')
                 go('type')
                 assert t.inner_text('.forecast')!=old
