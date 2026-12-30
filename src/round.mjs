@@ -77,6 +77,114 @@ export function weeklyPairs(boards,index,picked) {
   return {loss,pairs:choices.filter(c=>c.loss===loss),weeks:weeks.map(({score,...w})=>w)}
 }
 
+function trioEntries(round){
+  const entries=new Map()
+  round.pages.forEach(({items},i)=>{
+    for(const {id,name} of items){
+      if(!entries.has(id))entries.set(id,{id,name:String(name??id).replace(/[①②]/g,'').trim(),key:round.aliases?.[id]??id,marked:/[①②]/.test(name??id),mask:0})
+      entries.get(id).mask|=1<<i
+    }
+  })
+  return [...entries.values()]
+}
+
+function trioFits(a,b,c){
+  return !!((a.mask&b.mask)|(a.mask&c.mask)|(b.mask&c.mask))
+}
+
+function trioClarity(group){
+  return new Set(group.map(x=>x.name)).size+new Set(group.map(x=>x.key)).size-group.filter(x=>x.marked).length*3
+}
+
+export function openingTrio(round,focus=''){
+  const entries=trioEntries(round)
+  if(entries.length<3)return null
+  if(!focus)focus=spotlight(round)?.id??''
+  // Each bit identifies an entry sharing at least one page with this entry.
+  const all=(1<<entries.length)-1
+  for(const x of entries){
+    x.neighbors=entries.reduce((bits,y,i)=>x.mask&y.mask?bits|(1<<i):bits,0)
+  }
+  let best=null,priority=-Infinity
+  for(let i=0;i<entries.length-2;i++)for(let j=i+1;j<entries.length-1;j++)for(let k=j+1;k<entries.length;k++){
+    const a=entries[i],b=entries[j],c=entries[k],group=[a,b,c]
+    const fits=trioFits(a,b,c)
+    const unused=all&~((1<<i)|(1<<j)|(1<<k))
+    const flip=fits?
+      (!(a.mask&b.mask)&&(unused&~(a.neighbors|b.neighbors)))||
+      (!(a.mask&c.mask)&&(unused&~(a.neighbors|c.neighbors)))||
+      (!(b.mask&c.mask)&&(unused&~(b.neighbors|c.neighbors))):
+      unused&(a.neighbors|b.neighbors|c.neighbors)
+    const pages=a.mask|b.mask|c.mask,rest=pages&(pages-1)
+    const easy=fits&&rest&&!(rest&(rest-1))&&!(a.mask&b.mask&c.mask)
+    const score=trioClarity(group)*128+Number(group.some(x=>x.id===focus))*64+
+      Number(!!flip)*32+Number(!!easy)*16+Number(!fits)*8+group.filter(x=>!(x.mask&(x.mask-1))).length
+    if(score>priority){priority=score;best=group.map(x=>x.id)}
+  }
+  return best
+}
+
+export function flipTrio(round,chosen){
+  if(!Array.isArray(chosen)||chosen.length!==3||new Set(chosen).size!==3)return null
+  const entries=trioEntries(round)
+  const group=chosen.map(id=>entries.find(x=>x.id===id))
+  if(group.some(x=>!x))return null
+  const fits=trioFits(...group)
+  let best=null,priority=-Infinity
+  for(const x of entries){
+    if(chosen.includes(x.id))continue
+    for(let i=0;i<3;i++){
+      const next=group.slice()
+      next[i]=x
+      if(trioFits(...next)===fits)continue
+      const score=trioClarity(next)*2+Number(fits&&!(x.mask&(x.mask-1)))
+      if(score>priority){priority=score;best=next.map(item=>item.id)}
+    }
+  }
+  return best
+}
+
+// Three distinct entries fit on two pages exactly when two of them share a page.
+// Count distinct entries under the current hypothesis, but retain the reader's raw inputs.
+export function trios(round,aliases=new Map(),chosen=[],focus=''){
+  const {sources}=explain(round,'',aliases)
+  const raw=Object.keys(explain(round,'').sources)
+  const ids=Object.keys(sources)
+  if(ids.length<3)return null
+  const key=id=>aliases.get(id)??id
+  const shared=(x,y)=>sources[x].some(letter=>sources[y].includes(letter))
+  let total=0,blocked=0,example,priority=-1
+  for(let i=0;i<ids.length-2;i++)for(let j=i+1;j<ids.length-1;j++)for(let k=j+1;k<ids.length;k++){
+    const group=[ids[i],ids[j],ids[k]]
+    const [a,b,c]=group
+    total++
+    if(shared(a,b)||shared(a,c)||shared(b,c))continue
+    blocked++
+    const weight=Number(group.includes(key(focus)))*4+group.filter(id=>sources[id].length===1).length
+    if(weight>priority){example=group;priority=weight}
+  }
+  const selected=chosen.length===3&&new Set(chosen).size===3&&chosen.every(x=>raw.includes(x))?
+    chosen:example??ids.slice(0,3)
+  const pairs=Object.keys(solve(round,aliases).scores).filter(p=>selected.every(id=>sources[key(id)].some(l=>p.includes(l))))
+  return {ids:selected,distinct:new Set(selected.map(key)).size,blocked,total,pairs}
+}
+
+export function doubleAnswer(b,first,second){
+  if(!b.aliases)return null
+  const fits=ids=>!!trios(b,new Map(),ids)?.pairs.length
+  if(fits(first)===fits(second))return null
+  let fallback=null
+  for(const [x,y] of Object.entries(b.aliases??{})){
+    const aliases=new Map([[x,y]])
+    const a=trios(b,aliases,first),c=trios(b,aliases,second)
+    if(a?.distinct!==3||c?.distinct!==3||!a.pairs.length||!c.pairs.length)continue
+    const common=a.pairs.find(p=>c.pairs.includes(p))
+    if(common)return {x,y,firstPair:common,secondPair:common}
+    fallback??={x,y,firstPair:a.pairs[0],secondPair:c.pairs[0]}
+  }
+  return fallback
+}
+
 export function singlePage(round,id) {
   const sizes=round.pages.map(p=>new Set(p.items.map(x=>x.id)))
   const best=Math.max(...sizes.map(s=>s.size))

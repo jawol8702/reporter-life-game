@@ -1,12 +1,19 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
-import { page, safeText as esc } from '../src/page.mjs'
+import { page, gradingExample, safeText as esc } from '../src/page.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
-const site = new URL(process.env.SITE_ORIGIN || 'http://localhost:8080')
-if (!/^https?:$/.test(site.protocol) || site.username || site.password || site.search || site.hash ||
+const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
+if (!site || !/^https?:$/.test(site.protocol) || site.username || site.password || site.search || site.hash ||
     !/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/.test(site.pathname)) throw Error('SITE_ORIGIN의 경로를 확인하세요.')
+if (process.argv.includes('--release')) {
+  const domain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/
+  if (site.protocol !== 'https:' || !domain.test(site.hostname) ||
+      /\.(localhost|local|internal|test|invalid|example|home\.arpa)$/.test(site.hostname)) {
+    throw Error('배포하려면 SITE_ORIGIN에 공개 HTTPS 도메인을 지정하세요.')
+  }
+}
 const base = site.pathname.replace(/\/$/,'')
 const url = path => new URL(base+path, site).href
 const rooted = html => html.replace(/(href|src)="\//g, '$1="'+base+'/')
@@ -54,7 +61,8 @@ function reviewedBoard(raw) {
   if (pairs.length===2 && pairs.flat().every(Boolean)) board.aliases=Object.fromEntries(pairs)
   return board
 }
-const boards = [...archiveBoards.map(publish), ...load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json', []).map(reviewedBoard)]
+const apiBoards = load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json', []).map(reviewedBoard)
+const boards = [...archiveBoards.map(publish), ...apiBoards]
 // Keep every previous URL stable. Prefer the most instructive case in the latest API week.
 const candidates=currentIndices(boards).map(i=>({i,week:boards[i].week,live:i>=archiveBoards.length,lesson:spotlight(boards[i])}))
 const start=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(a.week) ||
@@ -113,7 +121,7 @@ const game = (i, offline = false) => {
 }
 
 function preview(title, path) {
-  const line = ({play:'여섯 원고에서 네 장을 지워 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? '여섯 답변에서 네 장을 지우는 기록 퍼즐'
+  const line = ({play:'여섯 원고에서 네 장을 지워 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? 'AI 원고 여섯 장에서 고르는 5분 수업 퍼즐'
   const units = [...title].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 128 ? .62 : 1), 0)
   const size = Math.min(78, Math.floor(1040 / units))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -128,13 +136,15 @@ function preview(title, path) {
 }
 
 const routes = new Set()
+const canonicalPaths = new Map()
 function document(title, description, body, path, cssName = 'archive') {
+  const canonical = canonicalPaths.get(path) ?? path
   const full = esc(title + ' | 마지막 두 장')
   const style = path ? `<link rel="stylesheet" href="/${cssName}.css">` : `<style>${offlineCSS}</style>`
-  const meta = path ? `<link rel="canonical" href="${url(path)}">
+  const meta = path ? `<link rel="canonical" href="${url(canonical)}">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${full}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${url(path)}"><meta property="og:image" content="${url(path + 'share.svg')}">
+<meta property="og:url" content="${url(canonical)}"><meta property="og:image" content="${url(canonical + 'share.svg')}">
 <meta property="og:image:alt" content="${full}">` : ''
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -179,29 +189,37 @@ write('dist/boards.js', data)
 write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
-const home = '한 사람을 지키면 무엇을 잃을까?'
-const intro = '여섯 AI 답변에서 추출한 이름을 최대한 많이 남기는 기록 퍼즐입니다.'
+const sample = gradingExample(boards[start])
+const headline = sample ? `‘${sample.answer}’가 오답이라고?` : '세 이름, 두 장에 실릴까?'
+const intro = sample?.prompt ?? '여섯 AI 원고에서 두 장을 골라 세 이름을 함께 실을 수 있을지 맞혀 보세요. 한 명만 바꿔도 정답이 달라집니다.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
-document(home, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
-document(home, intro, boards.length ? game(start, true) : empty)
+document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
+document(headline, intro, boards.length ? game(start, true) : empty)
 
 const entities = new Map()
+const indexedBoards = []
 for (const [i, b] of boards.entries()) {
+  const match = i < archiveBoards.length && apiBoards.findLast(api => api.question === b.question && sameSources(api, b))
+  if (match) {
+    for (const prefix of ['/play/', '/review/']) canonicalPaths.set(prefix + key(b), prefix + key(match))
+  }
   document(label(b), `${b.question} ${b.week} 측정 · ${edition(b)} 판에서 두 장을 골라 이름을 남겨 보세요.`, game(i), '/play/' + key(b), 'game')
   review(b)
+  if (match) continue
+  indexedBoards.push(b)
   for (const [slug, item] of itemsOf(b)) {
     if (!entities.has(slug)) entities.set(slug, { name: item.name, list: [] })
     entities.get(slug).list.push(b)
   }
 }
-for (const [slug, list] of Object.entries(Object.groupBy(boards, b => b.slug))) {
+for (const [slug, list] of Object.entries(Object.groupBy(indexedBoards, b => b.slug))) {
   const b = list[0]
   archive('/q/' + slug + '/', b.question, `${b.categoryName} 분야의 질문 ‘${b.question}’을 다룬 ${list.length}개 판에서 측정 주별로 등장하는 이름을 비교해 보세요.`,
     `<a href="/c/${b.category}/">${esc(b.categoryName)} 전체 보기</a>` + list.map(round =>
       `<section><h2>${playLink(round)}</h2>${sourceLine(round)}<p>${itemLinks(round)}</p></section>`).join(''),
     b.question, `${list.length}개 판에 나온 이름을 살펴보세요. 이름을 누르면 해당 기록과 원본 링크를 확인할 수 있습니다.`)
 }
-for (const [category, list] of Object.entries(Object.groupBy(boards, b => b.category))) {
+for (const [category, list] of Object.entries(Object.groupBy(indexedBoards, b => b.category))) {
   const title = list[0].categoryName
   archive('/c/' + category + '/', title + ' 기록', `여섯 AI가 답한 ${title} 분야의 기록입니다. 제목을 눌러 퍼즐을 시작하세요.`,
     `<a href="${source}/c/${category}">GenRank.com · ${esc(title)} 원본 분야</a>`+
@@ -216,6 +234,7 @@ for (const [slug, { name, list }] of entities) {
     }).join(''))
 }
 write('dist/404.html', rooted(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>판을 찾지 못했습니다 | 마지막 두 장</title><link rel="stylesheet" href="/archive.css"></head><body><main><h1>판을 찾지 못했습니다</h1><p>주소를 확인하거나 다른 판을 선택하세요.</p><a href="/">첫 화면으로</a></main></body></html>`))
-write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...routes].map(path => `<url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>`)
+const sitemap = [...routes].filter(path => !canonicalPaths.has(path))
+write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(path => `<url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>`)
 write('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${url('/sitemap.xml')}\n`)
-console.log(`${boards.length}판 · ${routes.size}페이지 · ${site.origin} · outputs/Last-Two-Pages.html`)
+console.log(`${indexedBoards.length}판 · ${routes.size}페이지 · 사이트맵 ${sitemap.length}개 · ${site.origin}${base} · outputs/Last-Two-Pages.html`)

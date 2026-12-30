@@ -32,6 +32,14 @@ with sync_playwright() as p:
         assert tab.evaluate("START_INDEX") == late
         assert "정약용" in tab.locator('[data-act="challenge"]').inner_text()
         tab.screenshot(path=out/f"{width}.png", full_page=True)
+        assert tab.locator('.reading').count()==1 and not tab.locator('aside').is_visible()
+        assert tab.locator('.reading .sheet:disabled').count()==6
+        assert not tab.locator('.reading .foot').first.is_visible()
+        click('clues')
+        assert tab.locator('.reading .clue').count() >= 3
+        click('clues')
+        assert not tab.locator('.reading .clue').count()
+        click("skip-quiz")
         if width <= 720:
             assert tab.locator('.mobile-kept').is_visible()
             assert tab.locator('[data-act="seal"]').bounding_box()['y'] < 850
@@ -41,6 +49,7 @@ with sync_playwright() as p:
         check()
         click(f"board-{early}")
         click("duo")
+        if tab.locator('.reading').count(): click('skip-quiz')
         click("B")
         if width <= 720:
             assert '7개' in tab.locator('.mobile-kept').inner_text()
@@ -57,6 +66,7 @@ with sync_playwright() as p:
         check()
         click("next")
         assert tab.url.endswith(f'/historical-best-general/{boards[late]["revision"]}/')
+        if tab.locator('.reading').count(): click('skip-quiz')
         for a in "ABDF": click(a)
         click("seal")
         tab.screenshot(path=out/f"sealed{width}.png", full_page=True)
@@ -77,12 +87,14 @@ with sync_playwright() as p:
             check()
             if i == early:
                 break
+            if tab.locator('.reading').count(): click('skip-quiz')
             for a in "ABCF": click(a)
             click("seal")
             names = {p["letter"]: {x["id"] for x in p["items"]} for p in board["pages"]}
             expected = f'{len(names["D"] | names["E"])}/{len(set.union(*names.values()))}'
             assert tab.locator("#score").inner_text().replace(" ","") == expected, tab.url
             check()
+        if tab.locator('.reading').count(): click('skip-quiz')
         click("reset")
         click("help")
         tab.keyboard.press("Escape")
@@ -92,7 +104,15 @@ with sync_playwright() as p:
                 tab.evaluate(f"startBoard({i})")
                 for mode in ["student","teacher"]:
                     tab.evaluate(f"document.body.dataset.print='{mode}'")
-                    tab.pdf(path=out/f"{mode}{i}.pdf", format="A4",prefer_css_page_size=True)
+                    pdf=tab.pdf(path=out/f"{mode}{i}.pdf", format="A4",prefer_css_page_size=True)
+                    assert pdf.count(b"/Type /Page\n")==1, (i, mode)
+                    text=tab.locator(f'#worksheet .{mode}').text_content()
+                    if mode=="student":
+                        assert '이번 주 문제' in text and '정답' not in text
+                    else:
+                        assert '정답' in text
+                        if i==late:
+                            assert '김구②(E)' in text and '둘 다 CD' in text
         if width==640:
             tab.evaluate("BOARDS[0].pages[0].items[0].name='아주긴표시이름을연속으로표시하는모바일조판실험';startBoard(0)")
             tab.add_style_tag(content="body {zoom:2}")

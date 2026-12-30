@@ -67,7 +67,7 @@ test('수업 주인공은 이름을 하드코딩하지 않고 실제 등장 조�
  assert.equal(spotlight(boards[0]).twoCost,0)
  assert.deepEqual(spotlight({...b,pages:b.pages.toReversed()}),f)
  assert.match(page([b],0),/학자 지키기/)
- assert.match(page([b],0),/여섯 장 중 단 한 장/)
+ assert.match(page([b],0,undefined,false,'','',false,'',false,'','',[],true),/여섯 장 중 단 한 장/)
  assert.doesNotMatch(page([b],0),/정약용 지키기/)
 })
 test('정약용 약속의 기회비용이 한 장 4, 두 장 1, 묶으면 0이 된다',()=>{

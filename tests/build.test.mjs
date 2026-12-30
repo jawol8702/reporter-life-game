@@ -18,7 +18,7 @@ function setup(t) {
   const save = (key, data) => writeFileSync(join(cwd, 'data', key + '.json'), JSON.stringify(data))
   save('boards', boards)
   const read = path => readFileSync(join(cwd, path), 'utf8')
-  const build = (site=origin) => execFileSync(process.execPath, [resolve('scripts/build.mjs')], {
+  const build = (site=origin, ...args) => execFileSync(process.execPath, [resolve('scripts/build.mjs'), ...args], {
     cwd, env: { ...process.env, SITE_ORIGIN: site, GENRANK_API_KEY: 'sensitive-test-marker' }, stdio: 'pipe'
   })
   return { save, build, read, html: path => read('dist' + path + 'index.html') }
@@ -68,6 +68,60 @@ test('하위 경로에서 재시도·색인·분야 출처·정적 파일 링크
   const invalid = new URL(origin)
   invalid.username = 'invalid-test-user'
   assert.throws(()=>build(invalid.href))
+})
+
+test('로컬 기본 주소는 허용하고 배포 빌드는 공개 HTTPS 도메인을 먼저 확인한다', t => {
+  const { build, read, html } = setup(t)
+  build('')
+  assert.match(html('/'), /href="http:\/\/localhost:8080\/"/)
+  const before = read('dist/sitemap.xml')
+  for (const site of ['', 'http://example.org', 'https://localhost', 'https://a.localhost',
+    'https://127.1', 'https://[::1]', 'https://192.168.0.1', 'https://server.local', 'https://intranet']) {
+    assert.throws(() => build(site, '--release'), /SITE_ORIGIN/, site)
+    assert.equal(read('dist/sitemap.xml'), before)
+  }
+  build(origin + '/contest/', '--release')
+  assert.ok(read('dist/sitemap.xml').includes('<loc>' + origin + '/contest' + play + '</loc>'))
+})
+
+test('동일한 보관판의 옛 주소를 유지하면서 검색·공유·목록은 API 판으로 통합한다', t => {
+  const { save, build, read, html } = setup(t)
+  const copy = structuredClone(boards[1])
+  copy.revision = 'api-copy'
+  for (const p of copy.pages) for (const item of p.items) item.id = 'new-' + item.slug
+  save('editorial', editorial)
+  save('snapshot', [copy])
+  build(origin + '/contest/')
+  const sitemap = read('dist/sitemap.xml')
+  for (const path of [play, review]) {
+    const target = origin + '/contest' + path.replace('r1/', 'api-copy/')
+    assert.ok(html(path).includes('rel="canonical" href="' + target + '"'))
+    assert.ok(html(path).includes('property="og:url" content="' + target + '"'))
+    assert.ok(html(path).includes('property="og:image" content="' + target + 'share.svg"'))
+    assert.ok(!sitemap.includes(path))
+    assert.ok(sitemap.includes('<loc>' + target + '</loc>'))
+  }
+  assert.ok(html(play).includes('START_INDEX=1;'))
+  for (const path of ['/q/historical-best-general/', '/c/people-historical/', '/e/다산-정약용/']) {
+    assert.ok(!html(path).includes(play), path)
+    assert.ok(html(path).includes(play.replace('r1/', 'api-copy/')), path)
+  }
+})
+
+test('주차 또는 여섯 원고의 항목이 바뀌면 이전 판과 별도로 색인한다', t => {
+  const { save, build, read, html } = setup(t)
+  const changed = structuredClone(boards[1])
+  changed.revision = 'api-edit'
+  changed.pages[0].items.pop()
+  save('live', [changed, { ...boards[1], week:'2027-01-03', revision:'api-next' }])
+  build()
+  const sitemap = read('dist/sitemap.xml')
+  for (const path of [play, review]) {
+    for (const page of [path, path.replace('r1/', 'api-edit/'), path.replace('r1/', 'api-next/').replace('2026-12-27', '2027-01-03')]) {
+      assert.ok(html(page).includes('rel="canonical" href="' + origin + page + '"'), page)
+      assert.ok(sitemap.includes('<loc>' + origin + page + '</loc>'), page)
+    }
+  }
 })
 
 test('갱신 후 기존 판과 단일 파일을 유지하고 원문과 인증 자료를 제외한다', t => {
@@ -198,6 +252,8 @@ test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표�
     const body=doc.split('<script')[0]
     assert.ok(doc.includes('START_INDEX=5;'))
     assert.ok(body.includes('정약용 지키기'))
+    assert.match(body,/오답이라고|세 이름, 두 장에 실릴까/)
+    assert.ok(body.includes('AI 답변 6개 중 두 장만 골라'))
     assert.ok(body.includes('최신 주 두 판 확인'))
     assert.ok(!body.includes('첫 주 두 판 확인'))
   }

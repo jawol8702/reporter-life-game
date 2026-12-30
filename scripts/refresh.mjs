@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { solve, sameSources } from '../src/round.mjs'
 import { isWeek, readRound, request, SourceError } from './genrank.mjs'
 
-async function save(file, data, commit = rename) {
+export async function save(file, data, commit = rename) {
   const temp = file + '.' + process.pid + '.tmp'
   try {
     await writeFile(temp, JSON.stringify(data, null, 2) + '\n', { flush: true })
@@ -52,10 +52,17 @@ function inspectRound(board, archive, result) {
   return { slug, week, revision, method, counts, archiveMatch, total, best, pairs }
 }
 
+export const runsPath = '/runs?scope=national&weeks=26'
+export function completedWeek({ runs }, week) {
+  return runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national' &&
+    isWeek(r.week_start) && (!week || week === r.week_start)).map(r => r.week_start).sort().at(-1)
+}
+
 export async function refresh({ dir = 'data', week, get = request, commit } = {}) {
   const file = join(dir, 'live.json')
   const saved = []
   const checked = []
+  const failures = []
   let state = 'updated', reason
   try {
     const results = await Promise.allSettled([load(join(dir, 'boards.json')), load(file, join(dir, 'snapshot.json'))])
@@ -70,13 +77,10 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
     const selected = catalog.filter(b => b.week === week)
     const seeds = new Map((selected.length ? selected : catalog).map(b => [b.slug, b]))
     if (!seeds.size) throw new SourceError('승인된 질문이 없습니다.')
-    const { runs } = await get('/runs?scope=national&weeks=26')
-    const date = runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national' &&
-      isWeek(r.week_start) && (!week || week === r.week_start)).map(r => r.week_start).sort().at(-1)
+    const date = completedWeek(await get(runsPath), week)
     if (!date) throw new SourceError('완료된 한국 전국 회차가 없습니다.')
     const added = []
     let verified = 0
-    const failures = []
     for (const seed of seeds.values()) {
       let round, received = false
       try {
@@ -115,6 +119,7 @@ export async function refresh({ dir = 'data', week, get = request, commit } = {}
   const message = state === 'updated' || state === 'verified' ? reason : reason + (latest ? ' ' + latest + ' 보관판을 유지합니다.' :
     ' 이용할 수 있는 판이 없습니다. 잠시 뒤 다시 시도하세요.')
   const status = { state, week: latest, message }
+  if (failures.length) status.failedCount = failures.length
   if (state === 'updated' || state === 'verified') {
     status.checkedAt = new Date().toISOString()
     status.checked = checked

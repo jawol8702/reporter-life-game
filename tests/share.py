@@ -24,7 +24,7 @@ with sync_playwright() as p:
     current={(b['week'],b['slug']):i for i,b in enumerate(boards)}
     history=current['2026-12-27','historical-best-general']
     science=current['2026-12-20','science-best-general']
-    for action in ('library',f'board-{history}',*'ABDF','seal'):
+    for action in ('library',f'board-{history}','skip-quiz',*'ABDF','seal'):
         tab.locator('[data-act="'+action+'"]').first.click(timeout=2500)
     assert '13/14' in tab.locator('#score').inner_text().replace(' ','')
     assert tab.url.endswith('/'+boards[history]['revision']+'/')
@@ -34,18 +34,19 @@ with sync_playwright() as p:
     tab=browser.new_page()
     tab.on('pageerror',lambda e: errors.append(str(e)))
     tab.goto(base)
-    tab.locator('[data-act="share"]').first.click()
+    tab.locator('footer [data-act="share"]').click()
     latest=base+route.replace('r1/',boards[history]['revision']+'/')
     assert tab.locator('dialog textarea').input_value()==latest
     tab.goto(latest)
     assert '정약용' in tab.locator('[data-act="challenge"]').inner_text()
     tab.goto(base+route)
-    for action in (*'ABDF','seal','share'):
+    for action in ('skip-quiz',*'ABDF','seal','share'):
         tab.locator('[data-act="'+action+'"]').first.click(timeout=2500)
     url=tab.locator('dialog textarea').input_value()
     assert url==base+route,url
     peer=browser.new_page()
     peer.goto(url)
+    peer.locator('[data-act="skip-quiz"]').click()
     assert '14개' in peer.locator('.count').inner_text()
     assert not peer.locator('.sheet.off').count()
     assert peer.locator('[data-act="seal"]').is_disabled()
@@ -88,6 +89,29 @@ with sync_playwright() as p:
     tab.locator('.mission').wait_for(timeout=3000)
     assert tab.locator('#app').get_attribute('inert') is None
     assert '정약용' in tab.locator('.mission').inner_text()
+    tab.goto(latest)
+    tab.locator('#tie-names').check()
+    tab.locator('#tie-names').uncheck()
+    names=tab.locator('.trio-names').inner_text()
+    tab.locator('[data-act="choose-0"]').click(timeout=2000)
+    tab.locator('dialog select[data-slot="1"]').select_option(label='이순신')
+    tab.locator('[data-act="three-share"]').click()
+    problem=tab.locator('dialog textarea').input_value()
+    assert problem.startswith(latest+'?three=') and len(problem.split('=')[-1].split(','))==3
+    tab.goto(problem)
+    assert '이순신' in tab.locator('.trio-names').inner_text()
+    assert not tab.locator('.finding').count() and not tab.locator('.sheet.off').count()
+    tab.locator('[data-act="three-yes"]').click()
+    assert '맞혔' in tab.locator('#dialog-title').inner_text()
+    tab.locator('dialog [data-act="three-keep"]').click()
+    assert '이순신' in tab.locator('dialog .keep-trio').inner_text()
+    tab.locator('dialog .primary').click()
+    for act in (*'ABDF','seal'):
+        tab.locator(f'#app [data-act="{act}"]').first.click()
+    assert tab.locator('#app .lineup select').nth(1).evaluate('s=>s.selectedOptions[0].text')=='이순신'
+    for invalid in ('1,1,2','1,2,999','0,-1,2','0,1,2,3','0,1,2&three=0,1,3'):
+        tab.goto(latest+'?three='+invalid)
+        assert tab.locator('.trio-names').inner_text()==names
     assert not errors,errors
     print('Fresh Chrome context received original 14/14 board; choices and scoring absent from URL')
     peer.close()
