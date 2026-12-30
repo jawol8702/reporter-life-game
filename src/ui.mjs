@@ -455,6 +455,12 @@ document.addEventListener('click',async e=>{
     app.querySelector('.analysis .swap').scrollIntoView({block:'center'})
     return
   }
+  if(a==='write'){
+    const note=app.querySelector('#reason-note')
+    note.focus({preventScroll:true})
+    note.scrollIntoView({block:'center'})
+    return
+  }
   if(a==='weeks'||a==='notes'){
     const area=app.querySelector(a==='weeks'?'.weeks':'.analysis')
     if(a==='weeks')area.open=true
@@ -543,7 +549,7 @@ document.addEventListener('click',async e=>{
     if(a==='merge')merged=!merged
     else if(/^group-[0-3]$/.test(a)&&gameState.sealed&&b.aliases)merged=Number(a.slice(6))
     else if(a==='original')comparison=''
-    else if(a.startsWith('pair-'))comparison=a.slice(5)
+    else if(a.startsWith('pair-'))comparison=a.slice(5)===remaining(gameState)?'':a.slice(5)
     else {
       gameState=step(gameState,a)
       if(a==='reset'){selectedTrio=[];editing=true;hint=practice=false;merged=false;comparison='';reasonNote=savedNote='';prediction='';syncLeaveGuard()}
@@ -563,7 +569,7 @@ document.addEventListener('click',async e=>{
   if(a==='reset')target='A'
   const inPairs=!!button.closest('.pairs')
   // 목록 밖에서 고른 조합의 버튼은 접힌 목록 안에만 남으므로 복귀 버튼으로 포커스를 옮긴다
-  if(a.startsWith('pair-')&&!button.closest('details'))target='original'
+  if(a.startsWith('pair-')&&!button.closest('details'))target=comparison?'original':'notes'
   const msg=/^[A-F]$/.test(a)?moveResult(b,a,pair,after):a==='undo'?'직전 선택을 취소했습니다. '+after.kept.length+'개가 남았습니다.':
     `${after.kept.length}개 보존. 빠진 이름 ${after.missing.map(x=>names.get(x)).join(', ')||'없음'}.`
   draw(target,highlight?`${names.get(highlight)} 기록 ${after.sources[highlight].join(', ')}`:msg,inPairs?'.pairs':'')

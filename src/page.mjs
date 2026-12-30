@@ -370,7 +370,7 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   const insight=sealed&&win&&!promise&&!mode&&!b.aliases&&!trial?discovery(boards,index,pair):null
   const contrast=!b.aliases&&(lobby||insight)&&frequencyContrast(b,tally.pairs)
   const originalTally=mode&&sealed?solve(b):null
-  const rematch=sealed&&win&&!mode&&!trial&&!promise?lengthChallenge(boards,index,pair):-1
+  const rematch=sealed&&!promise?lengthChallenge(boards,index,picked):-1
   const extraTools=sealed&&b.aliases&&!mode&&!keepPreview&&(!win||promise)
   const nameRule=namePairs(b)
   const recent=!sealed&&state.removed?moveResult(b,state.removed.at(-1),picked,result):''
@@ -450,10 +450,13 @@ export function page(boards,index,state=initial(),merge=false,trial='',focus='',
   ${sealed?`<div class="result-steps">${b.aliases?`<p>${mode?'재도전하면 원고에 적힌 이름을 다시 따로 세요.':`직함이 붙어도 같은 사람으로 본다면?<br>${nameRule.join('<br>')}`}</p>${inkBtn('merge',keepPreview?display(mainName)+' 지키고 같은 사람으로 다시 세기':merge?'적힌 대로 다시 세기':'같은 사람으로 보고 다시 세기',keepPreview?'accent':trial?'quiet alternative':win&&!promise?'accent':'line')}`:''}</div>`:''}
   ${extraTools?'</details>':''}
   ${sealed&&win&&!promise&&!trial&&!insight&&story?.cost?inkBtn('pair-'+story.example,display(mainName)+' 지키기 · '+story.example+'로 비교','quiet alternative'):''}
-  ${sealed?inkBtn('notes',(checkText?'<span>'+checkText+'</span>':'')+'근거 확인하고 한 줄 쓰기 ↓',trial&&!keepPreview?'primary note-link':'line note-link'):''}
+  ${sealed?`<div class="note-actions">
+    <p>${checkText}</p>
+    ${inkBtn('notes','세 이름 검증 ↓',trial&&!keepPreview?'primary':'line')}
+    ${inkBtn('write','근거 한 줄 쓰기 ↓','line')}</div>`:''}
   ${sealed?`<div class="replay">${inkBtn('reset',inkIcon('reset')+'같은 판 재도전','line')}${inkBtn('home','시작 메뉴','quiet')}</div>`:''}
-  ${rematch>=0?`<div class="rematch"><b>긴 두 장을 고르면 늘 이길까요?</b>
-    <p>이번엔 이름이 가장 많은 두 장이 정답이었어요. 같은 질문의 다른 주에도 해 보세요.</p>
+  ${rematch>=0?`<div class="rematch"><b>이름이 가장 많은 두 장이 늘 이길까요?</b>
+    <p>처음 고른 ${picked}는 적힌 대로 세면 최고점이에요. 같은 질문의 다른 주에도 해 보세요.</p>
     ${inkBtn('board-'+rematch,safeText(boards[rematch].week)+' 판 도전 →','line')}
     ${archiveLink({...boards[rematch],question:'GenRank 원본'})}</div>`:''}
   ${sealed?dataReference(b):''}

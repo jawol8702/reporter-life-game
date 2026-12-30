@@ -549,7 +549,9 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
  .open .edit-dock .mobile-kept{white-space:nowrap}
  .open aside>.row{padding-top:12px}
 }
-.note-link{width:100%;min-height:44px;margin-top:6px}
+.note-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.note-actions p{grid-column:1/-1;font-size:14px;line-height:1.4;margin:0}
+.note-actions button{min-height:44px;font-size:15px;font-weight:650;padding:7px 3px}
 .play-menu p.riddle{color:var(--ink);font-weight:650;margin-top:8px;line-height:1.5}
 .data-ref{font-size:14px;color:var(--muted);line-height:1.45;margin:6px 0 12px}
 .data-ref a{text-underline-offset:2px}
@@ -578,8 +580,6 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .swap-impact b{white-space:nowrap;font:750 17px var(--serif)}
 .trial{font-weight:700;color:var(--red)}
 .alternative{display:flex;justify-content:flex-start;padding-inline:0;text-decoration:underline;text-underline-offset:4px;font-size:15px}
-.closed .note-link{font-weight:650;flex-direction:column;gap:2px;padding:8px 6px}
-.closed .note-link span{font-size:14px;font-weight:450;line-height:1.4}
 .closed .replay button{font-size:15px}
 .closed .replay .line{border:0;justify-content:flex-start;padding-left:0}
 .edit-guide p{margin:4px 0}
