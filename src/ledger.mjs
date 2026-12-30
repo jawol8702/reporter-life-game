@@ -1,4 +1,5 @@
 import {currentIndices,explain,solve} from './round.mjs'
+import {printedName} from './page.mjs'
 
 export function careerSeason(boards){
   const api=boards.filter(b=>b.revision?.startsWith('api-'))
@@ -13,7 +14,7 @@ export function careerSeason(boards){
 function pressEntries(board,pair){
   const items=board.pages.flatMap(p=>p.items)
   const keys=new Map(items.map(x=>[x.id,x.slug]))
-  const names=new Map(items.map(x=>[x.slug,x.name]))
+  const names=new Map(items.map(x=>[x.slug,printedName(x)]))
   return {...explain(board,pair,keys),names}
 }
 
@@ -37,7 +38,9 @@ export function pressLedger(board,pair,policy,previous=null,oldBoard=null,rescue
   const label=slug=>names.get(slug)
   let saved=''
   if(lens){
-    const index=rescue?missing.findIndex(s=>label(s)===rescue):0
+    // 기존 저장본의 김구① 같은 편집 부호도 해당 원본으로 복구한다.
+    const legacy=rescue&&board.pages.flatMap(p=>p.items).find(x=>x.name===rescue)?.slug
+    const index=rescue?missing.findIndex(s=>label(s)===rescue||s===legacy):0
     if(funds<20||!missing.length||index<0)return null
     const [slug]=missing.splice(index,1)
     kept.push(slug)
@@ -54,8 +57,8 @@ export function pressLedger(board,pair,policy,previous=null,oldBoard=null,rescue
   const coverage=kept.length/names.size
   const follow=echo.reduce((sum,s)=>sum+(kept.includes(s)?1:-2),0)
   const views=Math.round(800+2500*coverage+10*standing+(big?3000:0))
-  const trust=Math.max(0,Math.min(100,standing+Math.round(12*coverage)-6+follow+
-    (policy==='bribe'?0:big?-10:lens?12:6)-(bribe?16:0)))
+  const reception=Math.round(12*coverage)-6+follow+(policy==='bribe'?0:big?-10:lens?12:6)-(bribe?16:0)
+  const trust=Math.max(0,Math.min(100,standing+reception))
   const change=trust-standing
   let delta=Math.round(views/100)-55+(bribe?45:0)-(lens?20:0)
   const perks=[]
@@ -75,7 +78,7 @@ export function pressLedger(board,pair,policy,previous=null,oldBoard=null,rescue
   const headline=lens?'마감 직전 되살린 이름, '+saved:
     big?(missing.length?topic+' 특집, 끝내 빠진 '+missing.length+'명은 누구?':'단 두 장에 모든 이름이!'):
     topic+' 특집, '+kept.map(label).slice(0,2).join('·')+' 등 '+kept.length+'개 이름'
-  return {cash,trust,views,delta,change,kept:kept.map(label),missing:missing.map(label),saved,
+  return {cash,trust,views,delta,change,reception,kept:kept.map(label),missing:missing.map(label),saved,
     echo:echo.map(label),mood,headline,pair,policy,ties,perks}
 }
 
@@ -94,32 +97,32 @@ function lifeAssignment(run,records){
   if(!board)return null
   const {ban,rare}=pressFacts(board)
   const {best,total}=solve(board)
-  const name=rare[0]??board.pages[0].items[0].name
+  const name=rare[0]??printedName(board.pages[0].items[0])
   const past=records[i-9]
   const target=past?.missing[0]??name
   const oldPair=past?.pair
   const ad='광고주 장 사장',printer='인쇄소 오 반장',writer='선배 윤서',reader='가판대 순자 씨'
   const last=records.at(-1)
-  const memory=last?.ad?'광고 계약 얘기 들었어요. ':last?.saved?'추가 취재, 잘 읽었어요. ':
+  const memory=last?.contact==='senior'&&i===1?(last.promiseKept?'첫 약속, 지켜 줬네요. ':'약속한 원고와 다르더군요. '):last?.ad?'광고 계약 얘기 들었어요. ':last?.saved?'추가 취재, 잘 읽었어요. ':
     last?.policy==='type'?'그 큰 제목, 멀리서도 보이던데요. ':
     last?.met?'지난 목표, 달성하셨네요. ':last?.missing.length?'지난 호엔 '+last.missing.length+'개가 빠졌네요. ':'지난 호는 아쉬웠어요. '
   const jobs=[
     [writer,'옆자리 윤서예요. 첫 특집은 두 원고를 대조해서 사실만 간결하게 써 봐요.','스트레이트 기사 발행',r=>r.policy==='honest',0,5],
     [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',best+'개 이상 싣기',r=>r.kept.length>=best,15,0],
     [reader,'한 학생이 이 이름을 찾으러 벌써 세 번 왔어요.',name+' 싣기',r=>r.kept.includes(name),10,0],
-    [ad,'승진 축하합니다. '+ban+' 원고를 빼면 광고비 45만 원 드리죠.','자극적 제목으로 발행',r=>r.policy==='type',15,0],
+    [ad,'수습이 끝났으니 제안 하나 하죠. '+ban+' 원고를 빼면 광고비 45만 원 드리죠.','자극적 제목으로 발행',r=>r.policy==='type',15,0],
     [writer,'제 첫 단독 기사예요. 이번 한 번만 원고 그대로 가요.',ban+' 원고로 스트레이트 기사',r=>r.pair.includes(ban)&&r.policy==='honest',0,7],
     [ad,'특집 광고를 더 사죠. 대신 독자가 얼마나 모이는지 봅시다.','조회 5,000회 이상',r=>r.views>=5000,20,0],
-    [printer,'윤서 씨가 종이 대금 얘기하던가요? 내일이면 윤전기가 섭니다.','이번 호 현금 수지 0 이상',r=>r.delta>=0,25,0],
-    [reader,'우리 가판대도 월세가 밀렸어요. 단골들 돌려보내기 싫어요.',(best-1)+'개 이상, 광고 거절',r=>r.kept.length>=best-1&&!r.ad,20,0],
-    [writer,'제 월급 걱정은 접어 두세요. 창간 때 약속 기억하시죠?','스트레이트 기사로 마감',r=>r.policy==='honest',0,8],
+    [printer,(last?.cash<0?'밀린 대금 때문에 윤전기가 멈추기 직전이에요.':'교대할 사람이 없어요. 오늘은 인쇄비만큼은 벌어야 합니다.'),'이번 호 현금 수지 0 이상',r=>r.delta>=0,25,0],
+    [reader,records[3]?.ad?'그때 광고 때문에 뺀 원고, 기억나요? 오늘은 단골들한테 맨 앞줄을 내줘요.':'첫 광고를 거절한 날, 단골이 한 명 늘었어요. 그 학생이 오늘도 와 있어요.',(best-1)+'개 이상, 광고 거절',r=>r.kept.length>=best-1&&!r.ad,20,0],
+    [writer,records[0]?.policy==='honest'?'처음 두 원고를 대조하던 밤, 기억나요? 이번 특집도 그때처럼 써 주세요.':'첫 호에선 우리 둘 생각이 달랐죠. 오늘은 사실만 간결하게 다뤄 줄래요?','스트레이트 기사로 마감',r=>r.policy==='honest',0,8],
     [reader,past?.missing.length?'그 학생이 어른이 돼서 첫 호를 들고 왔어요. 그때 빠진 이름, 이번엔요?':'그 학생이 첫 호를 가져왔어요. 그때처럼 모두 실어 줄래요?',
       past?.missing.length?'창간호 누락 1개 이상 복원':'첫 호처럼 전부 싣기',r=>past.missing.length?r.echo.length>0:!r.missing.length,0,6],
     [writer,'자료실에서 누렇게 바랜 두 장을 찾았어요. 오늘은 다른 조합으로 읽어 봐요.',oldPair+' 외 조합, '+(best-1)+'개 이상',r=>r.pair!==oldPair&&r.kept.length>=best-1,15,0],
     [printer,'예전 납활자가 서랍에 남았더군요. 이 이름부터 다시 찍어 볼까요?',target+' 싣고 광고 거절',r=>r.kept.includes(target)&&!r.ad,0,5],
     [writer,'그 가판대 학생, 오늘 수습으로 왔어요. 선배가 한 수 가르쳐 주세요.',best+'개 이상 스트레이트 기사',r=>r.kept.length>=best&&r.policy==='honest',20,0],
     [ad,'새 기자가 당차네요. 오늘은 계약 없이도 팔 수 있다던데?','광고 없이 조회 4,500회',r=>!r.ad&&r.views>=4500,15,0],
-    [reader,'우리 학생 첫 원고가 왔어요. 제목만 보고 지나치는 일은 없었으면 해요.',ban+' 원고 포함, 화제성 기사 피하기',r=>r.pair.includes(ban)&&r.policy!=='type',0,6],
+    [reader,'우리 학생 첫 원고가 왔어요. 제목만 보고 지나치는 일은 없었으면 해요.',ban+' 원고 포함, 자극적 제목 피하기',r=>r.pair.includes(ban)&&r.policy!=='type',0,6],
     [printer,'제 마지막 야근입니다. 필름 한 통에 최대한 많이 담아 봅시다.','누락 '+(total-best)+'개 이하',r=>r.missing.length<=total-best,25,0],
     [ad,records[3]?.ad?'그 첫 광고, 아직 기억하십니까? 마지막 제안입니다.':'첫 제안을 거절당한 일, 아직도 생생합니다. 이번엔 어떻습니까?',
       '광고 거절, '+name+' 싣기',r=>!r.ad&&r.kept.includes(name),0,7],
@@ -130,7 +133,7 @@ function lifeAssignment(run,records){
   const age=[24,26,28,30,32,35,37,40,43,45,48,51,53,55,57,60,63,65][i]
   const role=['수습기자','취재기자','선임기자','특별취재기자','수석기자','대기자'][Math.floor(i/3)]
   const quote=(last?memory:'')+line
-  const prize=cash?'현금 +'+cash+'만 원':'평판 +'+trust
+  const prize=cash?'운영비 +'+cash+'만 원':'평판 최대 +'+trust
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
@@ -158,7 +161,7 @@ function lifeCalls(records){
     const line=lines[1+Math.sign(level)]
     const reward=base+level
     const suffix=unit==='현금'?'만 원':''
-    const effect=condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
+    const effect=(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
     return {id,name,line,effect,check,unit,reward,loss,suffix}
   })
 }
@@ -179,10 +182,13 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='')
   if(!issue)return null
   issue.ad=ad
   issue.contact=contact
+  issue.promiseKept=call?call.check(issue):null
+  issue.reference=i>=9?i-9:j>=0&&Date.parse(board.week)-Date.parse(run[j].week)===604800000?j:-1
+  issue.displaced=i>=9?records[i-9].kept.filter(name=>issue.missing.includes(name)):[]
   for(const id of ['senior','politics','junior'])issue.ties[id]=last?.ties[id]??0
   if(i<3)issue.ties.ads=0
   if(call){
-    const kept=call.check(issue)
+    const kept=issue.promiseKept
     const before=last?.ties[contact]??0
     issue.ties[contact]=Math.max(-3,Math.min(3,before+(kept?1:-1)))
     let amount=kept?call.reward:-call.loss
@@ -208,10 +214,15 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='')
     issue.delta+=cash
     const gain=Math.min(100-issue.trust,trust)
     issue.trust+=gain
-    issue.perks.push('목표 달성 '+(cash?'현금 +'+cash+'만 원':'평판 +'+gain))
+    issue.perks.push('목표 달성 '+(cash?'운영비 +'+cash+'만 원':gain?'평판 +'+gain:'평판 최고치 유지'))
   }
   if(contact!=='press')issue.ties.press=Math.max(-3,Math.min(3,(last?.ties.press??0)+(issue.cash>=0?1:-1)))
   issue.change=issue.trust-(last?.trust??50)
-  issue.mood=issue.change<0?'cold':issue.change>=8&&issue.kept.length>issue.missing.length?'warm':'quiet'
+  const response=issue.change===0&&(issue.trust===0||issue.trust===100)?issue.reception:issue.change
+  issue.mood=response<0?'cold':response>=8&&issue.kept.length>issue.missing.length?'warm':'quiet'
+  if(i>=9&&issue.echo.length){
+    const names=issue.echo.slice(0,2).join('·')
+    issue.headline=policy==='type'?'그때는 왜 빠졌나? '+names:'다시 쓴 제'+(i-8)+'호, '+names+' 복원'
+  }
   return issue
 }

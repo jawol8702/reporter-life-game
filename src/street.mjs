@@ -16,10 +16,17 @@ function streetScene(mood, issueNumber) {
     ${repeat(rows*columns, i => `<g transform="translate(${10+i%columns*28} ${13+Math.floor(i/columns)*38})">
       <path fill="${(x+i*7+issue)%11 < (warm ? 7 : cold ? 2 : 4) ? '#d6a765' : '#203637'}" d="M0 0h15v22H0z"/>
       <path d="M7 0v22M0 7h15M-3 23h22"/></g>`)}</g>`
+  const era=Math.floor((issue-1)/3)
+  const shop=['다방','다방','서점','서점','카페','카페'][era]
+  const sky=['#203c40','#503840','#24384b','#674642','#2e4656','#3e3f57'][era]
+  const weather=issue%3===0?'snow':issue%3===2?'rain':'clear'
   const readerX = cold ? 705 : warm ? 518 : 500
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="100%" style="display:block;height:auto" role="img" aria-label="제${issue}호. ${caption}" fill="${ink}" font-family="Malgun Gothic, sans-serif" font-weight="900">
     <style>
       @media (prefers-reduced-motion:no-preference) {
+        @keyframes alleyDrift {to{transform:translate(-18px,36px)}}
+        .alley-flurry{animation:alleyDrift 4s ease-in-out infinite alternate}
+        .alley-shower{animation:alleyDrift .9s linear 3}
         @keyframes alleyLight {to{opacity:.55}}
         @keyframes alleySalute {50%{transform:rotate(9deg)}}
         @keyframes alleyLeave {from{transform:translateX(46px)}}
@@ -30,7 +37,7 @@ function streetScene(mood, issueNumber) {
     </style>
     <defs>
       <linearGradient id="${id}sky" x2="0" y2="1">
-        <stop stop-color="#203c40"/><stop offset=".6" stop-color="${cold ? '#517775' : '#8eac91'}"/>
+        <stop stop-color="${sky}"/><stop offset=".6" stop-color="${cold ? '#517775' : '#8eac91'}"/>
         <stop offset="1" stop-color="${cold ? teal : '#d39560'}"/>
       </linearGradient>
       <radialGradient id="${id}lamp"><stop stop-color="#ffda81" stop-opacity=".8"/><stop offset="1" stop-color="#ffb556" stop-opacity="0"/></radialGradient>
@@ -47,6 +54,7 @@ function streetScene(mood, issueNumber) {
     <path fill="#466762" d="M300 183l163-65 25 4 92-46 17 4 21-9 88 51 42-12 172 95v40H300z"/>
     <path fill="url(#${id}cut)" opacity=".65" d="M421 170l160-95-29 30 67-34-20 34 44-14 73 49-108 67z"/>
     <g stroke="${ink}" stroke-width="1.5">
+      ${era>=2?building(504,106,4,2):''}${era>=3?building(668,45,6,2):''}${era>=4?building(390,25,7,3):''}
       ${building(-18,39,5,6)}${building(352,93,3,4)}${building(490,150,2,3)}
       ${building(596,123,3,5)}${building(737,68,4,4)}${building(841,15,6,4)}
       <path d="M0 83q125 34 196-102M0 74q106 37 211-94M369-8Q596 87 785 15L920-9M418-9q141 89 367 29l135-15M787 28q71 14 135 4" fill="none" stroke-width="2.5"/>
@@ -58,7 +66,7 @@ function streetScene(mood, issueNumber) {
       <path fill="${light}" d="M833 163l65-9v35l-65 2z"/>
       <path stroke-width="4" d="M849 160v31m17-34v34m16-36v35m-49-14 65-7"/>
       <path fill="${red}" d="M794 71h29v78h-29z"/>
-      <text x="808" y="102" font-size="19" text-anchor="middle" stroke="none" fill="${gold}">다<tspan x="808" dy="29">방</tspan></text>
+      <text x="808" y="102" font-size="19" text-anchor="middle" stroke="none" fill="${gold}">${shop[0]}<tspan x="808" dy="29">${shop[1]}</tspan></text>
       <path d="M0 228h920v102H0z" fill="#38524e"/>
       <path d="M0 242H920M0 254l920-14M632 241l288 45M133 245L0 293" stroke-width="3"/>
       <path d="M0 285l123-30h440l290 75H0zM615 257l305 49v24z"/>
@@ -141,6 +149,7 @@ function streetScene(mood, issueNumber) {
         </g>
       </g>
     </g>
+    ${weather==='snow'?`<g class="alley-flurry" fill="#fffbdf" opacity=".75">${repeat(94,i=>`<circle cx="${(i*83)%947}" cy="${(i*i*71)%397-45}" r="${1+i%3/2}"/>`)}</g>`:weather==='rain'?`<path class="alley-shower" stroke="#d9e6ca" stroke-width="1.5" opacity=".4" d="${repeat(64,i=>`M${i*89%941} ${i*i*23%373-42}l-6 12`)}"/>`:''}
     <path d="M0 0h920v330H0z" fill="url(#${id}grain)" pointer-events="none"/>
   </svg>`
 }

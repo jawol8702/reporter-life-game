@@ -29,6 +29,11 @@ with sync_playwright() as p:
             go('answer')
             for letter in pair:go(letter)
             if not i:
+                if width<=390:
+                    assert '수록 9' in t.inner_text('.desk-jump') and '누락 4' in t.inner_text('.desk-jump')
+                    for job,target in [('to-copy','.wires'),('to-print','.typesetter')]:
+                        go(job)
+                        assert 0<=t.locator(target).bounding_box()['y']<160
                 t.locator('.trade-list summary').click()
                 assert '신사임당' in btn('swap-BC').inner_text()
                 assert t.locator('.trade-list button').count()==8
@@ -38,7 +43,13 @@ with sync_playwright() as p:
                 assert t.inner_text('.forecast')!=old
             go(policy)
             assert bool(btn('ad').count())==(i>=3)
-            if i==3:go('ad')
+            if i==3:
+                go('ad')
+                assert '광고 계약 중' in t.inner_text('.deal')
+            if i==5:
+                assert '직함' in t.inner_text('.wires')
+                assert '①' not in t.inner_text('.galley')
+            if i==9:assert '신사임당' in t.inner_text('.old-copy')
             if i in (0,3,6,9):
                 key={0:'senior',3:'ads',6:'politics',9:'junior'}[i]
                 go('call-'+key)
@@ -50,7 +61,11 @@ with sync_playwright() as p:
             assert t.locator('.newsstand').is_visible()
             assert '출처 GenRank.com' in t.inner_text('.newsstand')
             assert f'오늘 제 {i+1} 호' in t.text_content('.street-art')
-            if i==9:assert '되살린 이름' in t.inner_text('.cutting')
+            if i==9:
+                assert '되살린 이름' in t.inner_text('.cutting')
+                assert '신사임당' in t.inner_text('.street-art')
+                shot('return')
+            if i==5:assert '①' not in t.inner_text('.cutting')
             if width<=390:
                 next_box=btn('next').bounding_box()
                 stat=t.locator('.newsstand .forecast').bounding_box()
@@ -62,12 +77,40 @@ with sync_playwright() as p:
                     go('phone')
                     assert t.locator('.newsstand').is_visible()
             go('next')
+            if (i+1)%3==0:
+                assert t.locator('.negotiation').is_visible()
+                links=t.locator('.negotiation .citeline a').all_inner_texts()
+                assert len(links)==3 and all('측정' in s for s in links),links
+                if i==2:
+                    btn('offer-base').hover()
+                    assert btn('offer-base').evaluate("e=>getComputedStyle(e).color")=='rgb(255, 245, 216)'
+                    shot('contract')
+                    if width!=320:
+                        t.reload()
+                        go('phone')
+                        assert btn('sign').is_visible()
+                key='offer-sales' if i%2 else 'offer-story'
+                if btn(key).is_enabled():go(key)
+                go('sign')
+                if i==2 and width!=320:
+                    t.reload()
+                    go('phone')
+                    assert btn('answer').is_visible()
+                if i==17:assert '은퇴 성과급' in t.inner_text('#career')
         for i in range(3):
             go('rewind')
             if not i:shot('rewind')
         go('remember-0')
         shot('final')
         assert '은퇴' in t.inner_text('#career')
+        assert '신사임당' in t.inner_text('.farewell-note')
+        if width==1280:
+            t.evaluate("""()=>{const k='press:reporter:1',old=JSON.parse(localStorage.getItem(k))
+                delete old.choices
+                localStorage.setItem(k,JSON.stringify(old))}""")
+            t.reload()
+            go('phone')
+            assert '은퇴' in t.inner_text('#career') and '신사임당' in t.inner_text('.farewell-note')
         go('replay')
         go('answer')
         assert '제1호' in t.inner_text('#career')

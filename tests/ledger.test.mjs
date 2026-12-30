@@ -231,3 +231,45 @@ test('같은 원칙 보도라도 이름을 적게 실은 첫 호와 가장 많�
   assert.equal(lifeIssue(run,[],'AF','honest').mood,'quiet')
   assert.equal(lifeIssue(run,[],'BC','honest').mood,'warm')
 })
+
+test('평판이 상한과 하한에 닿아도 지면에 대한 독자 반응은 사라지지 않는다',()=>{
+  const run=careerRun(data)
+  const old=lifeIssue(run,[],'BC','honest')
+  const popular=lifeIssue(run,[{...old,trust:100}],'DE','honest')
+  const rejected=lifeIssue(run,[{...old,trust:0}],'AB','type')
+  assert.equal(popular.change,0)
+  assert.equal(popular.mood,'warm')
+  assert.equal(rejected.change,0)
+  assert.equal(rejected.mood,'cold')
+})
+test('주간 실측에서 되돌아온 이름과 첫 지면을 다시 맡은 결과를 구별한다',()=>{
+  const run=careerRun(data),rs=[]
+  for(let i=0;i<10;i++)rs.push(lifeIssue(run,rs,i===9?'BC':'CD','honest'))
+  assert.equal(rs[2].reference,0)
+  assert.equal(rs[9].reference,0)
+  assert.deepEqual(rs[9].echo,rare)
+  assert.deepEqual(rs[9].displaced,rs[0].kept.filter(x=>!rs[9].kept.includes(x)))
+  assert.equal(rs[0].reference,-1)
+})
+test('제목, 대사와 정산은 지면과 약속의 결과를 따로 기억한다',()=>{
+  const run=careerRun(data)
+  const a=lifeIssue(run,[],'CD','honest','',false,'senior')
+  const b=lifeIssue(run,[],'CD','type','',false,'senior')
+  assert.equal(a.promiseKept,true)
+  assert.equal(b.promiseKept,false)
+  assert.match(lifeBrief(run,[b]).quote,/약속/)
+  assert.match(lifeBrief(run,[a]).quote,/약속/)
+  assert.notEqual(a.headline,lifeIssue(run,[],'AC','honest').headline)
+  assert.equal(lifeIssue(run,[],'AB','honest').promiseKept,null)
+})
+
+test('직함이 다른 두 원본의 이름을 명확히 구분하고 과거 호의 탐사 선택도 읽는다',()=>{
+  const b=structuredClone(last)
+  for(const p of b.pages)for(const item of p.items){
+    if(item.slug==='김구-독립운동가')item.name='김구①'
+    if(item.slug==='김구')item.name='김구②'
+  }
+  const report=pressLedger(b,'CE','honest')
+  assert.ok(report.kept.includes('김구 독립운동가')&&report.kept.includes('김구'))
+  assert.equal(pressLedger(b,'DE','lens',null,null,'김구①').saved,'김구 독립운동가')
+})

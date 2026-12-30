@@ -53,6 +53,7 @@
 .goal-slip b,.cutting b{color:var(--brick)}
 #career .call-paper .gold{color:var(--news);background:var(--pine)}
 .call-paper .citeline,.cutting .citeline{color:#564531}
+.desk-jump{display:none}
 .folio-top{padding:12px 0;color:#f9d696;flex-wrap:wrap}
 .workspace{display:grid;grid-template-columns:1fr 1.05fr;gap:26px;align-items:start}
 #career .wires h2{font-size:23px;margin-bottom:5px}
@@ -112,7 +113,7 @@
 @media(prefers-reduced-motion:no-preference){
  .phone-still>.prop{animation:ringpress 4s infinite}
  .printing-now .prop{animation:pressRattle .1s alternate infinite}
- .wire.placed,.cutting,.call-paper,.street-art{animation:newsprint .32s ease-out}
+ .cutting,.call-paper,.street-art{animation:newsprint .32s ease-out}
  @keyframes pressRattle{to{transform:translateY(-4px) rotate(-.5deg)}}
  @keyframes ringpress{4%,10%{transform:rotate(-4deg)}7%,13%{transform:rotate(-9deg)}16%,100%{transform:rotate(-7deg)}}
  @keyframes newsprint{from{opacity:.25;translate:0 8px}}
@@ -193,4 +194,58 @@
 #career .cutting .recovered{border-top:1px dashed #88795e;padding-top:6px;margin-top:9px;color:#81351a}
 @media(max-width:360px){
  #career .street-art p{font-size:14px}
+}
+
+#career .folio-top b{color:#c5e7c8;font-weight:650}
+#career .wires .old-copy,#career .wires .variant-note{color:#ffe1a8;margin:7px 0;padding:5px 0;border-block:1px solid #bda57766}
+.farewell-note{background:#efdfb8;color:#1c2d29;font:700 17px/1.6 var(--serif);padding:14px 18px;margin:12px 0;border-top:3px double #745331}
+.farewell-note b{display:block;text-align:right;font-size:14px;margin-top:4px;color:#913a21}
+@media(max-width:700px){
+ #career .folio-top{position:sticky;top:0;z-index:5;background:#152a27;border-bottom:1px solid #bda57777;line-height:1.3;font-size:13px}
+ #career .folio-top span{width:100%}
+ #career .folio-top b{float:right}
+ #career .workspace button{scroll-margin-top:135px}
+ #career .desk-jump small{font-size:13px}
+ #career .by-name{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+ #career .galley h3,#career .cutting h2{text-wrap:balance;line-break:strict}
+ #career .folio-top .desk-jump{display:flex;align-items:center;width:100%;border-top:1px solid #bda57755}
+ #career .desk-jump button{flex:1;min-height:42px;color:var(--news);font-size:15px}
+ #career .street-bottom .forecast small{font-size:12px}
+}
+.cost-line{font-size:14px;color:#e7d6ba;margin:3px 0}
+.speaker{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.speaker .portrait{width:62px;height:69px;transform:rotate(-4deg);border:2px solid #ecd3a6;box-shadow:3px 4px #0003}
+@media(max-width:700px){
+ .speaker{margin-top:3px}
+ .speaker .portrait{width:38px;height:42px}
+ .cost-line{font-size:13px}
+ .ringing .prop{max-width:145px}
+}
+
+.payline{font-size:15px;font-weight:650;margin:12px 0;color:#573a26}
+.promise-line{padding:7px 0;color:var(--sun);font-weight:700}
+.negotiation{width:min(970px,100%);margin:clamp(12px,4vh,42px) auto}
+.contract-sheet{background:#fbefd1;color:var(--pine);padding:clamp(17px,3vw,40px);box-shadow:0 4px #c1ac83,0 8px #725637,0 12px 30px #0005;border-top:7px solid #aa7840}
+#career .contract-sheet h2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-block:3px double;padding:12px 0;margin:8px 0 16px;font:900 clamp(28px,4vw,42px) var(--serif)}
+.contract-sheet h2 span{font:800 clamp(17px,2vw,22px) var(--serif);color:var(--brick);border:3px double;padding:4px 10px;transform:rotate(-3deg)}
+.contract-sheet p{margin:13px 0}
+#career .contract-sheet .dateline,.contract-sheet>strong{color:#74331e}
+.offers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#career .offer{display:flex;flex-direction:column;align-items:stretch;text-align:left;color:var(--pine);background:#f5e6c3;border:1px solid #89775b;gap:8px;padding:14px;line-height:1.45;white-space:normal}
+#career .offer b{font:900 19px var(--serif)}
+#career .offer span{font-size:14px;font-weight:500}
+#career .offer strong{margin-top:auto}
+#career .offer:enabled:hover{color:#162c27;box-shadow:inset 0 0 0 2px}
+#career .offer[aria-pressed=true],#career .offer[aria-pressed=true]:enabled:hover{background:#22473d;color:#fff5d8;border-color:#22473d}
+#career .offer[aria-pressed=true] strong{color:#ffdb93}
+#career .offer:disabled{opacity:.8;border-style:dashed}
+.sign-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px;border-top:1px solid #89775b;padding-top:15px}
+#career .sign-row .gold{margin:0;background:var(--pine);color:var(--news);font-size:17px}
+#career .sign-row .gold:enabled:hover{background:#22473d;color:#ffdb93}
+@media(max-width:700px){
+ .offers{grid-template-columns:1fr;gap:7px}
+ #career .offer{gap:3px;padding:10px;font-size:15px}
+ #career .offer b{font-size:17px}
+ .contract-sheet p{font-size:15px}
+ #career .sign-row .gold{width:100%}
 }
