@@ -33,7 +33,7 @@ with sync_playwright() as p:
     assert '사실만' in note()
     go('C');go('D');go('type');assert '정기구독' in note()
     go('lens');assert '빠진 이름' in note();t.screenshot(path=out/'style-note-390.png')
-    go('exit');go('classic');t.wait_for_timeout(900);left=made();t.wait_for_timeout(2500);assert made()==left,'퍼즐로 나가면 음악이 멈춘다'
+    t.evaluate("location.hash='?puzzle'");t.wait_for_timeout(900);left=made();t.wait_for_timeout(2500);assert made()==left,'퍼즐로 나가면 음악이 멈춘다'
     for mood,bars in (('desk',16),('night',8),('end',8)):
         r=t.evaluate(RENDER,[mood,bars])
         assert .05<r['peak']<.6 and .01<r['rms']<.12,(mood,r['peak'],r['rms'])

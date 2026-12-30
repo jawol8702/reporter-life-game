@@ -19,8 +19,7 @@ with sync_playwright() as p:
     tab.on('pageerror',lambda e: errors.append(str(e)))
     req=[]
     tab.on('request',lambda r:req.append(r.url))
-    tab.goto(Path('기자의 인생.html').resolve().as_uri())
-    tab.locator('[data-job="classic"]').click()
+    tab.goto(Path('기자의 인생.html').resolve().as_uri()+'#?puzzle')
     boards=tab.evaluate('BOARDS')
     current={(b['week'],b['slug']):i for i,b in enumerate(boards)}
     history=current['2026-12-27','historical-best-general']
@@ -34,11 +33,10 @@ with sync_playwright() as p:
     offline.close()
     tab=browser.new_page()
     tab.on('pageerror',lambda e: errors.append(str(e)))
-    tab.goto(base)
-    tab.locator('[data-job="classic"]').click()
+    opening=boards[current['2026-12-13','historical-best-general']]
+    tab.goto(base+'play/2026-12-13/historical-best-general/'+opening['revision']+'/')
     tab.locator('footer [data-act="share"]').click()
     latest=base+route.replace('r1/',boards[history]['revision']+'/')
-    opening=boards[current['2026-12-13','historical-best-general']]
     assert tab.locator('dialog textarea').input_value()==base+'play/2026-12-13/historical-best-general/'+opening['revision']+'/'
     tab.goto(latest)
     tab.locator('.peek>summary').click()

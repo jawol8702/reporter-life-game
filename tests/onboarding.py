@@ -11,8 +11,7 @@ with sync_playwright() as p:
         errors = []
         t.on('pageerror', lambda e: errors.append(str(e)))
         t.set_default_timeout(2500)
-        t.goto(Path('기자의 인생.html').resolve().as_uri())
-        t.locator('[data-job="classic"]').click()
+        t.goto(Path('기자의 인생.html').resolve().as_uri()+'#?puzzle')
 
         t.locator('[data-act=library]').click()
         t.locator('dialog .archive-entry').filter(has_text='두 이름의 비밀').first.click()

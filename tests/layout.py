@@ -11,8 +11,7 @@ with sync_playwright() as p:
         tab.set_default_timeout(3000)
         errors=[]
         tab.on('pageerror',lambda e:errors.append(str(e)))
-        tab.goto(Path('기자의 인생.html').resolve().as_uri())
-        tab.locator('[data-job="classic"]').click()
+        tab.goto(Path('기자의 인생.html').resolve().as_uri()+'#?puzzle')
         def act(key):
             return tab.locator(f'#app [data-act="{key}"]:visible').first
         def snap(label):

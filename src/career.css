@@ -13,7 +13,7 @@
 #career .prop{display:block;pointer-events:none}
 #career .prop svg{display:block;max-width:100%}
 #career h1,#career h2,#career h3{font:900 32px/1.32 var(--serif);letter-spacing:-.05em;text-wrap:balance}
-#career .ticker,.mode-rail,.folio-top,.wire-tag,.cut-date{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#career .ticker,.folio-top,.wire-tag,.cut-date{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #career .ticker{border-block:1px solid #e1cb9b77;font:700 16px/1.4 var(--serif);letter-spacing:.04em}
 #career .ticker span{color:#e0c798;font:600 14px Pretendard,sans-serif}
 #career .ticker button{padding:4px 0}
@@ -34,11 +34,7 @@
 #career .memo-slip{position:absolute;color:#3e3627;top:2%;right:10%;width:60%;height:86%;background:repeating-linear-gradient(#f3dbad 0 31px,#ccb991 31px 32px);transform:rotate(11deg);font:900 17px/32px var(--serif);padding:6% 3%;box-shadow:2px 4px #c6a373,4px 9px #887654,5px 16px 22px #101918;z-index:-1}
 #career .memo-slip i{font:600 14px/1.5 Pretendard,sans-serif}
 #career .env{position:absolute;right:3%;bottom:-4%;width:38%;transform:rotate(11deg);filter:drop-shadow(5px 5px 4px #10232099)}
-.mode-rail{border-block:1px solid #caba9577}
-#career .mode-rail button{flex:1;justify-content:space-between;padding:17px 3%;text-align:left}
-.mode-rail button+button{border-left:1px solid #caba9577}
-.mode-rail b{font:800 21px var(--serif)}
-.mode-rail span,.citeline,.fineprint{font-size:14px;color:#d5c8aa}
+.citeline,.fineprint{font-size:14px;color:#d5c8aa}
 .citeline{margin:12px 0 3px}
 .fineprint{font-size:13px;color:#c0c7b3;margin-top:8px}
 .call-scene{min-height:73svh;padding-inline:3%;gap:6%}
@@ -128,7 +124,6 @@
  #career .wire{font-size:14px;padding:6px 8px 8px}
  .wire-tag{gap:5px;font-size:13px}
  #career .life-cover,.call-scene{padding-inline:1%}
- .mode-rail button{flex-wrap:wrap}
 }
 @media(max-width:700px){
  #career .studio{width:92%;padding-top:7px}
@@ -143,9 +138,6 @@
  #career .title-copy>p:not(.lure){font-size:16px;line-height:1.5}
  #career .life-rule{margin-top:0;font-size:13px}
  #career .take-call{width:100%;margin:0 auto 5px}
- #career .mode-rail button{padding:11px 2%;display:block}
- .mode-rail b,.mode-rail span{display:block;text-align:center;font-size:16px}
- .mode-rail span{font-size:12px;margin-top:5px}
  .citeline,.fineprint{font-size:12px}
  .ringing .prop,.twilight>section>.prop{max-width:200px;margin:auto}
  .ringing{font-size:16px}

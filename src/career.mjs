@@ -121,7 +121,6 @@ function mountLife(){
         <span class="memo-slip">한빛일보　 취재수첩<br><i>${open?'마감 기록':'첫 출근'}　/　사회부</i></span>
         ${art('phone')}<span class="env">${art('pen')}</span>
       </button></div>
-      <div class="mode-rail">${action('weekly','<b>주간 편집국</b><span>내 제목으로 신문 발행　↗</span>')}${action('classic','<b>마지막 두 장</b><span>한 판 퍼즐 · 튜토리얼　↗</span>')}</div>
       <div class="citeline">출처 GenRank.com API　${archiveLink({...run[0],question:"첫 원고 보기"})}　 인물 간 거래와 수입·신뢰·조회수는 게임 속 설정입니다.</div>`
   }
   function weekChange(from,to){
@@ -434,7 +433,6 @@ function mountLife(){
     const key=e.target.closest('[data-job]')?.dataset.job
     if(!key||busy)return
     if(key==='audio'){muted=!muted;e.target.textContent=muted?'소리 켜기':'소리 끄기';try{localStorage.setItem('press:muted',muted?'1':'0')}catch{}if(muted)hush();foley('paper');return}
-    if(key==='classic'||key==='weekly'){leave();if(key==='weekly')newsroom();return}
     if(key==='exit')return render('cover')
     if(key==='phone'){heard=true;foley('phone');return render(resume)}
     if(key==='answer'){look=glance=null;ad=false;contact='';picked='';seen=[];rescue='';policy='honest';foley('paper');return render('desk')}

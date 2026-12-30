@@ -140,8 +140,11 @@ with sync_playwright() as p:
         go('answer')
         assert '제1호' in t.inner_text('#career')
         go('exit')
-        go('classic')
-        assert t.locator('.game-launch').is_visible()
+        assert t.locator('.life-cover button').count()==2 and '마지막 두 장' not in t.inner_text('#career')
+        t.evaluate("location.hash='?puzzle'")
+        t.locator('.game-launch').wait_for()
+        t.locator('.life-back').click()
+        assert t.locator('.life-cover').is_visible()
         assert not errors, errors
         print(width,'passed',flush=True)
         t.close()

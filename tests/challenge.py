@@ -10,8 +10,7 @@ with sync_playwright() as p:
         tab.on("pageerror",lambda e:errors.append(str(e)))
         tab.set_default_timeout(2500)
         home=Path('기자의 인생.html').resolve().as_uri()
-        tab.goto(home)
-        tab.locator('[data-job="classic"]').click()
+        tab.goto(home+'#?puzzle')
         current={(b['week'],b['slug']):i for i,b in enumerate(tab.evaluate('BOARDS'))}
         early=current['2026-12-20','historical-best-general']
         late=current['2026-12-27','historical-best-general']
