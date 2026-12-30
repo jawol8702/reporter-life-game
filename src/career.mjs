@@ -9,6 +9,8 @@ function mountLife(){
   app.before(stage)
   const slot='press:reporter:1'
   const marks={honest:'스트레이트',lens:'탐사 기사',type:'자극적 제목'}
+  const styles={honest:'사실만 간결하게 씁니다. 추가 비용 없이 신뢰가 조금 오릅니다.',lens:'빠진 이름 하나를 더 취재해 싣습니다. 취재비 20만 원이 들고 신뢰가 가장 많이 오릅니다.',
+    type:'제목으로 눈길을 끌어 조회가 3천 회 늘지만 신뢰가 크게 떨어집니다. 거듭 쓰면 조회도 줄고 정기구독이 끊깁니다.'}
   const people={press:'인쇄소',ads:'광고주',reporter:'취재팀',senior:'윤서',politics:'한 의원',junior:'지우'}
   const init={cash:60,trust:50,ties:{press:0,ads:0,reporter:0,senior:0,junior:0,politics:0}}
   const byId=b=>b.week+'/'+b.slug+'/'+b.revision
@@ -20,7 +22,8 @@ function mountLife(){
   const art=k=>`<span class="prop">${deskArt(k)}</span>`
   const sourceFor=b=>`<div class="citeline">출처 GenRank.com API · ${b.week} 측정　${archiveLink({...b,question:'원본 보기'})}</div>`
   let run=recent,records=[],pageName='cover',resume='call',picked='',policy='honest',rescue='',temp=false
-  let ad=false,contact='',dial='',memory=[],heart=-1,heard=false,busy=false,muted=false
+  let ad=false,contact='',dial='',memory=[],heart=-1,heard=false,busy=false,muted=false,band=null
+  try{muted=localStorage.getItem('press:muted')==='1'}catch{}
   let choices=[],offer='base',evening='',follow=false
   let look=null,glance=null,ledgerOpen=false
   const decision=()=>({evening,follow,rules:4})
@@ -59,11 +62,34 @@ function mountLife(){
       if(records.length)resume=evening==='pending'?'night':heart>=0?'end':pending?'negotiation':records.length===18?'rewind':records.length%3?'street':'call'
     }
   }catch{run=recent;records=[];choices=[];evening='';heart=-1;temp=true}
+  // 첫 조작 뒤에 시작하고, 장면이 바뀌면 다음 마디부터 그 장면의 곡으로 넘어간다.
+  function strikeUp(ctx){
+    if(band)return
+    const out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination)
+    let bar=0,next=ctx.currentTime+.6,mood=moodFor(pageName)
+    const arrange=()=>{
+      while(next<ctx.currentTime+1.5){
+        if(moodFor(pageName)!==mood){mood=moodFor(pageName);bar=0}
+        next=Math.max(next,ctx.currentTime+.05)
+        next+=playBar(ctx,out,mood,bar++,next)
+      }
+    }
+    arrange();band={ctx,out,timer:setInterval(arrange,400)}
+  }
+  function hush(){
+    if(!band)return
+    const {ctx,out,timer}=band
+    clearInterval(timer);band=null
+    out.gain.setTargetAtTime(0,ctx.currentTime,.12)
+    setTimeout(()=>out.disconnect(),900)
+  }
+  document.addEventListener('visibilitychange',()=>{if(band)document.hidden?band.ctx.suspend():band.ctx.resume()})
   function foley(kind){
     if(muted||!window.AudioContext)return
     audioContext??=new AudioContext()
     const ctx=audioContext
     if(ctx.state==='suspended')ctx.resume()
+    strikeUp(ctx)
     const bell=kind==='phone'
     const beats=bell?[0,.09,.18,.38,.47]:kind==='print'?[0,.07,.14,.24,.32,.43,.55,.7]:[0,.045]
     beats.forEach((delay,i)=>{
@@ -204,6 +230,7 @@ function mountLife(){
       ${r.echo.length?`<p>다시 등장　${joinNames(r.echo)}</p>`:''}`}`:
       `<h3>${picked?'한 장 더 고르세요':'오늘의 1면'}</h3><p>같은 이름은 한 번만 인쇄됩니다. 방침을 고르기 전까지는 스트레이트로 계산합니다.</p>`}</div>
     <div class="toolshelf">${policies}</div>
+    <p class="style-note" aria-live="polite"><b>${marks[policy]}</b>　${styles[policy]}</p>
     ${policy==='lens'?`<label>취재로 살릴 이름　<select id="rescue">${check.missing.map((s,i)=>`<option value="${i}" ${r.saved===s?'selected':''}>${html(s)}</option>`).join('')}</select></label>`:''}
     ${n>=3?`<div class="deal">${action('ad',art('bribe')+(ad?'계약 취소':'광고 받기'),'accept'+(ad?' chosen':''),picked.includes(ban))}
       <div><b>장 사장</b>　“${ban} 원고를 빼면 ${45+10*Math.sign(prev.ties.ads)-adCut(prev)}만 원 드리죠.${adCut(prev)?' 읽는 사람이 줄었잖습니까.':''}”<br><span>${picked.includes(ban)?ban+' 선택 중 · 교체해야 수락 가능':ad?'광고 계약 중 · 신뢰 −'+(16+adHurt(prev)):contact==='ads'?'아직 미계약 · ‘광고 받기’를 눌러야 약속 이행':'수락 시 신뢰 −'+(16+adHurt(prev))+(subscription(records)?' · 정기구독 끊김':'')+' · 버튼을 눌러 계약'}</span></div></div>`:''}
@@ -366,6 +393,7 @@ function mountLife(){
     scrollTo(0,same?y:0)
   }
   function leave(){
+    hush()
     stage.hidden=true;stage.replaceChildren();app.hidden=false
     document.title=BOARDS[boardIndex].title+' · 마지막 두 장'
     scrollTo(0,0)
@@ -403,7 +431,7 @@ function mountLife(){
   stage.addEventListener('click',e=>{
     const key=e.target.closest('[data-job]')?.dataset.job
     if(!key||busy)return
-    if(key==='audio'){muted=!muted;e.target.textContent=muted?'소리 켜기':'소리 끄기';foley('paper');return}
+    if(key==='audio'){muted=!muted;e.target.textContent=muted?'소리 켜기':'소리 끄기';try{localStorage.setItem('press:muted',muted?'1':'0')}catch{}if(muted)hush();foley('paper');return}
     if(key==='classic'||key==='weekly'){leave();if(key==='weekly')newsroom();return}
     if(key==='exit')return render('cover')
     if(key==='phone'){heard=true;foley('phone');return render(resume)}
