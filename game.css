@@ -1272,6 +1272,14 @@ dialog:has(.news-desk){width:min(94%,580px)}
 #career .notebook li button:first-child{justify-self:start;padding:4px 0;text-decoration:underline;text-underline-offset:4px}#career .notebook button:hover,#career .notebook button:focus-visible{color:#9d2f1d}
 @media(min-width:701px){#career .life-cover{min-height:clamp(360px,50svh,620px);padding-block:2%}#career .phone-still{max-width:430px;margin:auto}.ask-name{max-width:880px;display:grid;grid-template-columns:1.15fr 1fr;column-gap:34px;align-content:start}.ask-name>*{grid-column:1}.ask-name .odds{grid-column:2;grid-row:1/5;align-self:start;margin:0;border:0}.ask-name .found,.ask-name .said,.ask-name .citeline{grid-column:1/-1}.notebook,.shelves{max-width:880px}}
 
+/* 이름 특보: 조회 결과가 아니라 인쇄된 1면 */
+#career .special{background:#f7ecd0;color:#1b1813;padding:18px 20px 14px;margin-top:14px;box-shadow:0 16px 34px #0009;transform:rotate(-.5deg)}#career .special .front-name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:900 27px/1.2 var(--serif);letter-spacing:-.05em;border-bottom:4px double #1b1813;padding-bottom:9px}#career .special .front-name span{font:700 14px/1.3 Pretendard,sans-serif;letter-spacing:0;color:#8d2f1c}
+#career .special h3{font:900 clamp(29px,7.6vw,42px)/1.26 var(--serif);letter-spacing:-.05em;margin:15px 0 7px;text-wrap:balance}#career .special .ask{color:#5a4e35;font-size:16px;margin:0}#career .special p{line-height:1.55}
+.special .lamps i{width:21px;height:21px;border-color:#a8966c}.special .lamps .on{background:#24504a;border-color:#24504a;box-shadow:none}.special li{min-height:36px;border-bottom:1px solid #1b181322}.special li b{font-size:18px}#career .special .stamp{font-size:15px;margin-right:5px}#career .special .stamp.no{color:#9d2f1d;border-color:#9d2f1d}#career .special .stamp.ok{color:#24504a;border-color:#24504a}#career .special .citeline{color:#5a4e35}#career .special .tile{font-size:15px;padding:3px 9px;margin:0}
+.ask-name .when{margin:-5px 0 10px;color:#e2dcc0;font-size:16px}.own a{color:inherit;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}#career .next-acts .gold{color:#1b1813}#career .tile.want{background:var(--sun)}
+@media(prefers-reduced-motion:no-preference){.special{animation:newsprint .45s ease-out}}
+#career .next-acts .gold{flex:1 1 100%;justify-content:center;padding:9px 16px;margin:10px 0 4px}#career .next-acts .gold .ic{color:#1b1813}
+
 @page{size:A4;margin:16mm}
 @media print{
   html,body{min-height:0;background:white!important;color:#151a15!important;margin:0;padding:0;font:11pt/1.55 Pretendard,"NanumGothic",sans-serif}

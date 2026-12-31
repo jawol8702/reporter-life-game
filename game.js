@@ -2878,10 +2878,10 @@ function countUp(root,tick){
 }
 
 // 윤전기 장면. 캔버스에 기계와 쏟아지는 신문을 그리고, 끝에 내 1면이 돌며 날아와 꽂힌다.
-function runPress(stage,{number,front,seconds,sound,done}){
+function runPress(stage,{number,label=`제${number}호`,front,seconds,sound,done}){
   const box=document.createElement('div')
   box.className='printing-now';box.setAttribute('role','status')
-  box.innerHTML=`<canvas aria-hidden="true"></canvas><b>제${number}호 인쇄 중</b><small>누르면 건너뜁니다</small><div class="front-sheet" aria-hidden="true">${front}</div>`
+  box.innerHTML=`<canvas aria-hidden="true"></canvas><b>${label} 인쇄 중</b><small>누르면 건너뜁니다</small><div class="front-sheet" aria-hidden="true">${front}</div>`
   stage.append(box)
   const canvas=box.querySelector('canvas'),g=canvas.getContext('2d'),sheet=box.querySelector('.front-sheet')
   const ink='#0d1b1b',teal='#39726b',mint='#759e8d',gold='#eacb91',brass='#b68045',paper='#fff0bc',red='#c66239'
@@ -3118,9 +3118,17 @@ function steadyNames(boards,slug){
   return last?[...itemsIn(last)].map(([k,x])=>({item:k,name:printedName(x),by:by(last,k)})).filter(x=>x.by>=4&&weeks.every(b=>by(b,x.item))).sort((a,b)=>b.by-a.by):[]
 }
 
+// 주마다 말한 곳의 수를 한 줄 기사 제목으로. 조사를 틀리지 않게 이름 뒤에서 끊는다.
+function headlineOf({name,weeks}){
+  const by=weeks.map(w=>w.by),n=by.length,first=by[0],last=by.at(-1),since=by.findIndex(Boolean),gap=by.slice(since).some((x,i,a)=>!x&&a.slice(i).some(Boolean))
+  const say=n<2?`첫 측정에서 여섯 곳 중 ${last}곳`:!last?`${n-1-by.findLastIndex(Boolean)}주째 어디에도 없다`:gap?'사라졌다 돌아왔다':since===n-1?'새로 이름을 올렸다':since?'뒤늦게 자리를 잡았다'
+    :by.every(x=>x===6)?`${n}주 내내 여섯 곳 모두`:last-first>1?`${first}곳에서 ${last}곳으로 늘었다`:first-last>1?`${first}곳에서 ${last}곳으로 줄었다`:`${n}주째 자리를 지켰다`
+  return `‘${name}’, ${say}`
+}
+
 ;
 // 내가 낸 1면을 1080×1350 그림으로 그린다. 글꼴은 화면에서 쓰는 것을 그대로 쓴다.
-function paperImage({date,headline,question,names,missing,note,serif='serif'}){
+function paperImage({date,headline,question,names=[],missing=[],rows,body='',note,serif='serif'}){
   const c=document.createElement('canvas');c.width=1080;c.height=1350
   const g=c.getContext('2d'),W=c.width,pad=70,sans='Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
   g.fillStyle='#f6e9c6';g.fillRect(0,0,W,c.height)
@@ -3132,6 +3140,13 @@ function paperImage({date,headline,question,names,missing,note,serif='serif'}){
   g.fillStyle='#211f19';g.fillRect(pad,184,W-2*pad,8);g.fillRect(pad,199,W-2*pad,2)
   let y=wrap(headline,`900 64px ${serif}`,pad,290,W-2*pad,80)
   g.fillStyle='#5f5237';y=wrap(question,`600 32px ${sans}`,pad,y,W-2*pad,44)+22
+  // 이름 특보: 주마다 여섯 등불 가운데 몇 개가 켜졌는지
+  if(rows){y+=20
+    for(const {label,by} of rows){g.fillStyle='#211f19';g.font=`800 42px ${sans}`;g.fillText(label,pad,y+44)
+      for(let i=0;i<6;i++){g.beginPath();g.arc(pad+290+i*82,y+29,27,0,7);g.lineWidth=5;g.strokeStyle=i<by?'#24504a':'#a8966c';g.stroke();if(i<by){g.fillStyle='#24504a';g.fill()}}
+      g.fillStyle=by?'#24504a':'#953720';g.font=`900 48px ${sans}`;g.fillText(by+'곳',pad+800,y+46);y+=138}
+    g.fillStyle='#211f19';wrap(body,`600 37px ${sans}`,pad,y+70,W-2*pad,58)
+  }else{
   // 사람 그림: 실은 만큼 채운다. 이름이 적으면 활자를 키워 지면을 채운다.
   const all=names.length+missing.length,few=all<=13,size=few?46:34,tall=few?78:58,step=Math.min(66,(W-2*pad)/all)
   for(let i=0;i<all;i++){const x=pad+i*step+step*.42,on=i<names.length;g.globalAlpha=on?1:.22;g.fillStyle='#24504a';g.beginPath();g.arc(x,y+14,step*.17,0,7);g.fill();g.beginPath();g.arc(x,y+58,step*.31,Math.PI,0);g.fill()}
@@ -3144,6 +3159,7 @@ function paperImage({date,headline,question,names,missing,note,serif='serif'}){
     g.setLineDash([]);y+=tall+36}
   chips(names,'in')
   if(missing.length){g.fillStyle='#953720';g.font=`800 32px ${sans}`;g.fillText('빠진 이름 '+missing.length,pad,y+20);y+=44;chips(missing,'out')}
+  }
   g.fillStyle='#132827';g.fillRect(0,1228,W,122);g.fillStyle='#f2c16e';g.font=`800 36px ${sans}`;g.fillText(note,pad,1282)
   g.fillStyle='#fff0cc';g.font=`600 28px ${sans}`;g.fillText('기자의 인생 · 출처: GenRank.com',pad,1324)
   return c
@@ -3227,14 +3243,18 @@ function mountLife(){
   function askName(){
     const card=(x,i)=>{
       const last=x.weeks.at(-1).by,calm4=last>=4&&x.weeks.every(w=>w.by),swap=calm4?[]:steadyNames(BOARDS,x.slug).filter(y=>y.item!==x.item).slice(0,3),on=watched.some(y=>y.item===x.item&&y.slug===x.slug)
-      return `<article><h3>${linked(x.board,x.name)} <b class="stamp ${calm4?'ok':'no'}">${calm4?'꾸준한 이름':last>1?'지켜볼 이름':'흔들리는 이름'}</b></h3><p>“${html(x.question)}”</p>
-        <ol>${x.weeks.map(w=>`<li><span>${day(w.week)}</span>${lampRow(w.by)}<b>${w.by}곳</b></li>`).join('')}</ol><p><b>${verdict(x)}</b></p>
-        <div class="then">${action('line-'+i,'출처 달린 발표 문장 복사','gold')}${on?`<b class="kept">취재수첩에 담았어요</b>`:action('watch-'+i,'취재수첩에 담기','plain')}${online?`<a href="${rootPath}/e/${encodeURIComponent(x.item)}/">이 이름의 기록</a>`:''}</div>
-        ${swap.length?`<div class="steadier"><p>같은 질문에서 꾸준한 이름으로 바꾸기</p>${swap.map(y=>`<button type="button" data-job="try-${html(y.name)}">${html(y.name)} ${lampRow(y.by)} ${y.by}곳</button>`).join('')}</div>`:''}</article>`}
+      return `<article><div class="special"><div class="front-name">한빛일보<span>이름 특보 · ${day(x.weeks.at(-1).week)}</span></div>
+        <h3>${html(headlineOf(x))}</h3><p class="ask">“${html(x.question)}”</p>
+        <ol>${x.weeks.map(w=>`<li><span>${day(w.week)}</span>${lampRow(w.by)}<b>${w.by}곳</b></li>`).join('')}</ol>
+        <p><b class="stamp ${calm4?'ok':'no'}">${calm4?'꾸준한 이름':last>1?'지켜볼 이름':'흔들리는 이름'}</b> ${verdict(x)}</p>
+        <div class="citeline">원본 ${linked(x.board,x.name)}　출처: GenRank.com</div></div>
+        <div class="next-acts">${action('play-'+i,ic('target')+'<b>이 이름이 걸린 마감 하기</b>','gold')}${action('line-'+i,ic('pen')+'<b>출처 달린 문장 복사</b>')}${action('sheet-'+i,ic('paper')+'<b>1면 저장</b>')}${on?`<b class="kept">취재수첩에 담았어요</b>`:action('watch-'+i,ic('lens')+'<b>취재수첩에 담기</b>')}</div>
+        ${online?`<p class="own"><a href="${rootPath}/e/${encodeURIComponent(x.item)}/">이 기사의 주소</a></p>`:''}
+        ${swap.length?`<div class="steadier"><p>같은 질문에서 꾸준한 이름</p>${swap.map(y=>`<button type="button" data-job="try-${html(y.name)}">${html(y.name)} ${lampRow(y.by)} ${y.by}곳</button>`).join('')}</div>`:''}</article>`}
     const result=!asked?'':found.length?(new Set(found.filter(x=>x.slug===found[0].slug).map(x=>x.item)).size>1?'<p class="empty">비슷한 표기를 모두 보여 드려요. 같은 사람이 다른 표기로 따로 기록됐을 수 있어요.</p>':'')+found.slice(0,3).map(card).join('')+(found.length>3?`<p>${found.length-3}개 더 있어요. 이름을 더 적어 보세요.</p>`:'')
       :`<p class="empty"><b>“${html(asked)}”</b>　저장해 둔 질문 ${new Set(BOARDS.map(b=>b.slug)).size}개의 답에는 없는 이름이에요. 다른 표기로 넣거나 <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener noreferrer">GenRank.com에서 찾아보세요</a>.</p>`
-    return `${notebook()}<form class="ask-name"><label for="ask-name">내일 발표에 쓸 이름, AI가 계속 말할까?</label>
-      <div class="ask-row"><input id="ask-name" name="name" list="ask-names" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="예: 정주영" value="${html(asked)}"><button type="submit">확인</button></div>
+    return `${notebook()}<form class="ask-name"><label for="ask-name">이름을 주면 1면으로 찍어 드려요</label><p class="when">내일 발표에 쓸 이름이라면, 오늘 밤 먼저 취재하세요.</p>
+      <div class="ask-row"><input id="ask-name" name="name" list="ask-names" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="예: 정주영" value="${html(asked)}"><button type="submit">인쇄</button></div>
       <datalist id="ask-names">${allNames.map(n=>`<option value="${html(n)}">`).join('')}</datalist>
       <p class="try">${['정주영','세종대왕','김대중'].filter(n=>allNames.includes(n)).map(n=>action('try-'+n,n,'plain')).join('')}</p>
       ${asked?'':`<div class="odds"><p>${lampRow(1)}<span>한 곳만 말한 이름</span><b>${share(odds.one)}%</b><small>${odds.one[1]}번 중 ${odds.one[0]}번<br>다음 주에 사라짐</small></p><p>${lampRow(4)}<span>네 곳 이상 말한 이름</span><b>${share(odds.many)}%</b><small>${odds.many[1]}번 중 ${odds.many[0]}번<br>다음 주에 사라짐</small></p></div>`}
@@ -3249,7 +3269,13 @@ function mountLife(){
       <h3>분야별 기록</h3><p>${once(b=>[b.category,b.categoryName]).map(([k,q])=>`<a href="${rootPath}/c/${k}/">${html(q)}</a>`).join('')}</p>
       <details class="more"><summary>이름별 기록 ${last.size}개</summary><p class="names">${[...last].sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([k,n])=>`<a href="${rootPath}/e/${encodeURIComponent(k)}/">${html(n)}</a>`).join('')}</p></details></section>`
   }
-  function lookUp(text,quiet){asked=text.trim().slice(0,40);found=traces(BOARDS,asked);if(online)history.replaceState(null,'',rootPath+'/'+(asked?'?name='+encodeURIComponent(asked):''));if(!quiet)foley('paper');render('cover');stage.querySelector('#ask-name').focus({preventScroll:true});stage.querySelector('.ask-name').scrollIntoView({block:'start'})}
+  function lookUp(text,quiet){
+    asked=text.trim().slice(0,40);found=traces(BOARDS,asked)
+    if(online)history.replaceState(null,'',rootPath+'/'+(asked?'?name='+encodeURIComponent(asked):''))
+    const show=()=>{busy=false;render('cover');stage.querySelector('#ask-name').focus({preventScroll:true});(stage.querySelector('.special')??stage.querySelector('.ask-name')).scrollIntoView({block:'start'})}
+    if(quiet||!found.length||calm()){if(!quiet)foley('paper');return show()}
+    busy=true;runPress(stage,{label:'이름 특보',front:`<div class="front-name">한빛일보<span>이름 특보</span></div><h2>${html(headlineOf(found[0]))}</h2><p>${found[0].weeks.map(w=>`${day(w.week)} ${w.by}곳`).join(' · ')}</p>`,seconds:1,sound:foley,done:show})
+  }
   // 첫 화면: 실제로 사라지고 돌아온 이름을 주마다 넘겨 본다.
   function vanished(){
     if(!story)return ''
@@ -3277,14 +3303,14 @@ function mountLife(){
     return online?location.origin+rootPath+'/?'+q:''
   }
   function extraScene(){
-    const {b,pick,done,rival}=extra,first=pick&&b.pages.find(p=>p.letter===pick[0]),has=(p,x)=>p.items.some(y=>y.slug===x.slug)
+    const {b,pick,done,rival,hunt}=extra,hunted=hunt&&printedName(b.pages.flatMap(p=>p.items).find(x=>x.slug===hunt)),first=pick&&b.pages.find(p=>p.letter===pick[0]),has=(p,x)=>p.items.some(y=>y.slug===x.slug)
     const now=pick.length===2?tally(b,pick):null,weeks=weeksOf(BOARDS,b.slug).map(x=>x.week)
     const people=(k,n)=>`<div class="folk" role="img" aria-label="${n}명 가운데 ${k}명 실림">${Array.from({length:n},(_,i)=>`<i class="${i<k?'in':''}">${glyph('person')}</i>`).join('')}<b>${k}<small>/${n}</small></b></div>`
     if(done){
       const steady=now.kept.filter(([k])=>trail(b,k).every(Boolean)),shaky=now.kept.filter(([k])=>!trail(b,k).every(Boolean)),theirs=rival&&tally(b,rival)
       const chip=([k,n])=>linked(b,n,'',dots(trail(b,k)))
       return `<section class="extra done"><div class="dateline">한빛일보　 /　 호외　 /　 ${day(b.week)} 측정</div>
-        <h2>${now.kept.length}명을 실은 호외</h2>${people(now.kept.length,now.total)}
+        <h2>${now.kept.length}명을 실은 호외</h2>${hunted?`<p class="duel"><b class="stamp ${now.kept.some(([k])=>k===hunt)?'ok':'no'}">${now.kept.some(([k])=>k===hunt)?'실었다':'놓쳤다'}</b> ${html(hunted)}</p>`:''}${people(now.kept.length,now.total)}
         ${theirs?`<p class="duel"><b class="stamp ${now.kept.length>=theirs.kept.length?'ok':'no'}">${now.kept.length>theirs.kept.length?'내가 이겼다':now.kept.length===theirs.kept.length?'비겼다':'친구가 이겼다'}</b> 나 ${[...pick].sort().join('')} ${now.kept.length}명　·　친구 ${rival} ${theirs.kept.length}명</p>`:''}
         <div class="call-paper">${weeks.length>1?`<p><b>${weeks.length}주 내내 나온 이름 ${steady.length}</b></p><div class="tiles">${steady.map(chip).join('')}</div>
         ${shaky.length?`<p><b>빠진 주가 있는 이름 ${shaky.length}</b>　발표에 쓰기 전에 눌러서 확인하세요</p><div class="tiles">${shaky.map(chip).join('')}</div>`:''}`:`<div class="tiles">${now.kept.map(chip).join('')}</div>`}
@@ -3292,10 +3318,10 @@ function mountLife(){
         <div class="next-acts">${action('extra-save',ic('paper')+'<b>그림으로 저장</b>')}${action('extra-dare',ic('crowd')+'<b>친구에게 도전</b>')}${action('extra-cite',ic('pen')+'<b>출처와 함께 복사</b>')}</div>
         <p class="said" role="status">${html(extra.note)}</p>
         ${action('extra-again','다시 고르기','plain')}${action('phone',records.length?'내 인생 이어하기　→':'기자의 인생 시작하기　→','gold')}</section>`}
-    return `<section class="extra"><div class="dateline">한빛일보　 /　 ${edge}</div>
-      <h2>${rival?`친구는 ${tally(b,rival).kept.length}명을 실었다. 나는?`:'내일 발표에 쓸 이름, 두 장만 고른다면?'}</h2><p class="ask">“${html(b.question)}”</p>
+    return `<section class="extra"><div class="dateline">한빛일보　 /　 ${b.week===latest?edge:day(b.week)+' 호외'}</div>
+      <h2>${rival?`친구는 ${tally(b,rival).kept.length}명을 실었다. 나는?`:hunted?`‘${html(hunted)}’, 두 장 안에 실을 수 있을까?`:'원고 두 장으로 몇 명을 살릴까?'}</h2><p class="ask">“${html(b.question)}”</p>
       <div class="wire-stack">${b.pages.map(p=>{const on=pick.includes(p.letter),shade=first&&p!==first&&(on||pick.length===1),fresh=shade?p.items.filter(x=>!has(first,x)).length:0
-        return `<button type="button" class="wire ${on?'placed':''}" data-job="x-${p.letter}" aria-pressed="${on}"><span class="wire-tag"><b>${p.letter}</b><span class="by">${html(p.service)}</span>${shade?`<strong class="fresh">+${fresh}명</strong>`:`<i>${ic('person','실은 사람')}${p.items.length}</i>`}</span><span class="tiles">${p.items.map(x=>tile(printedName(x),shade&&has(first,x)?'dim':'')).join('')}</span></button>`}).join('')}</div>
+        return `<button type="button" class="wire ${on?'placed':''}" data-job="x-${p.letter}" aria-pressed="${on}"><span class="wire-tag"><b>${p.letter}</b><span class="by">${html(p.service)}</span>${shade?`<strong class="fresh">+${fresh}명</strong>`:`<i>${ic('person','실은 사람')}${p.items.length}</i>`}</span><span class="tiles">${p.items.map(x=>tile(printedName(x),(shade&&has(first,x)?'dim ':'')+(x.slug===hunt?'want':''))).join('')}</span></button>`}).join('')}</div>
       ${sourceFor(b)}<div class="rack ready"><div class="forecast">${now?people(now.kept.length,now.total):`<b>${pick?'한 장 더!':'두 장을 골라요'}</b>`}</div>${action('extra-print',art('lever')+'<b>인쇄하기</b>','lever',!now)}</div></section>`
   }
   function extraPaper(){
@@ -3843,7 +3869,7 @@ function mountLife(){
     if(calm()){foley('print',.5);done()}
     else runPress(stage,{number,front,seconds:[1,10,18].includes(number)?2.4:1.5,sound:foley,done})
   }
-  stage.addEventListener('submit',e=>{e.preventDefault();lookUp(new FormData(e.target).get('name')??'')})
+  stage.addEventListener('submit',e=>{e.preventDefault();if(!busy)lookUp(new FormData(e.target).get('name')??'')})
   // 그리다 멈추면 빈 화면으로 두지 않는다. 낸 신문은 이미 저장돼 있다.
   window.addEventListener('error',e=>{
     if(!e.error||stage.hidden||stage.querySelector('.crash'))return
@@ -3859,6 +3885,8 @@ function mountLife(){
     if(key==='page-dare'){const b=run[records.length-1],p=book().pair,t=tally(b,p),q='extra='+encodeURIComponent(boardKey(b))+'&p='+p
       copyText(`나는 AI 원고 두 장으로 ${t.total}명 가운데 ${t.kept.length}명을 실었다. 너는? ${online?location.origin+rootPath+'/?'+q:'기자의 인생 · '+b.week+' · '+b.question}`).then(said);return}
     if(key.startsWith('try-'))return lookUp(key.slice(4))
+    if(key.startsWith('play-')){const x=found[+key.slice(5)];openExtra(x.board);extra.hunt=x.item;render('extra');return scrollTo(0,0)}
+    if(key.startsWith('sheet-')){const x=found[+key.slice(6)];sharePaper(paperImage({date:'이름 특보 · '+x.weeks.at(-1).week+' 측정',headline:headlineOf(x),question:x.question,rows:x.weeks.map(w=>({label:day(w.week),by:w.by})),body:verdict(x),note:'AI 서비스 여섯 곳 가운데 이 이름을 말한 곳',serif:getComputedStyle(stage).getPropertyValue('--serif')||'serif'}),`한빛일보-${x.name}.png`).then(said);return}
     if(key.startsWith('line-')){copyText(sentence(found[+key.slice(5)])).then(said);return}
     if(key.startsWith('watch-')){const x=found[+key.slice(6)],w=x.weeks.at(-1);watched=[{item:x.item,slug:x.slug,name:x.name,week:w.week,by:w.by},...watched].slice(0,12);keepWatch();foley('drop');render('cover');stage.querySelector('.kept').scrollIntoView({block:'nearest'});return}
     if(key.startsWith('unwatch-')){watched.splice(+key.slice(8),1);keepWatch();foley('paper');return render('cover')}
