@@ -10,11 +10,12 @@ export function weeksOf(boards,slug){
 }
 const itemsIn=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,x]))
 
+// by는 그 주에 이름을 말한 서비스 수. 한 곳만 부르던 이름이 빠진 것을 여섯 곳이 지운 것처럼 말하지 않기 위해 함께 보여 준다.
 export function vanishing(boards,slug){
   const weeks=weeksOf(boards,slug)
   if(weeks.length<2)return null
   const sets=weeks.map(itemsIn),first=[...sets[0].values()]
-  const names=first.map(x=>({slug:x.slug,name:printedName(x),seen:sets.map(s=>s.has(x.slug))}))
+  const names=first.map(x=>({slug:x.slug,name:printedName(x),seen:sets.map(s=>s.has(x.slug)),by:weeks.map(b=>b.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).length)}))
   const gone=names.filter(x=>!x.seen[1]),back=gone.filter(x=>x.seen.slice(2).some(Boolean))
   return {slug,question:weeks[0].question,weeks:weeks.map(b=>b.week),boards:weeks,names,gone,back,stayed:names.filter(x=>x.seen.every(Boolean))}
 }

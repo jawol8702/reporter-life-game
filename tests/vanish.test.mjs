@@ -22,6 +22,9 @@ test('한 주만 잰 질문에는 사라짐을 말하지 않고, 자취는 주�
   const s=vanishStory(boards)
   assert.deepEqual(presence(boards,s.slug,s.back[0].slug),[true,false,true])
   assert.equal(weeksOf(boards,s.slug).length,3)
+  // 사라진 다섯은 첫 주에도 한 곳만 말했다. 여섯 곳이 함께 지운 것처럼 적지 않는다.
+  assert.deepEqual(s.gone.map(x=>x.by[0]),[1,1,1,1,1])
+  assert.deepEqual(s.names.find(x=>x.name==='세종대왕').by,[6,6,6])
 })
 test('호외는 가장 새 주의, 두 장에 다 담기지 않는 판이다',()=>{
   const b=extraBoard(boards),{best,total}=solve(b)

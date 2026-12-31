@@ -131,7 +131,7 @@ function vanishNote(v) {
   if (!v?.gone.length) return ''
   const later = v.weeks.slice(2)
   return `<section><h2>일주일 뒤, ${v.names.length}명 가운데 ${v.gone.length}명이 사라졌다</h2>
-    <p>${v.weeks[0]}에 AI 서비스 여섯 곳에 “${esc(v.question)}”라고 물었을 때 나온 이름은 ${v.names.length}개입니다. ${v.weeks[1]}에 같은 질문을 하자 여섯 곳 모두의 답에서 빠진 이름이 있었습니다: ${nameLinks(v.gone)}.</p>
+    <p>${v.weeks[0]}에 AI 서비스 여섯 곳에 “${esc(v.question)}”라고 물었을 때 나온 이름은 ${v.names.length}개입니다. ${v.weeks[1]}에 같은 질문을 하자 여섯 곳 모두의 답에서 빠진 이름이 있었습니다: ${nameLinks(v.gone)}.${v.gone.every(x => x.by[0] === 1) ? ' 모두 첫 주에 여섯 곳 가운데 한 곳에서만 나온 이름입니다.' : ''}</p>
     ${later.length ? `<p>${v.back.length ? `그 가운데 ${later.at(-1)}까지 다시 나온 이름은 이렇습니다: ${nameLinks(v.back)}.` : `${later.at(-1)}까지 다시 나온 이름은 없습니다.`} ${v.weeks.length}주 내내 나온 이름은 ${v.stayed.length}개입니다.</p>` : ''}
     <p>서비스마다 한 주에 한 번 측정한 답이며, GenRank.com 원본 주소가 같으면 같은 이름으로 셌습니다. 사라진 까닭은 이 자료로 알 수 없습니다. 출처: <a href="${source}/q/${v.slug}">GenRank.com</a></p></section>`
 }

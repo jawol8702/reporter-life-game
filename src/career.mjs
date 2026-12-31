@@ -34,13 +34,13 @@ function mountLife(){
   function vanished(){
     if(!story)return ''
     const w=story.weeks,cut=story.names.filter(x=>step&&x.seen[step-1]&&!x.seen[step]).length,come=story.names.filter(x=>step&&!x.seen[step-1]&&x.seen[step]).length
-    const say=!step?`AI 여섯 곳이 꼽은 ${story.names.length}명`:come&&cut?`${come}명이 돌아오고, ${cut}명이 또 사라졌다`:come?`${come}명이 돌아왔다`:cut?`일주일 뒤, ${cut}명이 여섯 곳 모두에서 사라졌다`:'그대로 남았다'
+    const say=!step?`AI 여섯 곳이 꼽은 ${story.names.length}명`:come&&cut?`${come}명이 돌아오고, ${cut}명이 또 사라졌다`:come?`${come}명이 돌아왔다`:cut?`일주일 뒤, ${cut}명이 사라졌다`:'그대로 남았다'
     const last=step===w.length-1
     return `<section class="vanish" aria-label="실제로 사라진 이름"><p class="when">${w.map((x,i)=>`<span class="${i===step?'now':''}">${day(x)}</span>`).join('')}</p>
-      <h2 aria-live="polite">${say}</h2><p class="ask">“${html(story.question)}”</p>
-      <div class="roll">${story.names.map(x=>linked(story.boards[0],x.name,(x.seen[step]?'':'lost ')+(step&&x.seen[step]&&!x.seen[step-1]?'came':''))).join('')}</div>
+      <h2 aria-live="polite">${say}</h2><p class="ask">${step===1&&story.gone.every(x=>x.by[0]===1)?`${cut}명 모두 AI 여섯 곳 가운데 한 곳만 부르던 이름`:`“${html(story.question)}”`}</p>
+      <div class="roll">${story.names.map(x=>linked(story.boards[0],x.name,(x.seen[step]?'':'lost ')+(step&&x.seen[step]&&!x.seen[step-1]?'came':''),x.seen[step]?`<small class="by">${x.by[step]}곳</small>`:'')).join('')}</div>
       ${last?`<div class="vanish-end">${action('extra','이번 주 호외 만들기　→','gold')}${action('week','처음 주로','plain')}</div>`:action('week','일주일 뒤에는?　→','gold')}
-      <details class="more"><summary>어떻게 셌나요?</summary><p>AI 서비스 여섯 곳에 주마다 한 번씩 같은 질문을 한 측정값입니다. 여섯 곳 가운데 한 곳에라도 나오면 남은 것으로, GenRank.com 원본 주소가 같으면 같은 이름으로 셌습니다. 왜 사라졌는지는 이 자료로 알 수 없습니다.</p></details>
+      <details class="more"><summary>어떻게 셌나요?</summary><p>AI 서비스 여섯 곳에 주마다 한 번씩 같은 질문을 한 측정값입니다. 여섯 곳 가운데 한 곳에라도 나오면 남은 것으로, GenRank.com 원본 주소가 같으면 같은 이름으로 셌습니다. 이름 옆 숫자는 그 이름을 말한 서비스 수입니다. 왜 사라졌는지는 이 자료로 알 수 없습니다.</p></details>
       <div class="citeline">출처: ${archiveLink({...story.boards[0],question:'GenRank.com · '+w[step]+' 측정'})}</div></section>`
   }
   // ---- 호외: 원고 여섯 장 가운데 두 장, 한 판으로 끝난다
@@ -496,12 +496,12 @@ function mountLife(){
       ${memory.length<3?action('rewind',art('lever')+'손잡이 되감기'+(memory.length?'　'+memory.length+' / 3':''),'reverse'):`<h3>책상 위에 남길 신문 한 장은?</h3>${memory.map(k=>action('remember-'+k,`제${k+1}호　${html(records[k].headline)}`,'keep-cut')).join('')}`}
       </section></div>`
   }
-  // AI가 지운 이름과 내가 실은 이름을 나란히 놓는다.
+  // AI의 답에서 사라진 이름과 내가 실은 이름을 나란히 놓는다.
   function wiped(){
     if(!story)return ''
     const mine=new Set(records.flatMap((r,i)=>run[i].slug===story.slug?r.kept.map(x=>itemNamed(run[i],x)?.slug):[])),kept=story.gone.filter(x=>mine.has(x.slug))
-    return `<section class="wiped"><h3>AI가 지운 ${story.gone.length}명, 내가 실은 ${kept.length}명</h3><div class="roll">${story.gone.map(x=>linked(story.boards[0],x.name,mine.has(x.slug)?'came':'lost')).join('')}</div>
-      <p class="citeline">${day(story.weeks[0])}에 나왔다가 ${day(story.weeks[1])}에는 여섯 곳 모두에서 빠진 이름　출처: ${archiveLink({...story.boards[1],question:'GenRank.com · '+story.weeks[1]+' 측정'})}</p></section>`
+    return `<section class="wiped"><h3>AI의 답에서 사라진 ${story.gone.length}명, 내가 실은 ${kept.length}명</h3><div class="roll">${story.gone.map(x=>linked(story.boards[0],x.name,mine.has(x.slug)?'came':'lost')).join('')}</div>
+      <p class="citeline">${day(story.weeks[0])}에 나왔다가 ${day(story.weeks[1])}에는 어느 곳에서도 나오지 않은 이름　출처: ${archiveLink({...story.boards[1],question:'GenRank.com · '+story.weeks[1]+' 측정'})}</p></section>`
   }
   function pagePaper(i){
     const r=records[i],b=run[i]

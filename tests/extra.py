@@ -15,7 +15,7 @@ try:
             t.goto(Path('기자의 인생.html').resolve().as_uri())
             # 원본 측정값 그대로: 13명 → 5명 사라짐 → 3명 돌아옴
             assert '13명' in t.inner_text('.vanish h2') and t.locator('.roll a.tile').count()==13 and not t.locator('.roll .lost').count()
-            go('week');assert '5명' in t.inner_text('.vanish h2') and t.locator('.roll .lost').count()==5 and '2026-12-20' in t.inner_text('.vanish .citeline')
+            go('week');assert '한 곳만 부르던' in t.inner_text('.vanish .ask') and '5명' in t.inner_text('.vanish h2') and t.locator('.roll .lost').count()==5 and '2026-12-20' in t.inner_text('.vanish .citeline')
             go('week');assert '3명이 돌아오고' in t.inner_text('.vanish h2') and t.locator('.roll .came').count()==3
             assert all('genrank.com/ko-kr/e/' in h for h in t.locator('.roll a').evaluate_all('a=>a.map(x=>x.href)'))
             assert '출처: GenRank.com' in t.inner_text('.vanish')
