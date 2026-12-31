@@ -36,8 +36,8 @@ with sync_playwright() as p:
     t.keyboard.press('Enter');t.wait_for_timeout(200);assert t.saved()==1
     t.locator('.newsstand').wait_for();assert not t.locator('.printing-now').count()
     t.wait_for_timeout(1700);shown=t.inner_text('.newsstand .cash-row')
-    t.go('next');t.go('answer');cash=t.inner_text('.folio-top').split('운영비 ')[1].split('만')[0]
-    assert f'운영비 {cash}만 원' in shown,(shown,cash)
+    t.go('next');t.go('answer');cash=t.inner_text('.folio-top [data-job="why-coin"]').strip()
+    assert cash.endswith('만') and shown.strip().startswith(cash),(shown,cash)
     t.go('C');t.go('D');t.go('print');t.wait_for_timeout(500);t.locator('.printing-now').click()
     t.locator('.newsstand').wait_for(timeout=600);assert t.saved()==2,'눌러서 건너뛴다'
     assert not t.errors,t.errors;print('PC 끌어 놓기와 건너뛰기 passed',flush=True);t.close()

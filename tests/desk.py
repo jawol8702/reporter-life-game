@@ -27,7 +27,7 @@ with sync_playwright() as p:
             def hidden(step):
                 # 인쇄 전에는 돈과 평판의 방향만 보인다.
                 for s in ('.forecast .cash-row','.toolshelf'):
-                    text=t.inner_text(s).replace('운영비 20만 필요','')
+                    text=t.inner_text(s).replace('20만 필요','')
                     assert not re.search(r'\d',text) and re.search('[↑↓→]',text),(where,step,s,text)
                 assert '예상 조회' not in t.inner_text('.typesetter') and not t.locator('.trade-list,.cost-line').count(),(where,step)
             def in_view(step):
@@ -51,7 +51,7 @@ with sync_playwright() as p:
             btn('honest').click();t.locator('.helpers summary').click();btn('to-print').click();t.wait_for_timeout(50)
             in_view('두 장')
             hidden('두 장')
-            assert re.search(r'겹친 \d+개는 한 번만',t.inner_text('.galley')) or issue==10
+            assert re.search(r'겹친 \d+',t.inner_text('.galley')) and t.locator('.folk .in').count()
             before=t.inner_text('.forecast')
             btn('type').click()
             in_view('제목 변경')
@@ -89,8 +89,8 @@ with sync_playwright() as p:
             assert t.locator('.wire.placed').evaluate_all('a=>a.map(x=>x.dataset.job).join("")')=='CD'
             btn('print').click()
             assert t.locator('.newsstand').is_visible() and not errors,(where,errors)
-            assert re.search(r'순수입\s*[+-]?\d+만',t.inner_text('.newsstand .forecast')),where
-            assert '최대' in t.inner_text('.street-bottom')
+            assert re.search(r'[+-]?\d+만',t.locator('.newsstand .res strong').first.inner_text()),where
+            assert re.search(r'이름 \d+/\d+',t.inner_text('.street-bottom')),where
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
     # 새로고침하거나 표지에 다녀와도 마감 시각은 그대로고, 인쇄하면 다음 호가 새로 시작한다.
@@ -128,8 +128,15 @@ with sync_playwright() as p:
     assert set(t.locator('.wire.placed').evaluate_all('a=>a.map(x=>x.dataset.job)'))=={'C','D'} and not errors,errors
     go('swap-BD');go('lens');go('swap-CD');assert not errors and t.locator('[data-job="lens"]').is_disabled(),errors
     # 탐사를 고른 뒤 한 장을 빼도 멈추지 않고, 다시 두 장이 되면 살릴 이름을 고를 수 있다.
-    go('swap-BD');go('lens');go('slot0');assert not errors and t.locator('.wire.placed').count()==1 and not t.locator('#rescue').count(),errors
-    go('B' if t.locator('.wire.placed').get_attribute('data-job')=='D' else 'D');assert not errors and t.locator('#rescue').count()==1,errors
+    go('swap-BD');go('lens');go('slot0');assert not errors and t.locator('.wire.placed').count()==1 and not t.locator('.pick-ghost').count(),errors
+    go('B' if t.locator('.wire.placed').get_attribute('data-job')=='D' else 'D');assert not errors and t.locator('.pick-ghost .on').count()==1,errors
+    # 빠진 이름 조각을 누르면 그 사람을 취재한다.
+    last=t.locator('.pick-ghost button').last;name=last.inner_text();last.click();assert t.locator('.pick-ghost .on').inner_text()==name and not errors,errors
+    # 한 장을 고르면 다른 원고에 새로 실릴 사람 수가 뜨고 겹치는 이름은 흐려진다.
+    go('slot0');assert t.locator('.fresh').count()==5 and t.locator('.wire:not(.placed) .dim').count()
+    # 게이지를 누르면 뜻을 한 줄로 알려 주고 다시 누르면 닫힌다.
+    go('why-heart');assert '구독' in t.inner_text('.why');go('why-heart');assert not t.locator('.why').count()
+    go('swap-BD')
     assert t.locator('[data-job="print"]').is_enabled();go('print');t.locator('.newsstand').wait_for();assert not errors,errors
     print('본 조합 되돌리기 passed',flush=True);t.close()
     # 전부 실은 지면에 이름이 없다고 하지 않는다. 신뢰가 떨어진 이유인 편지를 말한다.
@@ -144,8 +151,8 @@ with sync_playwright() as p:
     go('phone');go('answer') if t.locator('[data-job="answer"]').count() else (go('next'),go('answer'))
     assert '제8호' in t.inner_text('.folio-top'),t.inner_text('.folio-top')
     go('B');go('F');arrows=lambda:[re.sub(r'.*?([↑↓→]+)$',r'\1',x) for x in t.locator('.forecast .cash-row span').all_inner_texts() if re.search('[↑↓→]',x)]
-    before=arrows();t.locator('.helpers summary').click();go('call-press');go('promise');assert '발행 후 확인' in t.inner_text('.forecast') and arrows()==before,(before,arrows())
-    go('print');line=t.inner_text('.street-art p')
+    before=arrows();t.locator('.helpers summary').click();go('call-press');go('promise');assert '인쇄 뒤 확인' in t.inner_text('.forecast') and arrows()==before,(before,arrows())
+    go('print');line=t.inner_text('.street-art p');t.locator('.unfold summary').click()
     assert '빠진 이름　없음' in t.inner_text('.cutting') and '편지' in line and '이불' in line,line
     print('편지와 약속 비밀 passed',line,flush=True)
     browser.close()

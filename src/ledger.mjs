@@ -192,12 +192,12 @@ function lifeCalls(records,rules=11){
     const full=base+level,reward=overtime?Math.max(2,full-8):Math.max(1,full-4*asked)
     const suffix=unit==='현금'?'만 원':''
     const effect=(overtime?'연속 동행으로 지원금 8만 원 감소. ':asked&&reward<full?'최근 세 호에 '+asked+'번 부탁해 보상 '+(full-reward)+' 감소. ':'')+(id==='ads'?'지정 원고를 빼고 ‘광고 받기’를 눌러야 계약됩니다. ':'')+condition+' 시 '+unit+' +'+reward+suffix+', 어기면 −'+loss+suffix+' · 인맥 ±1'
-    return {id,name,line,effect,check,unit,reward,loss,suffix}
+    return {id,name,line,effect,condition,check,unit,reward,loss,suffix}
   })
 }
 
 export function contactsFor(records){
-  return lifeCalls(records).map(({id,name,line,effect})=>({id,name,line,effect}))
+  return lifeCalls(records).map(({id,name,line,effect,condition,unit,reward,loss})=>({id,name,line,effect,condition,unit,reward,loss}))
 }
 
 export function rivalCalls(n){

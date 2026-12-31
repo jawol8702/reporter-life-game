@@ -59,7 +59,7 @@ export function payReview(records,choices=[]){
     ]
     const deal=offers.find(o=>o.available&&Array.isArray(choices)&&o.key===choices[start/3])
     if(!deal){
-      state.review={promoted,role:state.role,reason,settled,bonus,offers}
+      state.review={promoted,role:state.role,reason,facts:{trust,threshold,goals,extra:calls+reports},settled,bonus,offers}
       break
     }
     pending=null

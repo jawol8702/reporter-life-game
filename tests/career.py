@@ -38,14 +38,14 @@ with sync_playwright() as p:
             for letter in pair:go(letter)
             if not i:
                 if width<=390:
-                    assert '수록 9' in t.inner_text('.desk-jump') and '누락 4' in t.inner_text('.desk-jump')
+                    assert '실림 9' in t.inner_text('.desk-jump') and '빠짐 4' in t.inner_text('.desk-jump')
                     for job,target in [('to-copy','.wires'),('to-print','.typesetter')]:
                         go(job)
                         # 1호는 화면이 짧아 맨 아래에서 멈춘다. 이때는 조판대 전체가 보여야 한다.
                         top=t.locator(target).bounding_box()['y']
                         end=t.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-1")
                         assert 0<=top<160 or end and top<300 and btn('print').bounding_box()['y']<760,(width,job,top,end)
-                assert '겹친 5개는 한 번만' in t.inner_text('.galley')
+                assert '겹친 5' in t.inner_text('.galley') and t.locator('.folk .in').count()==9
                 old=t.inner_text('.forecast')
                 go('type')
                 assert t.inner_text('.forecast')!=old
@@ -68,12 +68,13 @@ with sync_playwright() as p:
             if not i:shot('desk')
             go('print')
             assert t.locator('.newsstand').is_visible()
-            assert '영향력' in t.inner_text('.newsstand')
+            assert t.locator('.newsstand [aria-label="영향력"]').count()
+            if width<=700:t.locator('.unfold summary').click()
             if i==1:assert '신사임당' in t.inner_text('.follow-cut')
             assert '출처 GenRank.com' in t.inner_text('.newsstand')
             assert f'오늘 제 {i+1} 호' in t.text_content('.street-art')
             if i==9:
-                assert '되살린 이름' in t.inner_text('.cutting')
+                assert '되살림' in t.inner_text('.cutting')
                 assert '신사임당' in t.inner_text('.street-art')
                 shot('return')
             if i==5:assert '①' not in t.inner_text('.cutting')
@@ -106,7 +107,7 @@ with sync_playwright() as p:
                     go(key)
                     if i<17:assert '약정' in btn('sign').inner_text()
                 if i<17:assert '후속란 제외' in t.inner_text('.offers')
-                chosen=t.locator('.offer[aria-pressed="true"] b').inner_text().split('✓')[0].strip()
+                chosen=t.locator('.offer[aria-pressed="true"] b').inner_text().split('✓')[0].strip().split('　')[0]
                 go('sign')
                 if i<17:assert chosen in t.inner_text('.after-hours')
                 if i==2 and width!=320:

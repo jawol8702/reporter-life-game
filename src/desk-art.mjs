@@ -223,3 +223,25 @@ function portraitArt(id){
     <path d="${dots}" stroke-dasharray=".1 3" stroke-width="1" opacity=".22"/>
   </svg>`
 }
+
+// 글 대신 쓰는 작은 기호. 색은 글자색을 따르고, 뜻은 쓰는 쪽에서 aria-label로 붙인다.
+function glyph(kind){
+  const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'
+  const shapes={
+    coin:`<circle cx="12" cy="12" r="9.5" ${line}/><path d="M7 9l2.4 7L12 10.4 14.6 16 17 9M6 12.4h12" ${line}/>`,
+    heart:'<path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.6 4.8 4.8 0 0 1 21 8.8C21 15 12 20.5 12 20.5Z"/>',
+    horn:`<path d="M3 9.5v5h3.6L15 19V5L6.6 9.500Z"/><path d="M18 9q2 3 0 6M20.5 6.500q3.5 5.5 0 11" ${line}/>`,
+    target:`<circle cx="12" cy="12" r="9.5" ${line}/><circle cx="12" cy="12" r="5.2" ${line}/><circle cx="12" cy="12" r="1.8"/>`,
+    lens:`<circle cx="10.5" cy="10.5" r="6.5" ${line}/><path d="M15.5 15.5 21 21" ${line} stroke-width="3.4"/>`,
+    mail:`<path d="M3 6h18v12.500H3Z M3 6.500l9 7 9-7" ${line}/>`,
+    paper:`<path d="M4 4h13v16H6a2 2 0 0 1-2-2ZM17 8h3v10a2 2 0 0 1-2 2" ${line}/><path d="M7 8h7M7 12h7M7 16h4" ${line}/>`,
+    person:'<circle cx="12" cy="7.5" r="4.2"/><path d="M4 21c0-5 3.2-8 8-8s8 3 8 8Z"/>',
+    back:`<path d="M5 9h9a5 5 0 0 1 0 10H8M5 9l4-4M5 9l4 4" ${line}/>`,
+    home:'<path d="M12 3 2.5 11H5v9.500h5V15h4v5.500h5V11h2.500Z"/>',
+    crowd:'<circle cx="8" cy="8.5" r="3.2"/><circle cx="16.5" cy="8.5" r="3.2"/><path d="M2 19.500c0-4 2.4-6.3 6-6.300s6 2.3 6 6.300ZM15 19.500c0-2.4-.6-4.3-1.7-5.7.900-.4 2-.6 3.2-.6 3.5 0 5.5 2.3 5.5 6.300Z"/>',
+    pen:`<path d="M4 20l1.2-5L16 4.200a2.3 2.3 0 0 1 3.6 3.600L9 18.800Z" ${line}/>`,
+    two:`<path d="M3 5h9v13H3Z" ${line}/><path d="M12 8h9v13h-9Z" ${line}/><path d="M5.5 9h4M5.5 12h4M14.5 12h4M14.5 15h4" ${line} stroke-width="1.6"/>`,
+    overlap:`<circle cx="9" cy="12" r="6.5" ${line}/><circle cx="15" cy="12" r="6.5" ${line}/><path d="M12 6.300a6.5 6.5 0 0 1 0 11.4 6.5 6.5 0 0 1 0-11.400Z"/>`
+  }
+  return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${shapes[kind]}</svg>`
+}

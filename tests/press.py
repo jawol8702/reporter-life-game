@@ -12,8 +12,6 @@ PRESS="""async seed=>{let s=seed;const rnd=()=>(s=s*16807%2147483647)/2147483647
  for(const k of ['phone','next','answer']){q(k)?.click();await wait(15)}
  if(!q('A'))return {log:['책상에 닿지 못함'],printed:-1};
  for(let i=0;i<60;i++){
-  const sel=document.querySelector('#rescue');
-  if(sel&&rnd()<.15){sel.selectedIndex=Math.floor(rnd()*sel.options.length);sel.dispatchEvent(new Event('change',{bubbles:true}));log.push('rescue')}
   const open=document.querySelector('dialog[open]'),a=[...document.querySelectorAll('#career [data-job]:not(:disabled)')].filter(e=>!['exit','print','audio','to-copy','to-print'].includes(e.dataset.job)&&(!open||e.closest('dialog')));
   const e=a[Math.floor(rnd()*a.length)];log.push(e.dataset.job);e.click();await wait(3)}
  q('hangup')?.click();await wait(10);
