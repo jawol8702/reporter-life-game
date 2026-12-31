@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jawol8702.github.io/reporter-life-game/sitemap.xml
