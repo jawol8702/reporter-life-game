@@ -24,6 +24,64 @@ function mountLife(){
   const gain=(k,n)=>`<span class="gain ${n<0?'minus':'plus'}">${ic(k,units[k])}${n<0?'−':'+'}${Math.abs(n)}${k==='coin'?'만':''}</span>`
   const prizeTag=prize=>{const [,n]=prize.match(/\+(\d+)/);return gain(prize.includes('운영비')?'coin':'heart',+n)}
   const tile=(name,cls='')=>`<span class="tile ${cls}">${html(name)}</span>`
+  // 실은 이름과 빠진 이름은 GenRank.com의 그 이름 기록으로 이어진다.
+  const itemNamed=(b,name)=>b.pages.flatMap(p=>p.items).find(x=>printedName(x)===name)
+  const linked=(b,name,cls='',extra='')=>{const x=itemNamed(b,name);return x?`<a class="tile ${cls}" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(x.slug)}" rel="noopener noreferrer" target="_blank">${html(name)}${extra}</a>`:tile(name,cls)}
+  const day=week=>`${+week.slice(5,7)}월 ${+week.slice(8)}일`
+  const story=vanishStory(BOARDS)
+  let step=0
+  // 첫 화면: 실제로 사라지고 돌아온 이름을 주마다 넘겨 본다.
+  function vanished(){
+    if(!story)return ''
+    const w=story.weeks,cut=story.names.filter(x=>step&&x.seen[step-1]&&!x.seen[step]).length,come=story.names.filter(x=>step&&!x.seen[step-1]&&x.seen[step]).length
+    const say=!step?`AI 여섯 곳이 꼽은 ${story.names.length}명`:come&&cut?`${come}명이 돌아오고, ${cut}명이 또 사라졌다`:come?`${come}명이 돌아왔다`:cut?`일주일 뒤, ${cut}명이 여섯 곳 모두에서 사라졌다`:'그대로 남았다'
+    const last=step===w.length-1
+    return `<section class="vanish" aria-label="실제로 사라진 이름"><p class="when">${w.map((x,i)=>`<span class="${i===step?'now':''}">${day(x)}</span>`).join('')}</p>
+      <h2 aria-live="polite">${say}</h2><p class="ask">“${html(story.question)}”</p>
+      <div class="roll">${story.names.map(x=>linked(story.boards[0],x.name,(x.seen[step]?'':'lost ')+(step&&x.seen[step]&&!x.seen[step-1]?'came':''))).join('')}</div>
+      ${last?`<div class="vanish-end">${action('extra','이번 주 호외 만들기　→','gold')}${action('week','처음 주로','plain')}</div>`:action('week','일주일 뒤에는?　→','gold')}
+      <details class="more"><summary>어떻게 셌나요?</summary><p>AI 서비스 여섯 곳에 주마다 한 번씩 같은 질문을 한 측정값입니다. 여섯 곳 가운데 한 곳에라도 나오면 남은 것으로, GenRank.com 원본 주소가 같으면 같은 이름으로 셌습니다. 왜 사라졌는지는 이 자료로 알 수 없습니다.</p></details>
+      <div class="citeline">출처: ${archiveLink({...story.boards[0],question:'GenRank.com · '+w[step]+' 측정'})}</div></section>`
+  }
+  // ---- 호외: 원고 여섯 장 가운데 두 장, 한 판으로 끝난다
+  let extra=null
+  const boardKey=b=>b.week+'~'+b.slug
+  function openExtra(b,rival=null){extra={b,pick:'',done:false,rival,note:''};return render('extra')}
+  const tally=(b,pair)=>{const m=new Map();for(const p of b.pages)for(const x of p.items)if(!m.has(x.slug))m.set(x.slug,printedName(x))
+    const on=new Set(b.pages.filter(p=>pair.includes(p.letter)).flatMap(p=>p.items.map(x=>x.slug)))
+    return {kept:[...m].filter(([k])=>on.has(k)),missing:[...m].filter(([k])=>!on.has(k)),total:m.size}}
+  const trail=(b,slug)=>presence(BOARDS,b.slug,slug)
+  const dots=t=>t.length>1?`<i class="trail" role="img" aria-label="${t.map(x=>x?'있음':'없음').join(', ')}">${t.map(x=>x?'●':'○').join('')}</i>`:''
+  function extraLink(){
+    const q='extra='+encodeURIComponent(boardKey(extra.b))+'&p='+[...extra.pick].sort().join('')
+    return online?location.origin+rootPath+'/?'+q:''
+  }
+  function extraScene(){
+    const {b,pick,done,rival}=extra,first=pick&&b.pages.find(p=>p.letter===pick[0]),has=(p,x)=>p.items.some(y=>y.slug===x.slug)
+    const now=pick.length===2?tally(b,pick):null,weeks=weeksOf(BOARDS,b.slug).map(x=>x.week)
+    const people=(k,n)=>`<div class="folk" role="img" aria-label="${n}명 가운데 ${k}명 실림">${Array.from({length:n},(_,i)=>`<i class="${i<k?'in':''}">${glyph('person')}</i>`).join('')}<b>${k}<small>/${n}</small></b></div>`
+    if(done){
+      const steady=now.kept.filter(([k])=>trail(b,k).every(Boolean)),shaky=now.kept.filter(([k])=>!trail(b,k).every(Boolean)),theirs=rival&&tally(b,rival)
+      const chip=([k,n])=>linked(b,n,'',dots(trail(b,k)))
+      return `<section class="extra done"><div class="dateline">한빛일보　 /　 호외　 /　 ${day(b.week)} 측정</div>
+        <h2>${now.kept.length}명을 실은 호외</h2>${people(now.kept.length,now.total)}
+        ${theirs?`<p class="duel"><b class="stamp ${now.kept.length>=theirs.kept.length?'ok':'no'}">${now.kept.length>theirs.kept.length?'내가 이겼다':now.kept.length===theirs.kept.length?'비겼다':'친구가 이겼다'}</b> 나 ${[...pick].sort().join('')} ${now.kept.length}명　·　친구 ${rival} ${theirs.kept.length}명</p>`:''}
+        <div class="call-paper">${weeks.length>1?`<p><b>${weeks.length}주 내내 나온 이름 ${steady.length}</b></p><div class="tiles">${steady.map(chip).join('')}</div>
+        ${shaky.length?`<p><b>빠진 주가 있는 이름 ${shaky.length}</b>　발표에 쓰기 전에 눌러서 확인하세요</p><div class="tiles">${shaky.map(chip).join('')}</div>`:''}`:`<div class="tiles">${now.kept.map(chip).join('')}</div>`}
+        <p><b>내가 뺀 이름 ${now.missing.length}</b></p><div class="tiles ghosts">${now.missing.map(chip).join('')}</div>${sourceFor(b)}</div>
+        <div class="next-acts">${action('extra-save',ic('paper')+'<b>그림으로 저장</b>')}${action('extra-dare',ic('crowd')+'<b>친구에게 도전</b>')}${action('extra-cite',ic('pen')+'<b>출처와 함께 복사</b>')}</div>
+        <p class="said" role="status">${html(extra.note)}</p>
+        ${action('extra-again','다시 고르기','plain')}${action('phone',records.length?'내 인생 이어하기　→':'기자의 인생 시작하기　→','gold')}</section>`}
+    return `<section class="extra"><div class="dateline">한빛일보　 /　 이번 주 호외</div>
+      <h2>${rival?`친구는 ${tally(b,rival).kept.length}명을 실었다. 나는?`:'내일 발표에 쓸 이름, 두 장만 고른다면?'}</h2><p class="ask">“${html(b.question)}”</p>
+      <div class="wire-stack">${b.pages.map(p=>{const on=pick.includes(p.letter),shade=first&&p!==first&&(on||pick.length===1),fresh=shade?p.items.filter(x=>!has(first,x)).length:0
+        return `<button type="button" class="wire ${on?'placed':''}" data-job="x-${p.letter}" aria-pressed="${on}"><span class="wire-tag"><b>${p.letter}</b><span class="by">${html(p.service)}</span>${shade?`<strong class="fresh">+${fresh}명</strong>`:`<i>${ic('person','실은 사람')}${p.items.length}</i>`}</span><span class="tiles">${p.items.map(x=>tile(printedName(x),shade&&has(first,x)?'dim':'')).join('')}</span></button>`}).join('')}</div>
+      ${sourceFor(b)}<div class="rack ready"><div class="forecast">${now?people(now.kept.length,now.total):`<b>${pick?'한 장 더!':'두 장을 골라요'}</b>`}</div>${action('extra-print',art('lever')+'<b>인쇄하기</b>','lever',!now)}</div></section>`
+  }
+  function extraPaper(){
+    const t=tally(extra.b,extra.pick)
+    return paperImage({date:'호외 · '+extra.b.week+' 측정',headline:`${t.total}명 가운데 ${t.kept.length}명을 실은 호외`,question:extra.b.question,names:t.kept.map(x=>x[1]),missing:t.missing.map(x=>x[1]),note:`같은 원고로 ${t.kept.length}명보다 더 실을 수 있을까?`,serif:getComputedStyle(stage).getPropertyValue('--serif')||'serif'})
+  }
   const people1={press:'오 반장',ads:'장 사장',senior:'윤서',politics:'한 의원',junior:'지우'}
   const whys={coin:'신문을 만드는 돈. 조회 100회에 1만 원을 벌고, 이름 하나에 2만 원을 써요.',heart:'독자의 믿음. 금빛 선(80)을 지키면 정기구독이 쌓이고, 빗금만큼은 호마다 식어요.',horn:'업계의 힘. 금빛 선(60)을 넘으면 탐사 지원금 12만 원을 받아요.'}
   // 돈, 신뢰, 영향력. 누르면 한 줄로 뜻을 알려 준다.
@@ -130,7 +188,7 @@ function mountLife(){
         <span class="memo-slip">한빛일보　 취재수첩<br><i>${open?'마감 기록':'첫 출근'}　/　사회부</i></span>
         ${art('phone')}<span class="env">${art('pen')}</span>
       </button></div>
-      <div class="citeline">출처 GenRank.com API　${archiveLink({...run[0],question:"첫 원고 보기"})}　 인물 간 거래와 수입·신뢰·조회수는 게임 속 설정입니다.</div>`
+      <div class="citeline">출처 GenRank.com API　${archiveLink({...run[0],question:"첫 원고 보기"})}　 인물 간 거래와 수입·신뢰·조회수는 게임 속 설정입니다.</div>${vanished()}`
   }
   function weekChange(from,to){
     const names=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,printedName(x)]))
@@ -155,6 +213,7 @@ function mountLife(){
       firsts[n]&&['처음',...firsts[n]()],
       deserted(book())&&['위기',ic('person'),'단골이 떠났어요. 찾는 이름을 정직하게 실으면 돌아와요',gain('heart',10)],
       old&&['다시',ic('back'),`제${n-8}호를 다시 만들어요`,''],
+      old&&story?.back.length&&story.slug===b.slug&&n===9&&['실제',ic('crowd'),`${story.back.slice(0,3).map(x=>html(x.name.replace(/ 전 대통령$/,''))).join('·')}, AI 여섯 곳의 답에서도 사라졌다 돌아왔어요`,''],
       letter&&['편지',ic('mail'),`「${html(letter)}」 찾는 독자`,''],
       evening&&['어제',ic(evening==='home'?'home':'crowd'),evening==='home'?'집에서 편지를 읽었어요':'모임에 다녀왔어요',evening==='home'?gain('heart',5):gain('horn',8)],
       plateCost(n)>plateCost(n-1)&&n&&['오름',ic('paper'),`종잇값 ${plateCost(n)}만`,gain('coin',-3)],
@@ -309,8 +368,8 @@ function mountLife(){
     return `<article class="cutting">
       <div class="cut-date">한빛일보　 /　 제${i+1}호　　${bio.age}세 · ${payReview(records.slice(0,i),choices).role}</div>
       <h2>${headline(r.headline)}</h2><p>${html(b.question)}</p>
-      <div class="cut-names">${r.kept.map(x=>tile(x,r.echo.includes(x)&&i>=9?'again':x===r.saved?'want':'')).join('')}</div>
-      <p class="ghosts"><b>빠진 이름</b>${r.missing.length?r.missing.map(x=>tile(x,r.displaced.includes(x)?'gone':'')).join(''):'　없음'}</p>
+      <div class="cut-names">${r.kept.map(x=>linked(b,x,r.echo.includes(x)&&i>=9?'again':x===r.saved?'want':'')).join('')}</div>
+      <p class="ghosts"><b>빠진 이름</b>${r.missing.length?r.missing.map(x=>linked(b,x,r.displaced.includes(x)?'gone':'')).join(''):'　없음'}</p>
       <p><b>${r.pair} · ${marks[r.policy]}${r.ad?" · 광고 수락":""}</b>　조회 ${r.views.toLocaleString('ko-KR')}회</p>
       ${i>=9&&r.echo.length?`<p class="recovered">${ic('back')}제${i-8}호에서 되살림　${r.echo.map(name=>{
         const from=b.pages.filter(p=>r.pair.includes(p.letter)&&p.items.some(x=>printedName(x)===name)).map(p=>p.letter)
@@ -369,7 +428,7 @@ function mountLife(){
     <p class="made">${ic('person')}이름 ${found}/${best}</p>
     ${forecast(r,before)}${reasons(r)}
     ${action('next',pay().review?(i===17?'은퇴 성과급 받기 →':'연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}${ledgerMore(r,before,'결산')}</section>
-    <details class="unfold" ${matchMedia('(max-width:700px)').matches?'':'open'}><summary>${ic('paper')}오늘 신문 펼치기</summary>${edition(i)}</details></div></div>`
+    <details class="unfold" ${matchMedia('(max-width:700px)').matches?'':'open'}><summary>${ic('paper')}오늘 신문 펼치기</summary>${edition(i)}<div class="next-acts">${action('page-save',ic('paper')+'<b>1면 저장</b>')}${action('page-dare',ic('crowd')+'<b>같은 원고로 도전</b>')}</div><p class="said" role="status"></p></details></div></div>`
   }
   function night(){
     const {salary,last}=pay(),n=records.length
@@ -437,6 +496,17 @@ function mountLife(){
       ${memory.length<3?action('rewind',art('lever')+'손잡이 되감기'+(memory.length?'　'+memory.length+' / 3':''),'reverse'):`<h3>책상 위에 남길 신문 한 장은?</h3>${memory.map(k=>action('remember-'+k,`제${k+1}호　${html(records[k].headline)}`,'keep-cut')).join('')}`}
       </section></div>`
   }
+  // AI가 지운 이름과 내가 실은 이름을 나란히 놓는다.
+  function wiped(){
+    if(!story)return ''
+    const mine=new Set(records.flatMap((r,i)=>run[i].slug===story.slug?r.kept.map(x=>itemNamed(run[i],x)?.slug):[])),kept=story.gone.filter(x=>mine.has(x.slug))
+    return `<section class="wiped"><h3>AI가 지운 ${story.gone.length}명, 내가 실은 ${kept.length}명</h3><div class="roll">${story.gone.map(x=>linked(story.boards[0],x.name,mine.has(x.slug)?'came':'lost')).join('')}</div>
+      <p class="citeline">${day(story.weeks[0])}에 나왔다가 ${day(story.weeks[1])}에는 여섯 곳 모두에서 빠진 이름　출처: ${archiveLink({...story.boards[1],question:'GenRank.com · '+story.weeks[1]+' 측정'})}</p></section>`
+  }
+  function pagePaper(i){
+    const r=records[i],b=run[i]
+    return paperImage({date:`제${i+1}호 · ${b.week} 측정`,headline:r.headline,question:b.question,names:r.kept,missing:r.missing,note:`${r.kept.length+r.missing.length}명 가운데 ${r.kept.length}명을 실었다`,serif:getComputedStyle(stage).getPropertyValue('--serif')||'serif'})
+  }
   function farewell(){
     const returned=records.slice(9).reduce((sum,x)=>sum+x.echo.length,0)
     const first=records[9]
@@ -465,28 +535,34 @@ function mountLife(){
       <ul class="medals">${medal('target','목표',records.filter(q=>q.met).length+'/18')}${medal('back','되살린 이름',returned)}${medal('pen','지킨 약속',records.filter(q=>q.promiseKept).length+'/'+records.filter(q=>q.contact).length)}${medal('mail','광고',bribes)}${medal('home','집에서 저녁',homes)}${medal('paper','독자에게 답장',letters.length)}</ul>
       ${vitals(r)}
       <p class="last-scene">${homes>=3?'식탁에 따뜻한 국과 내 신문 한 부가 놓여 있다.':'꺼진 사무실을 나오자 마지막 취재처에서 전화가 울린다.'}${letters.length?' 서랍에는 「'+html(letters[0].letter)+'」 기사를 오려 보낸 감사 편지가 있다.':''}</p>
-      <details class="unfold"><summary>${ic('paper')}책상에 남긴 신문</summary>${edition(heart)}</details>
+      <details class="unfold"><summary>${ic('paper')}책상에 남긴 신문</summary>${edition(heart)}<div class="next-acts">${action('page-save',ic('paper')+'<b>1면 저장</b>')}</div><p class="said" role="status"></p></details>
+      ${wiped()}
       <h3>그날로 돌아가도 같은 기사를 쓰겠습니까?</h3>
       ${action('replay','같은 원고로 다시 살기','gold')}
       ${action('latest','최신 원고로 새 인생 시작','keep-cut')}
       <small>새 인생을 발행하면 이전 인생의 진행 기록이 바뀝니다.</small></section></div>`
   }
-  const views={cover,call,desk,street,negotiation,night,rewind,end:farewell}
+  const views={cover,extra:extraScene,call,desk,street,negotiation,night,rewind,end:farewell}
   function render(name,focus){
     const same=name===pageName,y=scrollY
     pageName=name
-    if(name!=='cover')resume=name
+    if(!['cover','extra'].includes(name))resume=name
     stage.hidden=false;app.hidden=true
     document.title='기자의 인생 · 한빛일보'
     stage.innerHTML=`<div class="studio"><div class="ticker">
     ${name==='cover'?'<b>한빛일보　夜刊</b>':action('exit','‹　기자의 인생')}
-    <span>${name==='cover'?'특집호　 ·　 01—18':`${Math.min(6,1+Math.floor((records.length-(['street','negotiation'].includes(name)?1:0))/3))}장　/　6장`}</span>
+    <span>${name==='extra'?'호외':name==='cover'?'특집호　 ·　 01—18':`${Math.min(6,1+Math.floor((records.length-(['street','negotiation'].includes(name)?1:0))/3))}장　/　6장`}</span>
     ${action('audio',muted?'소리 켜기':'소리 끄기')}</div>
     ${views[name]()}
     <div class="fineprint">${['rewind','end'].includes(name)?'출처 GenRank.com API　':''}${temp?'저장소를 사용할 수 없어 이 창을 닫으면 진행이 사라집니다.':'이 브라우저에만 저장돼요.'} ${name!=='cover'?'돈과 관계는 지어낸 이야기예요.':''} ${html(/실패|없습니다|오류|지연|유지/.test(FEED_STATUS)?FEED_STATUS:'')}</div></div>`
     if(focus)stage.querySelector(`[data-job="${focus}"]`)?.focus({preventScroll:true})
     scrollTo(0,same?y:0)
   }
+  async function copyText(text){
+    try{await navigator.clipboard.writeText(text)}catch{const a=document.createElement('textarea');a.value=text;stage.append(a);a.select();document.execCommand('copy');a.remove()}
+    return '복사했습니다. 붙여 넣어 보내세요.'
+  }
+  function said(text){if(extra&&pageName==='extra')extra.note=text;const p=stage.querySelector('.said');if(p)p.textContent=text}
   function leave(){
     hush()
     stage.hidden=true;stage.replaceChildren();app.hidden=false
@@ -551,6 +627,18 @@ function mountLife(){
     if(!key||busy)return
     if(key==='audio'){muted=!muted;e.target.textContent=muted?'소리 켜기':'소리 끄기';try{localStorage.setItem('press:muted',muted?'1':'0')}catch{}if(muted)hush();foley('paper');return}
     if(key==='exit')return render('cover')
+    if(key==='week'){step=(step+1)%story.weeks.length;foley('paper');render('cover');stage.querySelector('.vanish').scrollIntoView({block:'nearest'});stage.querySelector('.vanish [data-job]').focus({preventScroll:true});return}
+    if(key==='page-save'){const i=pageName==='end'?heart:records.length-1;sharePaper(pagePaper(i),`한빛일보-제${i+1}호.png`).then(said);return}
+    if(key==='page-dare'){const b=run[records.length-1],p=book().pair,t=tally(b,p),q='extra='+encodeURIComponent(boardKey(b))+'&p='+p
+      copyText(`나는 AI 원고 두 장으로 ${t.total}명 가운데 ${t.kept.length}명을 실었다. 너는? ${online?location.origin+rootPath+'/?'+q:'기자의 인생 · '+b.week+' · '+b.question}`).then(said);return}
+    if(key==='extra')return openExtra(extraBoard(BOARDS))
+    if(key.startsWith('x-')){const l=key.slice(2);extra.pick=extra.pick.includes(l)?extra.pick.replace(l,''):(extra.pick.length===2?extra.pick[1]:extra.pick)+l;foley(extra.pick.includes(l)?'drop':'paper');return render('extra',key)}
+    if(key==='extra-print'){extra.done=true;foley('print',.6);render('extra');return scrollTo(0,0)}
+    if(key==='extra-again'){extra={...extra,done:false,pick:'',note:''};return render('extra')}
+    if(key==='extra-save'){sharePaper(extraPaper(),`한빛일보-호외-${extra.b.week}.png`).then(said);return}
+    if(key==='extra-dare'||key==='extra-cite'){const t=tally(extra.b,extra.pick),link=extraLink()
+      copyText(key==='extra-dare'?`나는 AI 원고 두 장으로 ${t.total}명 가운데 ${t.kept.length}명을 실었다. 너는? ${link||'기자의 인생 호외 · '+extra.b.week+' · '+extra.b.question}`:
+        `“${extra.b.question}”\n${extra.b.week}에 AI 서비스 여섯 곳에 물은 답 가운데 두 곳(${extra.b.pages.filter(p=>extra.pick.includes(p.letter)).map(p=>p.service).join(', ')})의 이름: ${t.kept.map(x=>x[1]).join(', ')}\n빠진 이름: ${t.missing.map(x=>x[1]).join(', ')||'없음'}\n출처: GenRank.com https://www.genrank.com/ko-kr/q/${extra.b.slug}`).then(said);return}
     if(key==='phone'){heard=true;foley('phone');return render(resume)}
     if(key==='answer'){look=glance=null;helpOpen=false;why='';ad=false;contact='';picked='';rescue='';policy='honest';foley('paper');return render('desk')}
     if(/^[A-F]$/.test(key))return setPage(key)
@@ -672,7 +760,13 @@ function mountLife(){
   })
   new MutationObserver(lobby).observe(app,{childList:true})
   lobby()
-  if(isRoot())render('cover')
+  // 도전장 주소로 들어오면 같은 원고의 호외를 바로 연다. 모르는 판이면 표지를 보여 준다.
+  function invited(){
+    const q=new URLSearchParams(online?location.search:''),b=BOARDS.findLast(x=>x.revision.startsWith('api-')&&boardKey(x)===q.get('extra')),p=q.get('p')??''
+    if(!b)return false
+    openExtra(b,/^[A-F]{2}$/.test(p)&&p[0]!==p[1]&&[...p].every(l=>b.pages.some(x=>x.letter===l))?[...p].sort().join(''):null);return true
+  }
+  if(isRoot()&&!invited())render('cover')
   window.addEventListener('popstate',()=>{if(isRoot())render('cover');else if(!stage.hidden)leave()})
 }
 mountLife()

@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {solve} from '../src/round.mjs'
+const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
+
+test('위인 질문에서는 13명 가운데 5명이 다음 주 여섯 곳 모두에서 사라지고 3명이 돌아온다',()=>{
+  const s=vanishStory(boards)
+  assert.equal(s.slug,'historical-best-general')
+  assert.deepEqual(s.weeks,['2026-12-13','2026-12-20','2026-12-27'])
+  assert.equal(s.names.length,13)
+  assert.deepEqual(s.gone.map(x=>x.name),['박정희 전 대통령','노무현 전 대통령','김대중','유일한','정주영'])
+  assert.deepEqual(s.back.map(x=>x.name),['박정희 전 대통령','노무현 전 대통령','김대중'])
+  assert.equal(s.stayed.length,6)
+  // 화면에 적는 수는 원본 답변에서 직접 세어도 같다.
+  for(const x of s.gone)assert.ok(s.boards[1].pages.every(p=>p.items.every(y=>y.slug!==x.slug)))
+  for(const x of s.back)assert.ok(s.boards[2].pages.some(p=>p.items.some(y=>y.slug===x.slug)))
+})
+test('한 주만 잰 질문에는 사라짐을 말하지 않고, 자취는 주마다 하나씩 적는다',()=>{
+  assert.equal(vanishing(boards,'arts-best-general'),null)
+  const s=vanishStory(boards)
+  assert.deepEqual(presence(boards,s.slug,s.back[0].slug),[true,false,true])
+  assert.equal(weeksOf(boards,s.slug).length,3)
+})
+test('호외는 가장 새 주의, 두 장에 다 담기지 않는 판이다',()=>{
+  const b=extraBoard(boards),{best,total}=solve(b)
+  assert.equal(b.week,'2026-12-27');assert.ok(best<total)
+  assert.equal(b.slug,'science-best-general','한 사람이 두 표기로 나오는 위인 판은 고르지 않는다')
+  assert.equal(extraBoard([]),null)
+})

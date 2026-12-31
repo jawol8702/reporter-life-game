@@ -4,6 +4,7 @@ import { Script } from 'node:vm'
 import { careerRun } from '../src/ledger.mjs'
 import { needsOverlap } from '../src/discovery.mjs'
 import { page, printedName, safeText as esc } from '../src/page.mjs'
+import { vanishStory, vanishing } from '../src/vanish.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -96,7 +97,7 @@ const artFile = join(import.meta.dirname, '../src/woodcut.png')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
 const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
 if (art) write('dist/woodcut.png',art)
-const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'career'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'vanish', 'paper', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
@@ -120,8 +121,19 @@ const game = (i, offline = false) => {
     },4000)
     </script><script src="/boards.js" onerror="retryGame('기록을 불러오지 못했습니다. ')"></script><script>${index}</script><script src="/game.js" onerror="retryGame('게임을 불러오지 못했습니다. ')"></script>`
   const markup = page(boards, i, undefined, false, '', '', false, status, !offline)
-  const prologue=series.length&&i===start?`<section id="opening-note"><h2>기자의 인생</h2><p>${esc(intro)}</p><p>첫 취재　${esc(series[0].question)}</p>${sourceLine(series[0])}</section>`:''
+  const prologue=series.length&&i===start?`<section id="opening-note"><h2>기자의 인생</h2><p>${esc(intro)}</p><p>첫 취재　${esc(series[0].question)}</p>${sourceLine(series[0])}${vanishNote(vanishStory(boards))}<p>발표나 수업 전날, AI가 꼽은 이름을 그대로 써도 되는지 보고 싶을 때 여세요. 이번 주 원고로 1분 호외를 만들고, 그림으로 저장하고, 출처와 함께 복사하고, 같은 원고로 친구에게 도전장을 보낼 수 있습니다.</p></section>`:''
   return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
+}
+
+// 여러 주를 잰 질문에서 사라지고 돌아온 이름. 자바스크립트 없이도 읽히게 글로 적는다.
+const nameLinks = list => list.map(x => `<a href="${source}/e/${x.slug}">${esc(x.name)}</a>`).join(', ')
+function vanishNote(v) {
+  if (!v?.gone.length) return ''
+  const later = v.weeks.slice(2)
+  return `<section><h2>일주일 뒤, ${v.names.length}명 가운데 ${v.gone.length}명이 사라졌다</h2>
+    <p>${v.weeks[0]}에 AI 서비스 여섯 곳에 “${esc(v.question)}”라고 물었을 때 나온 이름은 ${v.names.length}개입니다. ${v.weeks[1]}에 같은 질문을 하자 여섯 곳 모두의 답에서 빠진 이름이 있었습니다: ${nameLinks(v.gone)}.</p>
+    ${later.length ? `<p>${v.back.length ? `그 가운데 ${later.at(-1)}까지 다시 나온 이름은 이렇습니다: ${nameLinks(v.back)}.` : `${later.at(-1)}까지 다시 나온 이름은 없습니다.`} ${v.weeks.length}주 내내 나온 이름은 ${v.stayed.length}개입니다.</p>` : ''}
+    <p>서비스마다 한 주에 한 번 측정한 답이며, GenRank.com 원본 주소가 같으면 같은 이름으로 셌습니다. 사라진 까닭은 이 자료로 알 수 없습니다. 출처: <a href="${source}/q/${v.slug}">GenRank.com</a></p></section>`
 }
 
 function preview(title, path) {
@@ -195,7 +207,7 @@ write('dist/game.css', css)
 write('dist/archive.css', src('archive.css'))
 const series=careerRun(boards)
 const headline = series.length?'기자의 인생':'두 장에 서로 다른 이름을 가장 많이 남기세요'
-const intro = series.length?'한빛일보의 수습기자가 되어 18번의 마감을 경험합니다. GenRank.com의 AI 원고를 골라 취재하고, 광고와 평판 사이에서 선택한 내 기사를 은퇴하는 날 다시 펼쳐 보세요.':'오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
+const intro = series.length?'한빛일보의 수습기자가 되어 18번의 마감을 경험합니다. GenRank.com의 AI 원고를 골라 취재하고, 광고와 평판 사이에서 선택한 내 기사를 은퇴하는 날 다시 펼쳐 보세요. AI 여섯 곳의 답에서 일주일 만에 사라진 이름도 실제 측정값으로 보여 줍니다.':'오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
 const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(status || '잠시 뒤 다시 시도하세요.')}</p><a href="">다시 시도</a></main>`
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)
@@ -219,7 +231,7 @@ for (const [i, b] of boards.entries()) {
 for (const [slug, list] of Object.entries(Object.groupBy(indexedBoards, b => b.slug))) {
   const b = list[0]
   archive('/q/' + slug + '/', b.question, `${b.categoryName} 분야의 질문 ‘${b.question}’을 다룬 ${list.length}개 판에서 측정 주별로 등장하는 이름을 비교해 보세요.`,
-    `<a href="/c/${b.category}/">${esc(b.categoryName)} 전체 보기</a>` + list.map(round =>
+    `<a href="/c/${b.category}/">${esc(b.categoryName)} 전체 보기</a>` + vanishNote(vanishing(boards, slug)) + list.map(round =>
       `<section><h2>${playLink(round)}</h2>${sourceLine(round)}<p>${itemLinks(round)}</p></section>`).join(''),
     b.question, `${list.length}개 판에 나온 이름을 살펴보세요. 이름을 누르면 해당 기록과 원본 링크를 확인할 수 있습니다.`)
 }

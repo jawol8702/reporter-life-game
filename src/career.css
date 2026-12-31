@@ -65,7 +65,7 @@
 .deal{padding:12px 0;border-top:1px solid #bdb18e77;margin-top:12px}
 .deal span{font-size:14px;color:#e0cca6}
 #career .deal button{border:1px solid var(--sun);margin-top:7px;padding:6px 14px}
-.sought{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:10px 0;padding:8px 12px;background:#484431;border-left:4px solid var(--sun);font-size:15px}
+.sought{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:10px 0;padding:8px 12px;background:#484431;font-size:15px}
 .sought b{font:900 19px/1.3 var(--serif);color:var(--sun)}
 .sought small{font-size:14px;color:#ecdcbf}
 .seen{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;font-size:14px}
@@ -359,7 +359,6 @@
 #career .helpers>summary{cursor:pointer;color:#ffdfa7;font-size:15px;padding:10px 0;min-height:44px;border-block:1px dashed #d6c6a277;margin-top:10px}
 #career .helpers>summary[hidden]{display:none}
 @media(max-width:700px){#career .call-paper [data-job="answer"]{position:sticky;bottom:0;z-index:4;width:100%;box-shadow:0 -10px 12px #f3e4c0}}
-.first-time{padding:8px 10px;background:#e7d3a5;border-left:4px solid var(--brick);color:var(--pine)}.first-time b{color:var(--brick)}
 .how dt{margin-top:10px;font-weight:800;color:var(--sun)}.how dd{margin:2px 0 0}
 
 /* 글을 줄이고 기호, 게이지, 이름 조각으로 보여 주는 공통 모양 */
@@ -383,7 +382,7 @@
 .bar{grid-column:1/-1;display:block;height:7px;position:relative;background:#ffffff2b;border-radius:4px;overflow:hidden}
 .bar:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:repeating-linear-gradient(115deg,#132827 0 3px,var(--leaf) 3px 6px) right/calc(var(--f)*100/var(--n,100)) 100% no-repeat,var(--leaf)}
 .bar:after{content:"";position:absolute;top:0;bottom:0;left:var(--m);width:3px;background:var(--sun)}
-.why{background:#484431;color:#fff0cc;border-left:4px solid var(--sun);padding:8px 12px;font-size:15px}
+.why{background:#484431;color:#fff0cc;border-block:1px solid var(--sun);padding:8px 12px;font-size:15px}
 .call-paper p.why{color:#fff0cc}
 .vitals.small{margin:0;flex:1 1 210px;gap:5px}.vitals.small .vital{padding:4px 7px;min-height:44px}#career .vitals.small .vital b{font-size:16px}
 .folio-no{font:900 18px var(--serif)}.folio-top .mission{flex-basis:100%;font-size:15px}.folio-top .why{flex-basis:100%;margin:0}
@@ -479,3 +478,32 @@
 .last-scene{font:700 17px/1.5 var(--serif)}
 .cutting .ghosts b{margin-right:7px}
 @media(prefers-reduced-motion:no-preference){.lifeline .line{stroke-dasharray:900;animation:draw 1.6s ease-out}@keyframes draw{from{stroke-dashoffset:900}}}
+
+/* 실제로 사라진 이름 */
+.vanish{max-width:760px;margin:34px auto 10px;padding-top:22px;border-top:4px double #e1cb9b88}
+.vanish .when{display:flex;gap:6px;align-items:center;font:700 14px Pretendard,sans-serif;color:#b9b79f}.vanish .when span+span:before{content:"→";margin-right:6px}.vanish .when .now{color:var(--sun)}
+#career .vanish h2{font-size:clamp(25px,3.4vw,38px);margin:8px 0 4px}.ask{color:#ecdcbf;margin-bottom:12px}
+.roll{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}#career .roll .tile{margin:0;font-size:16px;padding:7px 12px;text-decoration:none}
+#career .roll .lost{background:transparent;color:#c0c7b3;border:1px dashed #8d9a88;text-decoration:line-through}#career .roll .came{background:var(--sun);border-color:#8a5a12}
+#career .plain{color:var(--news);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:6px 10px}
+#career a.tile{text-decoration:none;color:#2b241d}#career a.tile:hover{color:#742615;background:#fff6dc}
+/* 호외 */
+.extra{max-width:860px;margin:auto;padding:14px 0}#career .extra h2{font-size:clamp(24px,3vw,34px);margin:8px 0}
+.extra .folk{color:#cfe6cf}.extra .folk small{color:#e0d7bf}.extra .rack{align-items:center}.extra .forecast{min-height:74px;display:grid;align-items:center}
+.extra .call-paper{margin:14px 0;padding:16px 18px}.extra .call-paper p{margin:10px 0 6px}.trail{font:700 11px/1 Pretendard,sans-serif;letter-spacing:1px;margin-left:6px;color:#24504a}
+.duel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
+.next-acts{display:flex;flex-wrap:wrap;gap:4px 18px;border-block:1px solid #e1cb9b77}#career .next-acts button{gap:9px;color:var(--sun);min-height:52px;padding:6px 0;font-size:17px}#career .next-acts .ic{font-size:25px;color:inherit}.said{min-height:24px;color:#cfe6cf;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.roll .lost{animation:fadeaway .7s ease-out}.roll .came{animation:newsprint .5s ease-out}@keyframes fadeaway{from{background:#fffaf0;opacity:1}50%{opacity:.25}}}
+/* 게이지는 한 줄 장부로, 기록은 도장으로 */
+.vitals{gap:0;border-block:1px solid #e1cb9b77}#career .vital{background:transparent;border:0;border-left:1px solid #e1cb9b55}#career .vital:first-child{border-left:0}#career .vital[aria-expanded=true] b{color:var(--sun)}
+.call-paper .vitals{border-color:#6c614a}#career .call-paper .vital{color:#211f19;border-color:#6c614a66}.call-paper .vital .bar{background:#24504a33}.call-paper .vital .ic-coin{color:#8d5c00}.call-paper .vital .ic-heart{color:#b93b22}.call-paper .vital .ic-horn{color:#1f6d60}#career .call-paper .vital[aria-expanded=true] b{color:#953720}
+#career .medals{gap:14px 6px;margin:18px 0}.medals li{background:transparent;color:var(--news);border:0;padding:0;justify-items:center;gap:5px}.medals .ic{font-size:21px;color:var(--sun)}.medals b{font-size:20px}
+.medals li{position:relative;width:104px;height:104px;border:3px solid #c98a70;border-radius:50%;margin:auto;align-content:center;outline:1px solid #c98a7088;outline-offset:-8px;transform:rotate(-5deg)}.medals li:nth-child(3n+2){transform:rotate(4deg)}.medals li:nth-child(4n){transform:rotate(-9deg)}.medals small{color:#ecdcbf;font-size:12px}
+#career .tests{display:flex;justify-content:space-around;gap:6px}.tests li{width:88px;height:88px;border-radius:50%;padding:0;background:transparent;border-width:3px;flex-wrap:wrap;align-content:center;transform:rotate(-6deg)}.tests li:nth-child(2){transform:rotate(3deg)}.tests li.ok{background:transparent}.tests li:after{flex-basis:100%;text-align:center;line-height:1}
+.wiped{margin:18px 0;padding-top:14px;border-top:4px double #e1cb9b88}#career .wiped h3{font-size:23px;margin-bottom:10px}
+#career .cutting a.tile{display:inline-block}
+
+@media(max-width:360px){.medals li{width:88px;height:88px}.medals b{font-size:17px}.medals small{font-size:11px}.tests li{width:78px;height:78px}#career .medals{gap:12px 0}}
+#career .farewell,#career .farewell section{min-width:0}#career .farewell{overflow-wrap:anywhere}
+
+#career .medals li{gap:0;align-content:center}.medals small{margin-top:1px}

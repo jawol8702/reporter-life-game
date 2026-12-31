@@ -1,0 +1,40 @@
+import {printedName} from './page.mjs'
+import {solve} from './round.mjs'
+
+// 같은 질문을 주마다 다시 물었을 때, 여섯 곳 모두의 답에서 사라지거나 돌아온 이름을 센다.
+// 서비스마다 한 주에 한 번 측정한 답이고 원본 주소가 같으면 같은 이름으로 본다. 까닭은 데이터로 알 수 없다.
+export function weeksOf(boards,slug){
+  const byWeek=new Map()
+  for(const b of boards)if(b.slug===slug&&b.revision.startsWith('api-'))byWeek.set(b.week,b)
+  return [...byWeek.values()].sort((a,b)=>a.week<b.week?-1:1)
+}
+const itemsIn=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,x]))
+
+export function vanishing(boards,slug){
+  const weeks=weeksOf(boards,slug)
+  if(weeks.length<2)return null
+  const sets=weeks.map(itemsIn),first=[...sets[0].values()]
+  const names=first.map(x=>({slug:x.slug,name:printedName(x),seen:sets.map(s=>s.has(x.slug))}))
+  const gone=names.filter(x=>!x.seen[1]),back=gone.filter(x=>x.seen.slice(2).some(Boolean))
+  return {slug,question:weeks[0].question,weeks:weeks.map(b=>b.week),boards:weeks,names,gone,back,stayed:names.filter(x=>x.seen.every(Boolean))}
+}
+
+// 가장 많이 사라졌다 돌아온 질문을 대표로 삼는다. 새 주가 들어오면 다시 계산된다.
+export function vanishStory(boards){
+  const all=[...new Set(boards.map(b=>b.slug))].map(slug=>vanishing(boards,slug)).filter(x=>x?.gone.length)
+  return all.sort((a,b)=>b.back.length-a.back.length||b.gone.length-a.gone.length)[0]??null
+}
+
+// 지금까지 잰 주마다 그 이름이 여섯 곳 가운데 한 곳에라도 있었는지
+export const presence=(boards,slug,name)=>weeksOf(boards,slug).map(b=>itemsIn(b).has(name))
+
+// 이번 주 호외: 가장 새 주에서, 두 장에 다 실을 수 없고 지난주와 가장 많이 달라진 질문.
+// ‘김대중’과 ‘김대중 전 대통령’처럼 한 사람이 두 이름으로 나오는 판은 몇 명이라고 셀 수 없어 뒤로 미룬다.
+const twice=b=>{const n=[...itemsIn(b).values()].map(printedName);return n.some(x=>n.some(y=>y!==x&&y.startsWith(x+' ')))}
+export function extraBoard(boards){
+  const api=boards.filter(b=>b.revision.startsWith('api-')),week=api.map(b=>b.week).sort().at(-1)
+  const change=b=>{const w=weeksOf(boards,b.slug),i=w.findIndex(x=>x.week===b.week);if(i<1)return 0
+    const a=itemsIn(w[i-1]),z=itemsIn(b);return [...a.keys()].filter(k=>!z.has(k)).length+[...z.keys()].filter(k=>!a.has(k)).length}
+  const list=[...new Map(api.filter(b=>b.week===week).map(b=>[b.slug,b])).values()]
+  return list.sort((a,b)=>{const full=x=>{const s=solve(x);return s.best===s.total?1:0};return twice(a)-twice(b)||full(a)-full(b)||change(b)-change(a)})[0]??null
+}
