@@ -1,5 +1,5 @@
 // 지난 주들의 답을 더 받아 data/history.json에 쌓는다. 근거를 깊게 하려는 자료라서 게임의 판은 바꾸지 않는다.
-// 쓰는 법: npm run history            (키는 실행 환경의 GENRANK_API_KEY에서만 읽는다)
+// 쓰는 법: npm run history            (키는 실행 환경의 GENRANK_API_KEY에서 읽고, 없으면 터미널에서 한 번 묻는다)
 //          npm run history -- 60       (이번에 보낼 요청 수. 기본 90, 무료 키의 하루 한도는 100)
 import { readFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -9,6 +9,44 @@ import { leafOf } from '../src/life.mjs'
 
 const file = 'data/history.json'
 const read = async (path, fallback) => { try { return JSON.parse(await readFile(path, 'utf8')) } catch (error) { if (error.code === 'ENOENT') return fallback; throw error } }
+
+// 붙여 넣을 때 섞이는 조종 글자와 줄바꿈을 걷어 낸다. 지움(백스페이스)은 앞 글자를 지운다.
+export function typedKey(text) {
+  let key = ''
+  for (const c of text.replace(/\x1b\[[0-9;]*~/g, '')) key = c === '\x7f' || c === '\b' ? key.slice(0, -1) : /[!-~]/.test(c) ? key + c : key
+  return key
+}
+// 키가 설정돼 있지 않으면 사람에게 묻는다. 화면에는 글자 수만 보이고, 이 실행이 끝나면 사라진다. 어디에도 저장하지 않는다.
+export function askKey(message, input = process.stdin, say = x => process.stdout.write(x)) {
+  return new Promise(done => {
+    let text = ''
+    say(message)
+    input.setRawMode(true).setEncoding('utf8').resume()
+    input.on('data', function hear(part) {
+      if (part.includes('\x03')) process.exit(1)
+      text += part
+      const key = typedKey(text)
+      if (!/[\r\n]/.test(part) || !key) return
+      input.off('data', hear)
+      input.setRawMode(false).pause()
+      say(`${key.length}글자를 받았습니다. 확인합니다.\n`)
+      done(key)
+    })
+  })
+}
+export const whyRefused = key => /^grk_[0-9a-f]{64}$/.test(key) ? '모양은 맞지만 지금 쓸 수 있는 키가 아닙니다. 새로 발급받으셨다면 가장 최근 키를 넣어 주세요.'
+  : `키는 grk_로 시작하는 68글자인데 ${key.length}글자가 들어왔습니다. 처음부터 끝까지 한 번만 복사해 주세요.`
+// 키가 거절되면 까닭을 알리고 다시 묻는다.
+async function openRuns() {
+  for (;;) {
+    process.env.GENRANK_API_KEY ||= process.stdin.isTTY ? await askKey('GenRank 키를 붙여 넣고 Enter를 누르세요(화면에 보이지 않습니다): ') : ''
+    try { return await request(runsPath) } catch (error) {
+      if (!process.stdin.isTTY || !/HTTP (401|403)/.test(error.message)) throw error
+      console.log('GenRank가 이 키를 받지 않았습니다. ' + whyRefused(process.env.GENRANK_API_KEY.trim()) + '\n발급하는 곳: https://www.genrank.com/api-key\n')
+      process.env.GENRANK_API_KEY = ''
+    }
+  }
+}
 
 // 이미 받은 주는 건너뛰고, 형식이 다른 답은 빼고, 한도나 인증 문제에는 그때까지 받은 것을 남기고 멈춘다.
 export async function collect({ saved, slugs, weeks, read, limit, pause, keep }) {
@@ -32,7 +70,7 @@ export async function collect({ saved, slugs, weeks, read, limit, pause, keep })
 if (import.meta.main) {
   try {
     const boards = await read('data/snapshot.json', []), saved = await read(file, [])
-    const { runs } = await request(runsPath)
+    const { runs } = await openRuns()
     const weeks = runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national').map(r => r.week_start).sort().reverse()
     // 게임에 쓰는 질문부터, 그다음 같은 인물 분야의 다른 질문
     const more = await request('/categories/people/questions?limit=200').then(x => x.questions ?? x.items ?? [], () => [])

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {leafOf,lifeOf} from '../src/life.mjs'
-import {collect} from '../scripts/history.mjs'
+import {EventEmitter} from 'node:events'
+import {askKey,collect,typedKey,whyRefused} from '../scripts/history.mjs'
 import {SourceError} from '../scripts/genrank.mjs'
 const boards=JSON.parse(readFileSync('data/snapshot.json','utf8'))
 
@@ -31,4 +32,16 @@ test('지난 주를 받을 때는 있는 것을 건너뛰고, 한도에서 멈�
   assert.deepEqual(Object.keys(done.saved[1]).sort(),['category','names','question','slug','week'])
   assert.equal((await collect({saved:[],slugs:['a'],weeks:['2026-12-27','2026-12-20'],read,limit:1,pause:async()=>{},keep:async()=>{}})).more,true)
   await assert.rejects(collect({saved:[],slugs:['a'],weeks:['2026-12-27'],read:async()=>{throw new SourceError('GenRank 요청 실패 (HTTP 429).')},limit:9,pause:async()=>{},keep:async()=>{}}),/429/)
+})
+test('터미널에 붙여 넣은 키에서 줄바꿈과 조종 글자를 걷어 낸다',()=>{
+  assert.equal(typedKey('\x1b[200~ab_12\x1b[201~\r'),'ab_12');assert.equal(typedKey(' ab_12x\x7f \n'),'ab_12');assert.equal(typedKey('\r'),'')
+})
+test('키를 두 번 물어도 받고, 화면에는 글자 수만 남긴다',async()=>{
+  const said=[],raw=[],input=Object.assign(new EventEmitter(),{setRawMode(on){raw.push(on);return this},setEncoding(){return this},resume(){return this},pause(){return this}})
+  const ask=(...parts)=>{const answer=askKey('키: ',input,x=>said.push(x));for(const p of parts)input.emit('data',p);return answer}
+  assert.equal(await ask('grk_','abc','\r'),'grk_abc');assert.equal(await ask('\r','grk_z\r\n'),'grk_z','남은 Enter는 흘려보낸다')
+  assert.ok(!said.join('').includes('grk_')&&said.join('').includes('7글자'));assert.deepEqual(raw,[true,false,true,false]);assert.equal(input.listenerCount('data'),0)
+})
+test('거절된 까닭을 글자 수로 가려 준다',()=>{
+  assert.match(whyRefused('grk_'+'a'.repeat(64)),/새로 발급/);assert.match(whyRefused('grk_'+'a'.repeat(60)),/64글자/);assert.match(whyRefused('grk_'+'a'.repeat(64)+'grk_'+'a'.repeat(64)),/136글자/)
 })
