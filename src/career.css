@@ -347,3 +347,9 @@
 @keyframes lampOn{from{opacity:0}}
 @keyframes lampFlicker{from{opacity:.78}to{opacity:1;transform:scale(1.04)}}
 @media(max-height:700px){.lantern{--mid:27%}.lamp-age{top:3%}.lamp-voice{font-size:16px}.lamp-sheet{--w:126px}}
+/* 취재 수첩은 휴대폰에서 두 장을 고른 뒤에만 접힌다. */
+#career .helpers{border:0;margin:0;padding:0}
+#career .helpers>small{color:#e0d7bf;font-size:14px}
+#career .helpers>summary{cursor:pointer;color:#ffdfa7;font-size:15px;padding:10px 0;min-height:44px;border-block:1px dashed #d6c6a277;margin-top:10px}
+#career .helpers>summary[hidden]{display:none}
+@media(max-width:700px){#career .call-paper [data-job="answer"]{position:sticky;bottom:0;z-index:4;width:100%;box-shadow:0 -10px 12px #f3e4c0}}

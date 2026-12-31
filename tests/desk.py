@@ -39,9 +39,16 @@ with sync_playwright() as p:
                 assert box('.toolshelf')[1]<=box('.rack')[0]+1,(where,step,'장부가 기사 방식을 가림',box('.toolshelf'),box('.rack'))
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth"),(where,step,'가로 넘침')
             btn('phone').click()
+            a,b=box('[data-job="answer"]');assert 0<=a and b<=height+1,(where,'원고 펼치기가 화면 밖',a,b)
             btn('answer').click()
+            book=t.locator('.address-list');assert book.is_visible(),(where,'고르기 전에는 취재 수첩이 펼쳐져 있다')
             btn('C').click();btn('D').click()
             t.wait_for_timeout(50)
+            # 고른 원고 바로 아래에 결과가 온다. 접힌 취재 수첩은 펼칠 수 있고, 다른 선택을 해도 펼친 채 남는다.
+            assert box('.chase')[0]-box('.wire-stack')[1]<=125 and not book.is_visible(),(where,box('.wire-stack'),box('.chase'))
+            tall=t.evaluate('document.documentElement.scrollHeight');assert tall<=(1800 if width==390 else 2000),(where,'편집대 높이',tall)
+            t.locator('.helpers summary').click();btn('type').click();assert book.is_visible(),where
+            btn('honest').click();t.locator('.helpers summary').click();btn('to-print').click();t.wait_for_timeout(50)
             in_view('두 장')
             hidden('두 장')
             assert re.search(r'겹친 \d+개는 한 번만',t.inner_text('.galley')) or issue==10
@@ -96,7 +103,7 @@ with sync_playwright() as p:
     go('phone');go('answer') if t.locator('[data-job="answer"]').count() else (go('next'),go('answer'))
     assert '제8호' in t.inner_text('.folio-top'),t.inner_text('.folio-top')
     go('B');go('F');arrows=lambda:[re.sub(r'.*?([↑↓→]+)$',r'\1',x) for x in t.locator('.forecast .cash-row span').all_inner_texts() if re.search('[↑↓→]',x)]
-    before=arrows();go('call-press');go('promise');assert '발행 후 확인' in t.inner_text('.forecast') and arrows()==before,(before,arrows())
+    before=arrows();t.locator('.helpers summary').click();go('call-press');go('promise');assert '발행 후 확인' in t.inner_text('.forecast') and arrows()==before,(before,arrows())
     go('print');line=t.inner_text('.street-art p')
     assert '빠진 이름　없음' in t.inner_text('.cutting') and '편지' in line and '이불' in line,line
     print('편지와 약속 비밀 passed',line,flush=True)

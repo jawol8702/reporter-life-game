@@ -60,6 +60,7 @@ with sync_playwright() as p:
             if i==9:assert '신사임당' in t.inner_text('.old-copy')
             if i in (0,3,6,9):
                 key={0:'senior',3:'ads',6:'politics',9:'junior'}[i]
+                if not t.locator('.address-list').is_visible():t.locator('.helpers summary').click()
                 go('call-'+key)
                 if i==9:shot('phonebook')
                 go('promise')
