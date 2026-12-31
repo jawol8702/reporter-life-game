@@ -21,6 +21,8 @@ test('쪽마다 그 이름의 측정값과 GenRank.com 원본이 있다',()=>{
 test('이름의 수명 쪽은 센 경우를 하나도 빼지 않고 적는다',()=>{
   const page=all.at(-1);assert.equal(page.path,'/life/');assert.match(page.title,/64%/)
   assert.equal(page.body.match(/<tr class="case"/g).length,25);assert.ok(['25번 중 16번','23번 중 0번','찰스 다윈','돌아왔다'].every(x=>page.body.includes(x)))
+  // 혼자 말한 수와 다음 주를 센 수가 다른 까닭을 적는다
+  assert.ok(page.body.includes('마지막 주에 나온 이름은 다음 주를 아직 재지 않아'));assert.match(page.body,/ChatGPT<\/th><td>33개<\/td><td>0개<\/td><td>없음<\/td>/)
   // 자료가 늘어도 읽히게 질문마다 접어 두고, 접힌 제목에 그 질문의 수를 적는다
   const groups=[...page.body.matchAll(/<details class="asked"( open)?><summary>“([^”]+)” <b>(\d+)번 중 (\d+)번<\/b><\/summary>/g)];assert.equal(groups.length,3);assert.deepEqual([groups[0][1],groups.reduce((n,g)=>n+ +g[3],0),groups.reduce((n,g)=>n+ +g[4],0)],[' open',25,16])
 })
