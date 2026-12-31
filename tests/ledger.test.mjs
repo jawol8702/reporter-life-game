@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,soughtName,copyFee,readerLetter} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -374,7 +374,7 @@ test('v13에서 저장한 발행은 당시 규칙으로 재생하고 새 규칙 
   const old=publish(8,n=>['AD','type','',n>=3,'',v13])
   assert.deepEqual([old[7].views,old[7].cash,old[7].decision],[4425,392,v13])
   assert.deepEqual(publish(1,()=>['CD','honest','',false,'',fresh])[0].decision,fresh)
-  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:9}),null)
+  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:10}),null)
 })
 
 // 매 호 이름을 가장 많이 싣는 신문. 광고를 받는 호에는 지정된 원고를 피한다.
@@ -563,7 +563,7 @@ const played=[
   ['DF','lens','크리스틴 선 킴','politics',1,'home'],
   ['AF','lens','칭기즈칸','junior',0,''],
   ['DE','honest','','senior',0,'']]
-const replay=rules=>played.reduce((records,[pair,policy,saved,contact,follow,evening])=>
+const replay=(rules,edits=played)=>edits.reduce((records,[pair,policy,saved,contact,follow,evening])=>
   [...records,lifeIssue(life,records,pair,policy,saved,false,contact,{evening,follow:!!follow,rules})],[])
 
 test('규칙 7로 끝낸 저장본은 신뢰와 잔액이 그대로 재생된다',()=>{
@@ -601,4 +601,47 @@ test('규칙 8의 구독료는 호마다 3만 원씩 15만 원까지 오르고 �
   assert.equal(lens(rich,8).influenceChange-lens(rich,7).influenceChange,-10)
   assert.equal(lens(poor,8).influenceChange,lens(poor,7).influenceChange)
   assert.ok(lens(rich,8).perks.includes('업계 취재 지원 +12만 원 · 영향력 −10'))
+})
+
+// 규칙 8에서 화면만 보고 끝까지 낸 18호.
+const cooled=[
+  ['BD','honest','','press',0,''],
+  ['DF','honest','','senior',0,''],
+  ['BE','honest','','press',0,''],
+  ['CD','type','','press',0,'home'],
+  ['BE','honest','','senior',0,''],
+  ['CD','lens','김구','',0,''],
+  ['EF','honest','','politics',0,'home'],
+  ['BF','honest','','press',0,''],
+  ['CD','honest','','senior',0,''],
+  ['BC','lens','정주영','junior',0,'work'],
+  ['CD','lens','이호왕','politics',0,''],
+  ['BE','honest','','press',0,''],
+  ['CD','honest','','politics',0,'home'],
+  ['DE','honest','','press',0,''],
+  ['CE','honest','','senior',0,''],
+  ['DF','lens','크리스틴 선 킴','junior',0,'work'],
+  ['AF','lens','칭기즈칸','',0,''],
+  ['DE','honest','','senior',0,'']]
+
+test('규칙 8로 끝낸 저장본도 그대로 재생되고 광고가 없으면 규칙 9와 같다',()=>{
+  const records=replay(8,cooled)
+  assert.deepEqual(records.map(r=>r.trust),[63,71,77,65,81,87,91,81,92,88,92,93,96,92,94,82,83,87])
+  assert.equal(records.at(-1).cash,298)
+  const now=replay(9,cooled)
+  assert.deepEqual(now.map(r=>[r.cash,r.trust,r.influence]),records.map(r=>[r.cash,r.trust,r.influence]))
+})
+
+test('규칙 9부터 광고는 실망할 독자 1점마다 1만 원을 더 주고 화면에 적힌 값과 같다',()=>{
+  const records=replay(9,cooled).slice(0,8),ban=pressFacts(life[8]).ban
+  const pair=allPairs.find(p=>!p.includes(ban))
+  const at=(trust,rules,ad)=>lifeIssue(life,records.map(r=>({...r,trust})),pair,'honest','',ad,'',{...fresh,rules})
+  for(const trust of [90,60,50,30,10]){
+    const before={...records.at(-1),trust},extra=Math.max(0,Math.floor((trust-50)/2))
+    assert.equal(at(trust,9,true).delta-at(trust,8,true).delta,extra)
+    assert.equal(at(trust,9,true).trust,at(trust,8,true).trust)
+    assert.equal(at(trust,9,true).delta-at(trust,9,false).delta,adPrice(before))
+  }
+  assert.ok(lifeBrief(life,replay(9,cooled).slice(0,3)).quote.includes('광고비 '+adPrice(replay(9,cooled)[2])+'만 원'))
+  assert.ok(lifeBrief(life,replay(8,cooled).slice(0,3),8).quote.includes('광고비 45만 원'))
 })

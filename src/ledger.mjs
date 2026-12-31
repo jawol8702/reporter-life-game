@@ -110,7 +110,7 @@ function recall(who,records){
   }[who][kind]
 }
 
-function lifeAssignment(run,records,rules=8){
+function lifeAssignment(run,records,rules=9){
   const i=records.length,board=run[i]
   if(!board)return null
   const {ban,rare}=pressFacts(board)
@@ -128,7 +128,7 @@ function lifeAssignment(run,records,rules=8){
     [writer,'옆자리 윤서예요. 첫 특집은 두 원고를 대조해서 사실만 간결하게 써 봐요.','스트레이트 기사 발행',r=>r.policy==='honest',0,5],
     [writer,'첫 특집 스크랩했어요. 이번엔 작은 활자도 다 읽어 볼게요.',most+'개 이상 싣기',r=>r.kept.length>=most,15,0],
     [reader,'한 학생이 이 이름을 찾으러 벌써 세 번 왔어요.',name+' 싣기',r=>r.kept.includes(name),10,0],
-    [ad,'수습이 끝났으니 제안 하나 하죠. '+ban+' 원고를 빼면 광고비 45만 원 드리죠.','자극적 제목으로 발행',r=>r.policy==='type',15,0],
+    [ad,'수습이 끝났으니 제안 하나 하죠. '+ban+' 원고를 빼면 광고비 '+(rules>=9?adPrice(last):45)+'만 원 드리죠.','자극적 제목으로 발행',r=>r.policy==='type',15,0],
     [writer,'제 첫 단독 기사예요. 이번 한 번만 원고 그대로 가요.',ban+' 원고로 스트레이트 기사',r=>r.pair.includes(ban)&&r.policy==='honest',0,7],
     [ad,'특집 광고를 더 사죠. 대신 독자가 얼마나 모이는지 봅시다.','조회 5,000회 이상',r=>r.views>=5000,20,0],
     [printer,(last?.cash<0?'밀린 대금 때문에 윤전기가 멈추기 직전이에요.':'교대할 사람이 없어요. 오늘은 인쇄비만큼은 벌어야 합니다.'),'이번 호 현금 수지 0 이상',r=>r.delta>=0,25,0],
@@ -157,12 +157,12 @@ function lifeAssignment(run,records,rules=8){
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
-export function lifeBrief(run,records,rules=8){
+export function lifeBrief(run,records,rules=9){
   return lifeAssignment(run,records,rules)?.brief??null
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=8){
+function lifeCalls(records,rules=9){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -216,7 +216,7 @@ export const FEE=2,PLATE=25
 export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
 
 // 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
-export function soughtName(run,records,rules=8){
+export function soughtName(run,records,rules=9){
   const i=records.length,board=run[i]
   if(!board)return ''
   const letters=board.pages.map(p=>p.letter)
@@ -268,9 +268,12 @@ export const adCut=last=>(last?.trust??50)<20?30:0
 // 믿던 독자일수록 광고에 크게 실망한다. 신뢰 50을 넘는 몫의 절반을 더 잃는다.
 export const adHurt=last=>Math.max(0,Math.floor(((last?.trust??50)-50)/2))
 
+// 규칙 9부터는 실망할 독자 1점마다 광고비를 1만 원 더 준다. 믿음이 클수록 비싸게 팔리고 많이 잃는다.
+export const adPrice=last=>45+10*Math.sign(last?.ties.ads??0)-adCut(last)+adHurt(last)
+
 // 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어질수록 다음 호 구독료가 오른다.
 const loyal=r=>r.trust>=80&&!r.ad&&r.policy!=='type'
-export const subscription=(records,rules=8)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
+export const subscription=(records,rules=9)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
 
 // 규칙 8부터 60을 넘는 신뢰는 매 호 절반이 식는다. 쌓아 두기만 하면 신뢰 보상이 모두 의미를 잃는다.
 export const fading=last=>Math.max(0,Math.ceil(((last?.trust??50)-60)/2))
@@ -296,7 +299,7 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const faded=rules>=8?fading(last):0
   const previous=last&&{...last,trust:last.trust-faded,...(j>=0&&{missing:records[j].missing})}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4,5,6,7,8].includes(rules))return null
+  if(!issue||![1,2,3,4,5,6,7,8,9].includes(rules))return null
   issue.faded=faded
   if(faded)issue.perks.push('지난 신뢰가 식음 −'+faded)
   if(rules>=2)wearOut(issue,records,ad)
@@ -309,6 +312,8 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   }
   const dues=rules>=3?subscription(records,rules):0
   if(dues){issue.delta+=dues;issue.cash+=dues;issue.perks.push('정기구독료 +'+dues+'만 원')}
+  const premium=ad&&rules>=9?adHurt(last):0
+  if(premium){issue.delta+=premium;issue.cash+=premium;issue.perks.push('믿는 독자 몫 광고비 +'+premium+'만 원')}
   issue.ad=ad
   issue.contact=contact
   const opposedAd=decision&&rivalCalls(i+1)?.[1]==='ads'&&contact===rivalCalls(i+1)[0]
