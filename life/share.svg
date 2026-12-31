@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#dedbce"/>
+<path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
+<g fill="#1c1d1b" font-family="'Black Han Sans','Malgun Gothic',sans-serif">
+<text x="72" y="198" font-size="104">한빛일보</text>
+<path fill="#9e2633" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
+<text x="72" y="413" font-size="41">AI 한 곳만 말한 이름은 다음 주에 64%가 사라졌다</text>
+<text x="72" y="508" font-size="34" fill="#9e2633" font-family="'Song Myung',Batang,serif">한 곳만 말한 이름을 하나하나 센 기록</text>
+</g></svg>

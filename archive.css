@@ -1,16 +1,26 @@
-body { margin: 0; background: #f8f6ed; color: #1c1b17; font: 1rem/1.7 system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere }
-main { width: min(44rem, 88%); margin: 3rem auto }
-h1, h2, .brand { font-family: "Noto Serif KR","Nanum Myeongjo", Batang, serif; line-height: 1.4; letter-spacing: -.035em }
-h1 { font-size: clamp(1.8rem, 5vw, 2.7rem); margin: 1.5rem 0 1rem }
-h2 { font-size: 1.35rem; margin: 0 0 .75rem }
-section { border-top: 1px solid #1c1b1755; padding-top: 1.5rem; margin-top: 1.75rem }
-a { color: #282720; text-underline-offset: .2em; padding-block: .25rem; display: inline-block; max-width: 100% }
-a:hover, a:focus-visible { color: #b72513 }
-h1 { font-weight: 900; text-wrap: balance }
-h2 { font-weight: 800 }
-.brand { font-weight: 800; font-size: 1.28rem; color: #1c1b17; border-bottom: 4px double #1c1b17; display: block; padding-bottom: .75rem; text-decoration: none }
+/* 글꼴은 모두 공개 글꼴(SIL OFL 1.1). 제목은 1970년대 신문의 굵은 견출, 이름과 이야기는 납활자, 안내는 고딕 */
+@font-face{font-family:"Black Han Sans";src:url(fonts/title.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Song Myung";src:url(fonts/type.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Gothic A1";src:url(fonts/text.woff2) format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"Gothic A1";src:url(fonts/text-bold.woff2) format("woff2");font-weight:600 900;font-display:swap}
+:root{--title:"Black Han Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--type:"Song Myung","Nanum Myeongjo",AppleMyungjo,Batang,serif;--sans:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:var(--title)}
+/* 이름, 질문, 분야, 이름의 수명 쪽. 녹색 편집대 위에 놓인 신문 한 장 */
+body { margin: 0; background: #1a302d; color: #1c1d1b; font: 1rem/1.7 var(--sans); word-break: keep-all; overflow-wrap: anywhere }
+main { box-sizing: border-box; width: min(46rem, 92%); margin: 1.2rem auto 3rem; padding: 1.2rem clamp(1rem, 4vw, 2.4rem) 2.2rem; background: linear-gradient(108deg, #e3e1d5 20%, #d9d7c9 85%); box-shadow: 0 2px #8d8a7d, 0 5px #c6c2af, 0 13px 22px #08181790 }
+.brand { display: block; min-height: 44px; border-bottom: 4px double; font: 400 1.5rem/44px var(--title); text-decoration: none }
+h1 { margin: 1.1rem 0 .7rem; font: 400 clamp(1.8rem, 6.4vw, 3rem)/1.22 var(--title); text-wrap: balance }
+h2 { margin: 0 0 .6rem; font: 400 1.3rem/1.35 var(--title) }
 p { margin: .6rem 0 }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
-th, td { text-align: center; padding: .4rem; border-bottom: 1px solid #1c1b1733 }
-thead { color: #f8f6ed; background: #1c1b17 }
-@media print { body, thead { background: white; color: black } main { margin: 0; width: 100% } h2 { break-after: avoid } tr { break-inside: avoid } }
+section { margin-top: 1.6rem; padding-top: 1.3rem; border-top: 1px solid #1c1d1b66 }
+a { display: inline-block; max-width: 100%; padding-block: .5rem; color: inherit; text-underline-offset: .22em }
+a:hover, a:focus-visible { color: #9e2633 }
+:focus-visible { outline: 3px solid #14618f; outline-offset: 2px }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: .45rem .4rem; border-bottom: 1px solid #1c1d1b33; text-align: left; vertical-align: baseline }
+tbody th { font: 400 1.1rem/1.5 var(--type) }
+td b { color: #9e2633 }
+/* 비율은 글로도 적고, 밑줄 길이로도 보인다 */
+.share { white-space: nowrap; font: 400 1.5rem/1.2 var(--title); background: linear-gradient(90deg, #9e2633 var(--share), transparent 0) 0 100%/100% 5px no-repeat }
+@media (max-width: 30rem) { .cases { font-size: .92rem } .cases th, .cases td { padding-inline: .2rem } }
+.cases td:nth-child(3) { white-space: nowrap }
+.cases a { padding-block: .25rem }

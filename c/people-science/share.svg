@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<rect width="1200" height="630" fill="#f7f4e9"/>
+<rect width="1200" height="630" fill="#dedbce"/>
 <path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
-<g fill="#211e19" font-family="'Noto Serif KR',Batang,serif">
-<text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">한빛일보</text>
-<path fill="#9d2f1d" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
-<text x="72" y="413" font-size="78" font-weight="bold">과학 및 학계 기록</text>
-<text x="72" y="508" font-size="32" fill="#9d2f1d">이번 수업에 쓸 질문 고르기</text>
+<g fill="#1c1d1b" font-family="'Black Han Sans','Malgun Gothic',sans-serif">
+<text x="72" y="198" font-size="104">한빛일보</text>
+<path fill="#9e2633" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
+<text x="72" y="413" font-size="78">과학 및 학계 기록</text>
+<text x="72" y="508" font-size="34" fill="#9e2633" font-family="'Song Myung',Batang,serif">이번 수업에 쓸 질문 고르기</text>
 </g></svg>
