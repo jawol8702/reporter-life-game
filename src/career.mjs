@@ -38,7 +38,7 @@ function mountLife(){
   const allNames=[...new Set(BOARDS.filter(b=>b.revision.startsWith('api-')).flatMap(b=>b.pages.flatMap(p=>p.items.map(printedName))))].sort((a,b)=>a.localeCompare(b,'ko'))
   function verdict(x){
     const n=x.weeks.length,last=x.weeks.at(-1).by
-    return n<2?`여섯 곳 중 ${last}곳이 말했어요. 한 주만 잰 질문이라 변화는 아직 몰라요.`:!last?`마지막 주에는 어느 AI도 말하지 않았어요. 한 곳만 말한 이름은 ${odds.one[1]}번 중 ${odds.one[0]}번 이렇게 사라졌어요.`:x.weeks.some(w=>!w.by)?`빠진 주가 있어요. 마지막 주에는 여섯 곳 중 ${last}곳. 쓰기 전에 원문을 확인하세요.`:`${n}주 내내 나왔어요. 마지막 주에는 여섯 곳 중 ${last}곳.`
+    return n<2?`여섯 곳 중 ${last}곳이 말했어요. 한 주만 잰 질문이라 변화는 아직 몰라요.`:!last?`마지막 주에는 어느 AI도 말하지 않았어요. 한 곳만 말한 이름은 ${odds.one[1].toLocaleString('ko-KR')}번 중 ${odds.one[0].toLocaleString('ko-KR')}번 이렇게 사라졌어요.`:x.weeks.some(w=>!w.by)?`빠진 주가 있어요. 마지막 주에는 여섯 곳 중 ${last}곳. 쓰기 전에 원문을 확인하세요.`:`${n}주 내내 나왔어요. 마지막 주에는 여섯 곳 중 ${last}곳.`
   }
   // 취재수첩: 담아 둔 이름은 새 측정 주가 들어오면 달라진 수를 보여 준다. 이 브라우저에만 남는다.
   let watched=[]
@@ -126,7 +126,7 @@ function mountLife(){
     }
     const alone=missing.filter(y=>y.was.length===1).length,life=heart>=0?'은퇴한 내 기사 보기':'내 인생 이어하기'
     const [say,why]=left||!alone?['지난주에는 있던 이름이야.',x&&tellGone(x)]
-      :[`${alone===n?inWords(n)+' 이름 모두':`${inWords(n)} 이름 가운데 ${inWords(alone)} 이름은`}, 지난주에 한&nbsp;곳만 말했어.`,`한 곳만 말한 이름은 ${odds.one[1]}번 중 ${odds.one[0]}번 사라졌다${online?`. <a href="${rootPath}/life/">모두 보기</a>`:''}`]
+      :[`${alone===n?inWords(n)+' 이름 모두':`${inWords(n)} 이름 가운데 ${inWords(alone)} 이름은`}, 지난주에 한&nbsp;곳만 말했어.`,`한 곳만 말한 이름은 ${odds.one[1].toLocaleString('ko-KR')}번 중 ${odds.one[0].toLocaleString('ko-KR')}번 사라졌다${online?`. <a href="${rootPath}/life/">모두 보기</a>`:''}`]
     stage.querySelector('.cover-call').innerHTML=x?`<div class="rub-call${ring?' ring':''}">${left||!alone?art('phone'):`<b class="rub-share">${share(odds.one)}%</b>`}<div><q>${say}</q><small>${why}</small></div>${action('hunt-'+html(x.slug),html(x.name)+' 다시 싣기','gold')}<div class="rub-acts">${watched.some(w=>w.item===x.slug&&w.slug===frontPaper.slug)?'<b class="kept">취재수첩에 담았어요</b>':action('keep-gone','돌아오는지 지켜보기')}${action('cite-gone','발표 문장 복사')}${open?action('phone',life):''}</div><p class="said" role="status"></p></div>`
       :open?`${action('phone',life+'','gold')}${records.length?`<small>제${records.length}호까지 발행, 잔액 ${book().cash}만 원, 신뢰 ${book().trust}</small>`:''}`
       :frontPaper?`<div class="rub-idle">${art('phone')}</div>${action('phone','문지르지 않고 시작하기','plain')}`:action('phone','수화기 들기','gold')

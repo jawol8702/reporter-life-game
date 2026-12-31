@@ -59,7 +59,7 @@ try:
         # 게임에 다녀와도 찾은 이름은 남는다
         t.locator('.cover-call .gold').click();go(t,'exit');assert t.locator('.rub-gap.found').count()==4
         gap(t,'카를 마르크스').tap();t.wait_for_timeout(1500)
-        say=t.inner_text('.cover-call');assert t.locator('.rub-gap.found').count()==5 and '64%' in say and '25번 중 16번' in say and '한 곳만' in say,say
+        odds=t.evaluate("()=>LIFE.next[1][1].toLocaleString('ko-KR')+'번중'+LIFE.next[1][0].toLocaleString('ko-KR')+'번사라졌다'");say=t.inner_text('.cover-call');assert t.locator('.rub-gap.found').count()==5 and odds in say.replace(' ','').replace('\xa0','') and '한 곳만' in say,say
         # 찾은 이름을 다시 누르면 그 이름으로 바뀌고, 그 이름이 걸린 한 판과 본게임으로 이어진다
         gap(t,'찰스 다윈').tap();assert button(t)[0]=='찰스 다윈 다시 싣기';t.locator('.cover-call .gold').click()
         assert '찰스 다윈' in t.inner_text('.extra h2') and '인류 역사상' in t.inner_text('.extra') and t.locator('.extra .want').count()==1

@@ -13,17 +13,27 @@ const voicesIn=mask=>lifeVoices.filter((_,i)=>mask>>i&1)
 export function lifeOf(leaves){
   const papers=[...new Map(leaves.map(x=>[x.week+' '+x.slug,x])).values()].sort((a,b)=>a.week<b.week?-1:1)
   const at=new Map(papers.map(x=>[x.slug+' '+x.week,x])),after=(x,n)=>at.get(x.slug+' '+new Date(Date.parse(x.week)+n*7*864e5).toISOString().slice(0,10))
-  const next={1:[0,0],2:[0,0],3:[0,0],4:[0,0]},cases=[]
+  const next={1:[0,0],2:[0,0],3:[0,0],4:[0,0]},cases=[],steps=new Map()
+  // 이름 수, 한 곳만 말한 수, 여섯 곳이 모두 말한 수. AI마다 [혼자 말한 수, 말한 수]
+  const spread={names:0,one:0,all:0},alone=Object.fromEntries(lifeVoices.map(v=>[v,[0,0]]))
   for(const now of papers){
+    for(const [,mask] of Object.values(now.names)){
+      const by=voicesIn(mask)
+      spread.names++
+      if(by.length===1){spread.one++;alone[by[0]][0]++}
+      if(by.length===lifeVoices.length)spread.all++
+      for(const v of by)alone[v][1]++
+    }
     const then=after(now,1)
     if(!then)continue
+    const step=steps.get(now.week)??{week:now.week,to:then.week,one:[0,0],many:[0,0]}
+    steps.set(now.week,step)
     for(const [item,[name,mask]] of Object.entries(now.names)){
-      const by=voicesIn(mask),row=next[Math.min(by.length,4)],gone=!then.names[item]
-      row[1]++
-      if(gone)row[0]++
+      const by=voicesIn(mask),gone=!then.names[item]
+      for(const row of [next[Math.min(by.length,4)],by.length===1?step.one:by.length>3?step.many:[0,0]]){row[1]++;if(gone)row[0]++}
       // 사라진 다음 주까지 재었을 때만 돌아왔는지 말할 수 있다
       if(by.length===1){const later=after(now,2);cases.push({item,name,slug:now.slug,question:now.question,by:by[0],week:now.week,to:then.week,gone,back:gone&&later?!!later.names[item]:null})}
     }
   }
-  return {papers:papers.length,answers:papers.length*6,questions:new Set(papers.map(x=>x.slug)).size,weeks:new Set(papers.map(x=>x.week)).size,first:papers[0]?.week,last:papers.at(-1)?.week,next,cases}
+  return {papers:papers.length,answers:papers.length*6,questions:new Set(papers.map(x=>x.slug)).size,weeks:new Set(papers.map(x=>x.week)).size,first:papers[0]?.week,last:papers.at(-1)?.week,next,cases,steps:[...steps.values()],spread,alone}
 }

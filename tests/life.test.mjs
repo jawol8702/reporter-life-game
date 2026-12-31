@@ -15,6 +15,10 @@ test('저장해 둔 아홉 판에서 몇 곳이 말했느냐에 따라 다음 �
   assert.equal(life.cases.length,25);assert.equal(life.cases.filter(x=>x.gone).length,16)
   const darwin=life.cases.find(x=>x.name==='찰스 다윈')
   assert.deepEqual([darwin.by,darwin.week,darwin.to,darwin.gone],['Claude','2026-12-20','2026-12-27',true])
+  // 주마다 따로 센 수를 더하면 전체와 같고, 혼자 말한 이름을 AI마다 더해도 같다
+  const sum=(list,key)=>list.reduce(([a,b],x)=>[a+x[key][0],b+x[key][1]],[0,0])
+  assert.deepEqual(life.steps.map(x=>x.week+'→'+x.to),['2026-12-13→2026-12-20','2026-12-20→2026-12-27']);assert.deepEqual([sum(life.steps,'one'),sum(life.steps,'many')],[life.next[1],life.next[4]])
+  assert.deepEqual([life.spread,life.alone.ChatGPT,life.alone.Gemini],[{names:117,one:50,all:18},[0,33],[13,68]]);assert.equal(Object.values(life.alone).reduce((n,x)=>n+x[0],0),life.spread.one)
   // 사라진 뒤 한 주를 더 잰 이름만 돌아왔는지 말할 수 있다
   const later=life.cases.filter(x=>x.back!==null);assert.ok(later.length&&later.every(x=>x.gone));assert.equal(life.cases.find(x=>x.name==='정주영').back,false);assert.equal(life.cases.find(x=>x.name==='박정희 전 대통령').back,true)
 })

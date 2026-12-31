@@ -1,6 +1,7 @@
 // 지난 주들의 답을 더 받아 data/history.json에 쌓는다. 근거를 깊게 하려는 자료라서 게임의 판은 바꾸지 않는다.
 // 쓰는 법: npm run history            (키는 실행 환경의 GENRANK_API_KEY에서 읽고, 없으면 터미널에서 한 번 묻는다)
-//          npm run history -- 60       (이번에 보낼 요청 수. 기본 90, 무료 키의 하루 한도는 100)
+//          npm run history -- 900 28   (이번에 보낼 요청 수와 1분에 보낼 수. 기본 90과 8은 무료 키의 하루 100건, 1분 10건에 맞춘 값이다.
+//                                       공모전 참가자는 2027-01-19까지 하루 1,000건, 1분 30건이고 일요일만 무료 키와 같다)
 import { readFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { readRound, request, SourceError } from './genrank.mjs'
@@ -77,8 +78,9 @@ if (import.meta.main) {
     const slugs = [...new Set([...boards.map(b => b.slug), ...more.map(q => q.slug)])].filter(Boolean)
     const known = new Set(saved.map(x => x.slug + x.week))
     for (const b of boards) if (!known.has(b.slug + b.week)) saved.push(leafOf(b))
-    console.log(`끝난 주 ${weeks.length}개, 질문 ${slugs.length}개. 1분에 여덟 번씩 받습니다.`)
-    const done = await collect({ saved, slugs, weeks, read: readRound, limit: Number(process.argv[2]) || 90, pause: () => wait(7500), keep: x => save(file, x) })
+    const [limit, pace] = [Number(process.argv[2]) || 90, Number(process.argv[3]) || 8]
+    console.log(`끝난 주 ${weeks.length}개, 질문 ${slugs.length}개. 1분에 ${pace}번씩, 이번에 ${limit}건까지 받습니다.`)
+    const done = await collect({ saved, slugs, weeks, read: readRound, limit, pause: () => wait(60000 / pace), keep: x => save(file, x) })
     console.log(`모두 ${done.saved.length}판. 형식이 달라 뺀 것 ${done.skipped.length}건.${done.more ? ' 한도까지 받았습니다. 내일 다시 실행하면 이어서 받습니다.' : ''}`)
   } catch (error) {
     console.error(error instanceof SourceError ? error.message + ' 그때까지 받은 자료는 남아 있습니다.' : '지난 주를 받지 못했습니다.')
