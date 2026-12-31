@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -46,4 +46,12 @@ test('한 곳만 말한 이름은 자주 사라지고, 네 곳 이상이 말한 
   const steady=steadyNames(boards,'historical-best-general')
   assert.deepEqual(steady.map(x=>[x.name,x.by]),[['세종대왕',6],['이순신',6]])
   assert.deepEqual(steadyNames(boards,'none'),[])
+})
+test('특보 제목은 주마다 말한 곳의 수를 그대로 옮긴다',()=>{
+  const say=(...by)=>headlineOf({name:'가',weeks:by.map(by=>({by}))}).slice(5)
+  assert.equal(say(1,0,0),'2주째 어디에도 없다');assert.equal(say(3,1,0),'1주째 어디에도 없다')
+  assert.equal(say(1,0,4),'사라졌다 돌아왔다');assert.equal(say(0,0,3),'새로 이름을 올렸다');assert.equal(say(0,2,2),'뒤늦게 자리를 잡았다')
+  assert.equal(say(6,6,6),'3주 내내 여섯 곳 모두');assert.equal(say(6,2),'6곳에서 2곳으로 줄었다');assert.equal(say(2,5),'2곳에서 5곳으로 늘었다')
+  assert.equal(say(4,3,3),'3주째 자리를 지켰다');assert.equal(say(5),'첫 측정에서 여섯 곳 중 5곳')
+  for(const q of ['정주영','김대중','세종대왕','공자'])for(const x of traces(boards,q))assert.ok(headlineOf(x).startsWith(`‘${x.name}’, `))
 })

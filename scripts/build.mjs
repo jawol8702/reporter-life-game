@@ -4,7 +4,7 @@ import { Script } from 'node:vm'
 import { careerRun } from '../src/ledger.mjs'
 import { needsOverlap } from '../src/discovery.mjs'
 import { page, printedName, safeText as esc } from '../src/page.mjs'
-import { lastingOdds, traces, vanishStory, vanishing } from '../src/vanish.mjs'
+import { headlineOf, lastingOdds, traces, vanishStory, vanishing } from '../src/vanish.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -140,8 +140,9 @@ function front(offline) {
   if (offline) return `<h1>기자의 인생</h1><p>${esc(intro)}</p>${sourceLine(series[0])}`
   const names = [...entities()].sort((a, b) => a[1].localeCompare(b[1], 'ko'))
   const once = f => [...new Map(apiBoards.map(f))]
-  return `<h1>기자의 인생</h1><p>AI 여섯 곳의 실제 답으로 신문을 만드는 게임. 내 지면은 두 칸, 지운 이름은 훗날 돌아온다.</p>
-    <form action="./"><label for="first-name">내일 발표에 쓸 이름, AI가 계속 말할까?</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>확인</button></form>
+  return `<h1>기자의 인생</h1><p>AI 여섯 곳의 실제 답으로 신문을 만드는 게임. 스물네 살 수습기자가 되어 원고 여섯 장 가운데 두 장만 싣습니다. 오늘 지운 이름은 훗날 돌아옵니다.</p>
+    <form action="./"><label for="first-name">이름을 주면 1면으로 찍어 드려요. 내일 발표에 쓸 이름이라면, 오늘 밤 먼저 취재하세요.</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>인쇄</button></form>
+    ${specials()}
     <h2>한 곳만 말한 이름은 다음 주에 ${percent(one)}%가 사라졌다</h2>
     <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a></p>
     ${vanishNote(vanishStory(boards))}
@@ -149,6 +150,14 @@ function front(offline) {
     <h2>분야별 기록</h2><p>${once(b => [b.category, b.categoryName]).map(([k, q]) => `<a href="/c/${k}/">${esc(q)}</a>`).join(' · ')}</p>
     <h2>이름별 기록</h2><p>${names.map(([k, n]) => `<a href="/e/${k}/">${esc(n)}</a>`).join(' · ')}</p>
     <p>${esc(intro)}</p>`
+}
+// 이름 특보: 눈에 띄게 달라진 이름부터 여섯 건
+function specials() {
+  const all = [...entities()].flatMap(([slug, name]) => traces(boards, name).filter(x => x.item === slug && x.weeks.length > 1))
+  // 한 사람이 ‘김구’와 ‘김구 독립운동가’처럼 갈려 적힌 이름은 늘고 줄었다고 쓰지 않는다
+    .filter((x, i, list) => !list.some(y => y !== x && (y.name.startsWith(x.name + ' ') || x.name.startsWith(y.name + ' '))))
+  const swing = x => Math.max(...x.weeks.map(w => w.by)) - Math.min(...x.weeks.map(w => w.by))
+  return `<h2>이름 특보</h2><ul>${all.sort((a, b) => swing(b) - swing(a) || a.name.localeCompare(b.name, 'ko')).slice(0, 6).map(x => `<li><a href="/e/${x.item}/">${esc(headlineOf(x))}</a> ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}</li>`).join('')}</ul>`
 }
 function entities() { return new Map(apiBoards.flatMap(b => [...itemsOf(b)].map(([slug, item]) => [slug, printedName(item)]))) }
 function vanishNote(v) {
@@ -269,9 +278,9 @@ for (const [slug, { name, list }] of people) {
   const kept = traces(boards, printedName({ name })).filter(x => x.item === slug)
   const told = kept.map(x => `${x.question} ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}`).join(' / ')
   const title = name === slug ? name : `${name} (${slug.replaceAll('-', ' ')})`
-  archive('/e/' + slug + '/', title + ' 등장 기록', told ? `AI 서비스 여섯 곳 가운데 ‘${title}’ 이름을 말한 곳. ${told}. 출처: GenRank.com` : `‘${title}’ 항목이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
+  archive('/e/' + slug + '/', kept.length ? headlineOf({ name: title, weeks: kept[0].weeks }) : title + ' 등장 기록', told ? `AI 서비스 여섯 곳 가운데 ‘${title}’ 이름을 말한 곳. ${told}. 출처: GenRank.com` : `‘${title}’ 항목이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
     kept.map(x => `<section><h2>${esc(x.question)}</h2><table><thead><tr><th>측정 주</th><th>말한 곳</th></tr></thead><tbody>${x.weeks.map(w => `<tr><th scope="row">${w.week}</th><td>여섯 곳 중 ${w.by}곳</td></tr>`).join('')}</tbody></table></section>`).join('') +
-    `<p><a href="/?name=${encodeURIComponent(printedName({ name }))}">첫 화면에서 이 이름 확인하고 발표 문장 복사하기</a></p><p>출처: <a href="${source}/e/${slug}">GenRank.com 원본 항목</a></p>` + list.map(b => {
+    `<p><a href="/?name=${encodeURIComponent(printedName({ name }))}">이 이름을 1면으로 인쇄하고, 이 이름이 걸린 마감 하기</a></p><p>출처: <a href="${source}/e/${slug}">GenRank.com 원본 항목</a></p>` + list.map(b => {
       const letters = b.pages.filter(p => p.items.some(i => i.slug === slug)).map(p => p.letter)
       return `<section><h2>${esc(b.question)}</h2><p>여섯 장 중 ${letters.length}장 · ${letters.join(', ')}</p>${sourceLine(b)}${playLink(b)}</section>`
     }).join(''))

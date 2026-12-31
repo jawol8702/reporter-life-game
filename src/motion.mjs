@@ -77,10 +77,10 @@ export function countUp(root,tick){
 }
 
 // 윤전기 장면. 캔버스에 기계와 쏟아지는 신문을 그리고, 끝에 내 1면이 돌며 날아와 꽂힌다.
-export function runPress(stage,{number,front,seconds,sound,done}){
+export function runPress(stage,{number,label=`제${number}호`,front,seconds,sound,done}){
   const box=document.createElement('div')
   box.className='printing-now';box.setAttribute('role','status')
-  box.innerHTML=`<canvas aria-hidden="true"></canvas><b>제${number}호 인쇄 중</b><small>누르면 건너뜁니다</small><div class="front-sheet" aria-hidden="true">${front}</div>`
+  box.innerHTML=`<canvas aria-hidden="true"></canvas><b>${label} 인쇄 중</b><small>누르면 건너뜁니다</small><div class="front-sheet" aria-hidden="true">${front}</div>`
   stage.append(box)
   const canvas=box.querySelector('canvas'),g=canvas.getContext('2d'),sheet=box.querySelector('.front-sheet')
   const ink='#0d1b1b',teal='#39726b',mint='#759e8d',gold='#eacb91',brass='#b68045',paper='#fff0bc',red='#c66239'

@@ -75,3 +75,11 @@ export function steadyNames(boards,slug){
   const weeks=weeksOf(boards,slug),last=weeks.at(-1),by=(b,k)=>b.pages.filter(p=>p.items.some(y=>y.slug===k)).length
   return last?[...itemsIn(last)].map(([k,x])=>({item:k,name:printedName(x),by:by(last,k)})).filter(x=>x.by>=4&&weeks.every(b=>by(b,x.item))).sort((a,b)=>b.by-a.by):[]
 }
+
+// 주마다 말한 곳의 수를 한 줄 기사 제목으로. 조사를 틀리지 않게 이름 뒤에서 끊는다.
+export function headlineOf({name,weeks}){
+  const by=weeks.map(w=>w.by),n=by.length,first=by[0],last=by.at(-1),since=by.findIndex(Boolean),gap=by.slice(since).some((x,i,a)=>!x&&a.slice(i).some(Boolean))
+  const say=n<2?`첫 측정에서 여섯 곳 중 ${last}곳`:!last?`${n-1-by.findLastIndex(Boolean)}주째 어디에도 없다`:gap?'사라졌다 돌아왔다':since===n-1?'새로 이름을 올렸다':since?'뒤늦게 자리를 잡았다'
+    :by.every(x=>x===6)?`${n}주 내내 여섯 곳 모두`:last-first>1?`${first}곳에서 ${last}곳으로 늘었다`:first-last>1?`${first}곳에서 ${last}곳으로 줄었다`:`${n}주째 자리를 지켰다`
+  return `‘${name}’, ${say}`
+}

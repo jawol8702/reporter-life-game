@@ -6,7 +6,7 @@ h2 { font-size: 1.35rem; margin: 0 0 .75rem }
 section { border-top: 1px solid #1c1b1755; padding-top: 1.5rem; margin-top: 1.75rem }
 a { color: #282720; text-underline-offset: .2em; padding-block: .25rem; display: inline-block; max-width: 100% }
 a:hover, a:focus-visible { color: #b72513 }
-h1 { font-weight: 900 }
+h1 { font-weight: 900; text-wrap: balance }
 h2 { font-weight: 800 }
 .brand { font-weight: 800; font-size: 1.28rem; color: #1c1b17; border-bottom: 4px double #1c1b17; display: block; padding-bottom: .75rem; text-decoration: none }
 p { margin: .6rem 0 }

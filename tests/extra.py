@@ -33,7 +33,13 @@ try:
             if width==390:assert t.locator('#ask-name').bounding_box()['y']+50<height,'이름 칸은 첫 화면 안에 있다'
             t.fill('#ask-name','정주영');t.keyboard.press('Enter')
             assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found ol .lamps .on').count()==1
-            # 결과에서 바로 이어지는 일: 발표 문장, 꾸준한 이름으로 바꾸기, 취재수첩
+            assert t.inner_text('.special h3').replace('\n',' ')=='‘정주영’, 2주째 어디에도 없다' and '출처: GenRank.com' in t.inner_text('.special')
+            with t.expect_download() as d:go('sheet-0')
+            assert '정주영' in d.value.suggested_filename and Path(d.value.path()).stat().st_size>20000
+            # 이 이름이 걸린 마감: 싣거나 놓친다
+            go('play-0');assert '정주영' in t.inner_text('.extra h2') and t.locator('.extra .want').count()==1
+            go('x-F');go('x-B');go('extra-print');assert '실었다' in t.inner_text('.extra.done');go('extra-again');go('x-A');go('x-B');go('extra-print');assert '놓쳤다' in t.inner_text('.extra.done');go('exit')
+            # 결과에서 바로 이어지는 일: 발표 문장, 꾸준한 이름, 취재수첩
             go('line-0');text=t.evaluate('navigator.clipboard.readText()');assert '12월 13일 1곳, 12월 20일 0곳, 12월 27일 0곳이다. (출처: GenRank.com' in text,text
             assert t.locator('.steadier button').count()==2 and t.locator('.steadier').bounding_box()['height']<190;go('watch-0');assert t.locator('.kept').count()
             go('try-세종대왕');assert '꾸준한 이름' in t.inner_text('.found') and not t.locator('.steadier').count()
@@ -58,7 +64,7 @@ try:
             t.goto(f'http://127.0.0.1:{PORT}/');links=t.locator('.shelves a').evaluate_all('a=>a.map(x=>x.href)');assert len(links)>70 and sum('/e/' in x for x in links)==69,len(links)
             assert t.locator('.odds b').all_inner_texts()==['64%','0%']
             t.goto(next(x for x in links if '/q/historical' in x));assert '위인' in t.inner_text('h1')
-            t.goto(f'http://127.0.0.1:{PORT}/e/정주영/');assert '여섯 곳 중 0곳' in t.inner_text('main') and '12월 20일 0곳' in t.locator('meta[name=description]').get_attribute('content')
+            t.goto(f'http://127.0.0.1:{PORT}/e/정주영/');assert '2주째 어디에도 없다' in t.inner_text('h1') and '여섯 곳 중 0곳' in t.inner_text('main') and '12월 20일 0곳' in t.locator('meta[name=description]').get_attribute('content')
             t.goto(f'http://127.0.0.1:{PORT}/?extra=2020-01-01~none&p=BD');t.locator('.notice').wait_for();assert '찾지 못했' in t.inner_text('.notice')
             for bad in ('?extra=none&p=BD','?extra=%3Cscript%3E','?p=ZZ'):
                 t.goto(f'http://127.0.0.1:{PORT}/'+bad);t.locator('.life-cover').wait_for();assert not t.locator('dialog[open]').count(),bad
@@ -83,5 +89,7 @@ try:
         broken('더 새로운 주가 있을 수',clock='2027-03-31T09:00:00')
         broken('화면을 그리다 멈췄어요',after="setTimeout(()=>{throw new Error('시험')})")
         print('고장 안내 passed')
+        # 움직임을 켠 채로 넣으면 윤전기가 돈 뒤 1면이 나온다
+        t=browser.new_page(viewport={'width':390,'height':844});t.set_default_timeout(6000);t.goto(f'http://127.0.0.1:{PORT}/');t.fill('#ask-name','공자');t.keyboard.press('Enter');t.locator('.printing-now').wait_for();t.locator('.special').wait_for();assert '6곳에서 2곳으로 줄었다' in t.inner_text('.special h3');print('특보 인쇄 passed')
         browser.close()
 finally:server.kill()

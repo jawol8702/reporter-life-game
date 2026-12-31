@@ -1,5 +1,5 @@
 // 내가 낸 1면을 1080×1350 그림으로 그린다. 글꼴은 화면에서 쓰는 것을 그대로 쓴다.
-export function paperImage({date,headline,question,names,missing,note,serif='serif'}){
+export function paperImage({date,headline,question,names=[],missing=[],rows,body='',note,serif='serif'}){
   const c=document.createElement('canvas');c.width=1080;c.height=1350
   const g=c.getContext('2d'),W=c.width,pad=70,sans='Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
   g.fillStyle='#f6e9c6';g.fillRect(0,0,W,c.height)
@@ -11,6 +11,13 @@ export function paperImage({date,headline,question,names,missing,note,serif='ser
   g.fillStyle='#211f19';g.fillRect(pad,184,W-2*pad,8);g.fillRect(pad,199,W-2*pad,2)
   let y=wrap(headline,`900 64px ${serif}`,pad,290,W-2*pad,80)
   g.fillStyle='#5f5237';y=wrap(question,`600 32px ${sans}`,pad,y,W-2*pad,44)+22
+  // 이름 특보: 주마다 여섯 등불 가운데 몇 개가 켜졌는지
+  if(rows){y+=20
+    for(const {label,by} of rows){g.fillStyle='#211f19';g.font=`800 42px ${sans}`;g.fillText(label,pad,y+44)
+      for(let i=0;i<6;i++){g.beginPath();g.arc(pad+290+i*82,y+29,27,0,7);g.lineWidth=5;g.strokeStyle=i<by?'#24504a':'#a8966c';g.stroke();if(i<by){g.fillStyle='#24504a';g.fill()}}
+      g.fillStyle=by?'#24504a':'#953720';g.font=`900 48px ${sans}`;g.fillText(by+'곳',pad+800,y+46);y+=138}
+    g.fillStyle='#211f19';wrap(body,`600 37px ${sans}`,pad,y+70,W-2*pad,58)
+  }else{
   // 사람 그림: 실은 만큼 채운다. 이름이 적으면 활자를 키워 지면을 채운다.
   const all=names.length+missing.length,few=all<=13,size=few?46:34,tall=few?78:58,step=Math.min(66,(W-2*pad)/all)
   for(let i=0;i<all;i++){const x=pad+i*step+step*.42,on=i<names.length;g.globalAlpha=on?1:.22;g.fillStyle='#24504a';g.beginPath();g.arc(x,y+14,step*.17,0,7);g.fill();g.beginPath();g.arc(x,y+58,step*.31,Math.PI,0);g.fill()}
@@ -23,6 +30,7 @@ export function paperImage({date,headline,question,names,missing,note,serif='ser
     g.setLineDash([]);y+=tall+36}
   chips(names,'in')
   if(missing.length){g.fillStyle='#953720';g.font=`800 32px ${sans}`;g.fillText('빠진 이름 '+missing.length,pad,y+20);y+=44;chips(missing,'out')}
+  }
   g.fillStyle='#132827';g.fillRect(0,1228,W,122);g.fillStyle='#f2c16e';g.font=`800 36px ${sans}`;g.fillText(note,pad,1282)
   g.fillStyle='#fff0cc';g.font=`600 28px ${sans}`;g.fillText('기자의 인생 · 출처: GenRank.com',pad,1324)
   return c
