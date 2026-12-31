@@ -241,6 +241,7 @@ function glyph(kind){
     crowd:'<circle cx="8" cy="8.5" r="3.2"/><circle cx="16.5" cy="8.5" r="3.2"/><path d="M2 19.500c0-4 2.4-6.3 6-6.300s6 2.3 6 6.300ZM15 19.500c0-2.4-.6-4.3-1.7-5.7.900-.4 2-.6 3.2-.6 3.5 0 5.5 2.3 5.5 6.300Z"/>',
     pen:`<path d="M4 20l1.2-5L16 4.200a2.3 2.3 0 0 1 3.6 3.600L9 18.800Z" ${line}/>`,
     two:`<path d="M3 5h9v13H3Z" ${line}/><path d="M12 8h9v13h-9Z" ${line}/><path d="M5.5 9h4M5.5 12h4M14.5 12h4M14.5 15h4" ${line} stroke-width="1.6"/>`,
+    clock:`<circle cx="12" cy="12" r="9.5" ${line}/><path d="M12 6.5V12l4 2.5" ${line}/>`,
     overlap:`<circle cx="9" cy="12" r="6.5" ${line}/><circle cx="15" cy="12" r="6.5" ${line}/><path d="M12 6.300a6.5 6.5 0 0 1 0 11.4 6.5 6.5 0 0 1 0-11.400Z"/>`
   }
   return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${shapes[kind]}</svg>`

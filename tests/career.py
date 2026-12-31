@@ -128,7 +128,7 @@ with sync_playwright() as p:
         go('remember-0')
         shot('final')
         assert '은퇴' in t.inner_text('#career')
-        assert '집에서 보낸 저녁 3번' in t.inner_text('#career')
+        assert t.locator('.medals li',has_text='집에서 저녁').locator('b').inner_text()=='3' and t.locator('.lifeline circle').count()==18
         assert '신사임당' in t.inner_text('.farewell-note')
         if width==1280:
             t.evaluate("""()=>{const k='press:reporter:1',old=JSON.parse(localStorage.getItem(k))

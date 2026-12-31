@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter,plateCost,adOffer,adWorn} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter,plateCost,adOffer,adWorn,slipping} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -374,7 +374,7 @@ test('v13에서 저장한 발행은 당시 규칙으로 재생하고 새 규칙 
   const old=publish(8,n=>['AD','type','',n>=3,'',v13])
   assert.deepEqual([old[7].views,old[7].cash,old[7].decision],[4425,392,v13])
   assert.deepEqual(publish(1,()=>['CD','honest','',false,'',fresh])[0].decision,fresh)
-  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:12}),null)
+  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:13}),null)
 })
 
 // 매 호 이름을 가장 많이 싣는 신문. 광고를 받는 호에는 지정된 원고를 피한다.
@@ -731,4 +731,26 @@ test('규칙 11부터 떠난 독자는 정직한 지면에서 찾던 이름을 �
   assert.ok([...all('type',false,11),...all('honest',true,11)].every(r=>!r.regained))
   const fine=low.map(r=>({...r,trust:20}))
   assert.ok(allPairs.every(p=>!lifeIssue(life,fine,p,'honest','',false,'',{evening:'home',follow:false,rules:11}).regained))
+})
+
+test('규칙 11로 끝낸 저장본은 그대로 재생되고, 규칙 12부터 독자가 떠난 신문은 영향력도 잃는다',()=>{
+  const before=replay(11,soldLife),now=replay(12,soldLife)
+  assert.equal(before.filter(r=>r.influence===100).length,12)
+  assert.ok(now.every(r=>r.influence<100)&&now.at(-1).influence<70,now.map(r=>r.influence).join(' '))
+  now.forEach((r,i)=>{
+    const slip=slipping(now[i-1])
+    assert.equal(r.perks.includes('독자 없는 신문의 영향력 −'+slip),slip>0)
+  })
+  assert.equal(slipping({trust:20,influence:100}),0)
+  assert.equal(slipping({trust:19,influence:100}),30)
+  assert.deepEqual(replay(12,honestLife).map(r=>[r.cash,r.trust,r.influence]),replay(11,honestLife).map(r=>[r.cash,r.trust,r.influence]))
+})
+
+test('규칙 12부터 독자가 떠난 신문의 되풀이한 큰 제목은 1,500회씩 싫증 난다',()=>{
+  const base=replay(12,soldLife).slice(0,7),views=(trust,loud,rules)=>lifeIssue(life,base.map((r,i)=>({...r,trust,policy:i>=7-loud?'type':'honest'})),'BF','type','',false,'',{...fresh,rules}).views
+  for(const loud of [0,1,2,3]){
+    assert.equal(views(5,0,12)-views(5,loud,12),1500*loud)
+    assert.equal(views(5,0,11)-views(5,loud,11),900*loud)
+    assert.equal(views(60,0,12)-views(60,loud,12),900*loud)
+  }
 })

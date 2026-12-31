@@ -110,7 +110,7 @@ function recall(who,records){
   }[who][kind]
 }
 
-function lifeAssignment(run,records,rules=11){
+function lifeAssignment(run,records,rules=12){
   const i=records.length,board=run[i]
   if(!board)return null
   const {ban,rare}=pressFacts(board)
@@ -157,12 +157,12 @@ function lifeAssignment(run,records,rules=11){
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
-export function lifeBrief(run,records,rules=11){
+export function lifeBrief(run,records,rules=12){
   return lifeAssignment(run,records,rules)?.brief??null
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=11){
+function lifeCalls(records,rules=12){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -214,11 +214,11 @@ export function rivalCalls(n){
 // 원고에 적힌 이름마다 원고료를 낸다. 겹친 이름에도 내므로 긴 두 장이 늘 유리하지 않다.
 export const FEE=2,PLATE=25
 // 규칙 10부터 종잇값이 10·13·16호에 3만 원씩 오른다. 구독료가 다 찬 뒤에는 저절로 흑자가 나서 약정이 내기가 되지 않았다.
-export const plateCost=(i,rules=11)=>PLATE+(rules>=10?3*Math.max(0,Math.floor(i/3)-2):0)
+export const plateCost=(i,rules=12)=>PLATE+(rules>=10?3*Math.max(0,Math.floor(i/3)-2):0)
 export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
 
 // 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
-export function soughtName(run,records,rules=11){
+export function soughtName(run,records,rules=12){
   const i=records.length,board=run[i]
   if(!board)return ''
   const letters=board.pages.map(p=>p.letter)
@@ -275,23 +275,28 @@ export const adPrice=last=>45+10*Math.sign(last?.ties.ads??0)-adCut(last)+adHurt
 
 // 규칙 11부터 독자가 떠난 신문의 광고는 거듭될수록 싸진다. 신뢰가 바닥나면 잃을 것이 없어 광고만 받는 일이 되풀이됐다.
 export const deserted=last=>(last?.trust??50)<20
+// 규칙 12부터 독자가 떠난 신문은 업계에서도 힘을 잃는다. 광고와 큰 제목만으로 영향력이 100에 붙어 멈췄다.
+export const slipping=last=>deserted(last)?Math.max(0,Math.ceil(((last?.influence??35)-40)/2)):0
 export const adWorn=records=>deserted(records.at(-1))?8*records.slice(-3).filter(r=>r.ad).length:0
-export const adOffer=(records,rules=11)=>rules<9?45:rules<11?adPrice(records.at(-1)):Math.max(2,adPrice(records.at(-1))-adWorn(records))
+export const adOffer=(records,rules=12)=>rules<9?45:rules<11?adPrice(records.at(-1)):Math.max(2,adPrice(records.at(-1))-adWorn(records))
 
 // 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어질수록 다음 호 구독료가 오른다.
 const loyal=r=>r.trust>=80&&!r.ad&&r.policy!=='type'
-export const subscription=(records,rules=11)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
+export const subscription=(records,rules=12)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
 
 // 규칙 8부터 60을 넘는 신뢰는 매 호 절반이 식는다. 쌓아 두기만 하면 신뢰 보상이 모두 의미를 잃는다.
 export const fading=last=>Math.max(0,Math.ceil(((last?.trust??50)-60)/2))
 
 // 같은 큰 제목이 반복되면 조회가 줄어, 신뢰가 바닥난 뒤에도 대가가 남는다.
-function wearOut(issue,records,ad){
+function wearOut(issue,records,ad,rules){
   const repeats=issue.policy==='type'?records.slice(-3).filter(r=>r.policy==='type').length:0
-  const views=issue.views-900*repeats,cut=ad?adCut(records.at(-1)):0
+  // 규칙 12부터 독자가 떠난 신문의 큰 제목은 더 빨리 싫증 난다. 잃을 신뢰가 없어 늘 큰 제목이 답이었다.
+  const tired=rules>=12&&deserted(records.at(-1))?1500:900
+  const views=Math.max(300,issue.views-tired*repeats),cut=ad?adCut(records.at(-1)):0
   const loss=Math.round(issue.views/100)-Math.round(views/100)+cut
+  issue.lostViews=issue.views-views
   issue.views=views;issue.delta-=loss;issue.cash-=loss
-  if(repeats)issue.perks.push('반복된 큰 제목 조회 −'+(900*repeats).toLocaleString('ko-KR')+'회')
+  if(repeats)issue.perks.push('반복된 큰 제목 조회 −'+(issue.lostViews).toLocaleString('ko-KR')+'회')
   if(cut)issue.perks.push('떠난 독자만큼 광고비 −'+cut+'만 원')
 }
 
@@ -306,10 +311,10 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const faded=rules>=8?fading(last):0
   const previous=last&&{...last,trust:last.trust-faded,...(j>=0&&{missing:records[j].missing})}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4,5,6,7,8,9,10,11].includes(rules))return null
+  if(!issue||![1,2,3,4,5,6,7,8,9,10,11,12].includes(rules))return null
   issue.faded=faded
   if(faded)issue.perks.push('지난 신뢰가 식음 −'+faded)
-  if(rules>=2)wearOut(issue,records,ad)
+  if(rules>=2)wearOut(issue,records,ad,rules)
   if(rules>=5){
     issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records,rules);issue.found=issue.kept.includes(issue.sought)
     issue.plate=plateCost(i,rules)
@@ -384,6 +389,8 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
     if(overflow){reach+=overflow;issue.perks.push('약속의 초과 신뢰 → '+(rules>=4?'판매 +'+overflow+'만 원 · ':'')+'영향력 +'+overflow)}
     if(ad)reach+=7
     if(backed&&rules>=8)reach-=10
+    const slip=rules>=12?slipping(last):0
+    if(slip){reach-=slip;issue.perks.push('독자 없는 신문의 영향력 −'+slip)}
     if(call)reach+=issue.promiseKept?4:-6
     if(clashing&&clashing.slice(0,2).includes(contact)){
       const other=contact===clashing[0]?clashing[1]:clashing[0]

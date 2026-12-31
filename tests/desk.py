@@ -91,6 +91,9 @@ with sync_playwright() as p:
             assert t.locator('.newsstand').is_visible() and not errors,(where,errors)
             assert re.search(r'[+-]?\d+만',t.locator('.newsstand .res strong').first.inner_text()),where
             assert re.search(r'이름 \d+/\d+',t.inner_text('.street-bottom')),where
+            # 돈과 신뢰가 변한 까닭을 더하면 실제 변화와 같다.
+            num=lambda x:int(re.sub(r'[^\d−-]','',x).replace('−','-') or 0)
+            for k in (0,1):assert sum(num(x.split()[-1]) for x in t.locator('.because').nth(k).locator('.bit').all_inner_texts())==num(t.locator('.res strong').nth(k).inner_text()),(where,k)
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
     # 새로고침하거나 표지에 다녀와도 마감 시각은 그대로고, 인쇄하면 다음 호가 새로 시작한다.

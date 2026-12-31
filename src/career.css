@@ -464,3 +464,18 @@
 
 #career .orders .wanted .gain{color:#5a2a0c}
 @media(max-width:360px){.wire-tag{flex-wrap:wrap}.wire-tag .by{flex:1 1 62%}}
+/* 변한 까닭 */
+.because{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:7px 0}.because>.ic{font-size:20px}
+.bit{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:#0e201e;border:1px solid #a3927055;font-size:13px;color:#e9dcc0}.bit .ic{font-size:14px;color:inherit}.bit.plus b{color:#b9e8b8}.bit.minus b{color:#ffb09c}
+/* 은퇴 */
+#career .farewell{display:block;max-width:620px;margin:auto;padding:12px 0}
+.lifeline{margin:12px 0;background:#0e201e;border:1px solid #a3927055;padding:12px 8px 8px}.lifeline svg{display:block;width:100%}
+.lifeline .area{fill:#94ceaf2e}.lifeline .line{fill:none;stroke:#94ceaf;stroke-width:3;stroke-linejoin:round}.lifeline .mark{stroke:#f2c16e;stroke-width:1.5;stroke-dasharray:4 5}.lifeline text{fill:#e0d7bf;font:600 12px Pretendard,sans-serif}
+.lifeline .kept{fill:#94ceaf}.lifeline .sold{fill:#f2c16e;stroke:#132827;stroke-width:1.5}.lifeline .loud{fill:#ff8068;stroke:#132827;stroke-width:1.5}
+.lifeline figcaption{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:650}.dot{width:11px;height:11px;border-radius:50%;margin-left:9px;background:#f2c16e}.dot.loud{background:#ff8068}
+.faces{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.faces span{display:grid;justify-items:center;gap:3px}.faces .portrait{width:58px}.faces small{font-size:13px}
+#career .medals{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;margin:12px 0}
+.medals li{display:grid;justify-items:center;gap:1px;padding:10px 4px;background:#f6e9c6;color:#132827;border-bottom:3px solid #bca680}.medals .ic{font-size:27px;color:#24504a}.medals b{font:900 21px/1.15 Pretendard,sans-serif}.medals small{font-size:13px;color:#4f4530}
+.last-scene{font:700 17px/1.5 var(--serif)}
+.cutting .ghosts b{margin-right:7px}
+@media(prefers-reduced-motion:no-preference){.lifeline .line{stroke-dasharray:900;animation:draw 1.6s ease-out}@keyframes draw{from{stroke-dashoffset:900}}}
