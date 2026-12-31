@@ -61,6 +61,7 @@ npm run build
 | `python tests/layout.py` | 첫 선택 뒤 터치 위치 유지, 정약용을 지키며 다시 세기, 확정과 미리보기 구분, 근거 저장, 12월 13일 재도전과 새로고침 |
 | `python tests/onboarding.py` | 표지·설명·튜토리얼·연습과 본게임 분리, 한 장 교체와 점수 변화, 미저장 기록 경고 |
 | `python tests/extra.py` | 표지에서 사라지고 돌아온 이름의 수, 이번 주 호외, 도전장 주소, 그림 저장, 출처 복사를 320·390·1280px에서 확인(먼저 `npm run build`) |
+| `python tests/phone.py` | 본 게임 일곱 화면을 320·360·390·1280px에서 열어 넘침, 누르는 것의 크기, 글자 크기를 재고 기준보다 작으면 실패 |
 | `python tests/press.py` | 1~18호 책상의 단추를 정해진 씨앗으로 마구 누른 뒤에도 오류 없이 인쇄되는지 |
 | `python tests/browser.py` | 화면 폭 320~1280px, 키보드 조작, 제외·취소·교대, 두 장 확정, 원본 복귀 |
 | `python tests/challenge.py` | 예상과 실제 차이, 네 가지 표기 기준, 판단 카드 메모와 로컬 저장, 과학 판 전환 |

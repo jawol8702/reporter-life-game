@@ -50,7 +50,7 @@ dialog:has(.archive)>.row{position:sticky;top:-22px;z-index:3;background:var(--p
 .archive-copy strong{font:800 18px/1.5 var(--serif);letter-spacing:-.04em}
 .banner{display:grid;grid-template-columns:51% 49%;align-items:center;padding:22px 0}
 .intro{isolation:isolate;min-width:0}
-.scene{width:100%;aspect-ratio:3/1;background:url(woodcut.png) center/contain no-repeat;mix-blend-mode:multiply;filter:contrast(1.1);pointer-events:none}
+.scene{width:100%;aspect-ratio:3/1;background:url(woodcut.webp) center/contain no-repeat;mix-blend-mode:multiply;filter:contrast(1.1);pointer-events:none}
 .lesson,.origin,.quiet,.hint,.feed,.source,footer{font-size:14px;color:var(--muted)}
 .lesson span{margin-left:8px}
 .lesson{font-weight:500;font-variant-numeric:tabular-nums}

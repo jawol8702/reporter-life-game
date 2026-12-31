@@ -93,10 +93,10 @@ const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug
 
 const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('career.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
-const artFile = join(import.meta.dirname, '../src/woodcut.png')
+const artFile = join(import.meta.dirname, '../src/woodcut.webp')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
-const offlineCSS = art ? css.replace('url(woodcut.png)', 'url(data:image/png;base64,'+art.toString('base64')+')') : css
-if (art) write('dist/woodcut.png',art)
+const offlineCSS = art ? css.replace('url(woodcut.webp)', 'url(data:image/webp;base64,'+art.toString('base64')+')') : css
+if (art) write('dist/woodcut.webp',art)
 const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'vanish', 'paper', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')

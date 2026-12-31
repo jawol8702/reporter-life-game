@@ -55,3 +55,17 @@ test('특보 제목은 주마다 말한 곳의 수를 그대로 옮긴다',()=>{
   assert.equal(say(4,3,3),'3주째 자리를 지켰다');assert.equal(say(5),'첫 측정에서 여섯 곳 중 5곳')
   for(const q of ['정주영','김대중','세종대왕','공자'])for(const x of traces(boards,q))assert.ok(headlineOf(x).startsWith(`‘${x.name}’, `))
 })
+
+// README의 ‘이 자료에서 찾은 사실’을 원고에서 바로 다시 센다. 한 판에서 같은 이름은 한 번만 센다.
+test('README에 적은 수는 저장해 둔 원고를 다시 센 값과 같다',()=>{
+  const voices=b=>{const by=new Map();for(const p of b.pages)for(const slug of new Set(p.items.map(x=>x.slug)))by.set(slug,[...by.get(slug)??[],p.service]);return by}
+  const all=boards.flatMap(b=>[...voices(b).values()]),alone=all.filter(v=>v.length===1),of=name=>[alone.filter(v=>v[0]===name).length,all.filter(v=>v.includes(name)).length]
+  assert.deepEqual([all.length,alone.length,all.filter(v=>v.length===6).length],[117,50,18])
+  assert.deepEqual([of('ChatGPT'),of('Gemini')],[[0,33],[13,68]])
+  const next={1:[0,0],2:[0,0],3:[0,0]}
+  for(const b of boards){
+    const after=boards.find(x=>x.slug===b.slug&&Date.parse(x.week)-Date.parse(b.week)===7*864e5);if(!after)continue
+    const later=voices(after);for(const [slug,v] of voices(b))if(next[v.length]){next[v.length][1]++;if(!later.has(slug))next[v.length][0]++}
+  }
+  assert.deepEqual(next,{1:[16,25],2:[2,10],3:[0,4]})
+})

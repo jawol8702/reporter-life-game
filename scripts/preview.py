@@ -29,11 +29,11 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width": 1200, "height": 630}, offline=True,
                             java_script_enabled=False, locale="ko-KR")
-    art = Path("dist/woodcut.png")
+    art = Path("dist/woodcut.webp")
     illustration = ""
     if art.exists():
         payload = b64encode(art.read_bytes()).decode("ascii")
-        illustration = f'<img style="position:absolute;left:620px;top:83px;width:490px;mix-blend-mode:multiply" src="data:image/png;base64,{payload}">'
+        illustration = f'<img style="position:absolute;left:620px;top:83px;width:490px;mix-blend-mode:multiply" src="data:image/webp;base64,{payload}">'
     for card in cards:
         page.set_content("""<!doctype html><html lang="ko"><style>
           body{margin:0}
