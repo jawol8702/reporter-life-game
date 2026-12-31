@@ -21,6 +21,12 @@ tbody th { font: 400 1.1rem/1.5 var(--type) }
 td b { color: #9e2633 }
 /* 비율은 글로도 적고, 밑줄 길이로도 보인다 */
 .share { white-space: nowrap; font: 400 1.5rem/1.2 var(--title); background: linear-gradient(90deg, #9e2633 var(--share), transparent 0) 0 100%/100% 5px no-repeat }
+/* 이름이 한 글자씩 꺾이지 않게 낱말을 지킨다 */
+.cases { overflow-wrap: break-word }
 @media (max-width: 30rem) { .cases { font-size: .92rem } .cases th, .cases td { padding-inline: .2rem } }
 .cases td:nth-child(3) { white-space: nowrap }
 .cases a { padding-block: .25rem }
+/* 질문마다 접어 둔 기록 */
+.asked { border-bottom: 1px solid #1c1d1b33 }
+.asked summary { padding: .65rem 0; cursor: pointer }
+.asked summary b { color: #9e2633; white-space: nowrap }
