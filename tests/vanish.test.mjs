@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -31,4 +31,12 @@ test('호외는 가장 새 주의, 두 장에 다 담기지 않는 판이다',()
   assert.equal(b.week,'2026-12-27');assert.ok(best<total)
   assert.equal(b.slug,'science-best-general','한 사람이 두 표기로 나오는 위인 판은 고르지 않는다')
   assert.equal(extraBoard([]),null)
+})
+test('넣은 이름이 주마다 몇 곳에서 나왔는지 찾고, 없는 이름은 빈 결과다',()=>{
+  const by=q=>traces(boards,q).map(x=>[x.name,x.weeks.map(w=>w.by)])
+  assert.deepEqual(by('정주영'),[['정주영',[1,0,0]]])
+  assert.deepEqual(by(' 정 주영 '),by('정주영'))
+  assert.equal(by('김대중')[0][0],'김대중')
+  assert.ok(by('김대중').some(x=>x[0]==='김대중 전 대통령'))
+  for(const q of ['','  ','김','홍길동','<b>','.*'])assert.deepEqual(traces(boards,q),[],q)
 })

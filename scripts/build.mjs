@@ -116,6 +116,10 @@ const game = (i, offline = false) => {
         scrollTo(0,0)
       }
     }
+    // 자료가 비었거나 깨져 게임이 뜨지 못하면 느리다고 하지 않고 그대로 알린다.
+    addEventListener('error',e=>{
+      if(e.error&&document.getElementById('loading')?.hidden)retryGame(globalThis.BOARDS?.length?'게임을 열다 멈췄습니다. ':'측정 기록이 비어 있거나 깨져 있습니다. ')
+    })
     setTimeout(()=>{
       if(document.getElementById('loading')?.hidden)retryGame('불러오는 데 시간이 걸립니다. ')
     },4000)

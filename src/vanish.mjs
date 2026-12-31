@@ -39,3 +39,18 @@ export function extraBoard(boards){
   const list=[...new Map(api.filter(b=>b.week===week).map(b=>[b.slug,b])).values()]
   return list.sort((a,b)=>{const full=x=>{const s=solve(x);return s.best===s.total?1:0};return twice(a)-twice(b)||full(a)-full(b)||change(b)-change(a)})[0]??null
 }
+
+// 넣은 이름이 질문마다, 주마다 여섯 곳 가운데 몇 곳에서 나왔는지. 띄어쓰기는 무시하고, 한 글자는 똑같을 때만 찾는다.
+export function traces(boards,text){
+  const flat=x=>x.normalize('NFC').replace(/\s/g,'').toLowerCase(),want=flat(text),out=[]
+  if(!want)return out
+  for(const slug of new Set(boards.map(b=>b.slug))){
+    const weeks=weeksOf(boards,slug),names=new Map(weeks.flatMap(b=>[...itemsIn(b)]))
+    for(const [item,x] of names){
+      const name=printedName(x),same=flat(name)===want
+      if(same||want.length>1&&flat(name).includes(want))out.push({name,item,slug,same,question:weeks.at(-1).question,board:weeks.findLast(b=>itemsIn(b).has(item)),
+        weeks:weeks.map(b=>({week:b.week,by:b.pages.filter(p=>p.items.some(y=>y.slug===item)).length}))})
+    }
+  }
+  return out.sort((a,b)=>b.same-a.same||b.weeks.length-a.weeks.length)
+}

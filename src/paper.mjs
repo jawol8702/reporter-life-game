@@ -31,6 +31,7 @@ export function paperImage({date,headline,question,names,missing,note,serif='ser
 // 휴대폰에서는 공유 창을, 아니면 파일로 내려받는다.
 export async function sharePaper(canvas,name){
   const blob=await new Promise(done=>canvas.toBlob(done,'image/png'))
+  if(!blob)return '그림을 만들지 못했어요. 화면을 캡처해 주세요.'
   const file=new File([blob],name,{type:'image/png'})
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
     try{await navigator.share({files:[file]});return '보냈습니다'}catch(e){if(e.name==='AbortError')return ''}

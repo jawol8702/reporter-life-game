@@ -508,3 +508,15 @@
 #career .farewell,#career .farewell section{min-width:0}#career .farewell{overflow-wrap:anywhere}
 
 #career .medals li{gap:0;align-content:center}.medals small{margin-top:1px}
+
+/* 이름 확인: 색에만 기대지 않게 등불 옆에 몇 곳인지 숫자로도 적는다 */
+.ask-name{margin:6px auto 20px;padding:18px 0 14px;border-top:4px double #e1cb9b88;border-bottom:1px solid #e1cb9b55;max-width:680px;text-align:left}
+.ask-name>label{display:block;font:800 23px/1.35 var(--serif);margin-bottom:11px}
+.ask-row{display:flex;gap:8px}#career .ask-row input{flex:1;min-width:0;min-height:50px;padding:8px 13px;border:2px solid #8a5a12;border-radius:0;background:#fffaf0;color:#1d1a14;font-size:18px}
+#career .ask-row button{min-height:50px;padding:8px 20px;background:var(--sun);color:#1d1a14;border:0;font-weight:800;font-size:17px;white-space:nowrap}
+.try{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:15px}#career .try button{min-height:44px;padding:4px 6px;text-decoration:underline;text-underline-offset:4px;font-size:16px}
+.found article{padding:13px 0;border-top:1px dashed #e1cb9b66}.found h3{margin-bottom:6px}#career .found .tile{font-size:19px;text-decoration:none;margin:0}.found ol{list-style:none;padding:0;margin:9px 0}.found li{display:flex;align-items:center;gap:12px;min-height:31px}.found li>span{width:88px}
+.lamps{display:flex;gap:6px}.lamps i{width:17px;height:17px;border-radius:50%;border:2px solid #aeb8a3}.lamps .on{background:var(--sun);border-color:var(--sun);box-shadow:0 0 9px #f2c16e88}
+.empty{padding:10px 0;line-height:1.6}.empty a,.notice a{color:inherit;text-decoration:underline}
+#career .notice{margin:8px auto;padding:11px 14px;max-width:680px;background:#fff0c8;color:#2a2115;font-weight:700;line-height:1.5}
+.found h3{margin-top:0}

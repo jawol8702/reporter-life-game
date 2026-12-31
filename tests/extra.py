@@ -28,6 +28,16 @@ try:
             assert not t.evaluate("localStorage.getItem('press:reporter:1')"),'호외는 인생 기록을 만들지 않는다'
             go('phone');assert t.locator('.call-scene').count(),'호외 뒤에 바로 본게임으로 이어진다'
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth") and not errors,errors
+            # 첫 화면 안에서 이름을 넣어 바로 확인한다
+            go('exit') if t.locator('[data-job="exit"]:visible').count() else None
+            if width==390:assert t.locator('#ask-name').bounding_box()['y']+50<height,'이름 칸은 첫 화면 안에 있다'
+            t.fill('#ask-name','정주영');t.keyboard.press('Enter')
+            assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found .lamps .on').count()==1
+            go('cite-0');text=t.evaluate('navigator.clipboard.readText()');assert '2026-12-20 AI 서비스 여섯 곳 중 0곳' in text and '출처: GenRank.com https://www.genrank.com/ko-kr/e/' in text,text
+            t.fill('#ask-name','<b>홍길동');t.keyboard.press('Enter');assert '없는 이름' in t.inner_text('.found') and '<b>홍길동' in t.inner_text('.found') and t.locator('.found a[href*="genrank.com"]').count()==1
+            t.evaluate("navigator.clipboard.writeText=()=>Promise.reject();document.execCommand=()=>false")
+            go('try-세종대왕');go('cite-0');t.wait_for_timeout(60);assert '복사가 막혀' in t.inner_text('.said')
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
             # 배포 주소에서는 도전장이 같은 원고와 친구의 결과를 연다
             for _ in range(20):
                 try:t.goto(f'http://127.0.0.1:{PORT}/?extra=2026-12-27~science-best-general&p=BD');break
@@ -36,6 +46,7 @@ try:
             go('x-D');go('x-E');go('extra-print');assert '내가 이겼다' in t.inner_text('.duel')
             go('extra-dare');link=t.evaluate('navigator.clipboard.readText()').split()[-1];assert link.endswith('&p=DE'),link
             t.goto(link);t.locator('.extra h2').wait_for();assert '친구는 10명' in t.inner_text('.extra h2')
+            t.goto(f'http://127.0.0.1:{PORT}/?extra=2020-01-01~none&p=BD');t.locator('.notice').wait_for();assert '찾지 못했' in t.inner_text('.notice')
             for bad in ('?extra=none&p=BD','?extra=%3Cscript%3E','?p=ZZ'):
                 t.goto(f'http://127.0.0.1:{PORT}/'+bad);t.locator('.life-cover').wait_for();assert not t.locator('dialog[open]').count(),bad
             # 본게임에서도 낸 신문을 저장하고 같은 원고로 도전한다
@@ -46,5 +57,18 @@ try:
             go('page-dare');assert '&p=BD' in t.evaluate('navigator.clipboard.readText()') and not errors,errors
             assert t.locator('.cut-names a.tile').count()==9
             print(width,'사라진 이름과 호외 passed',flush=True);c.close()
+        # 일부러 고장 내고, 사람이 보는 안내를 확인한다
+        def broken(expect,body=None,clock=None,after=None):
+            c=browser.new_context(viewport={'width':390,'height':844});t=c.new_page();t.set_default_timeout(6000)
+            if body is not None:t.route('**/boards.js',lambda r:r.fulfill(body=body,content_type='text/javascript'))
+            if clock:t.clock.set_fixed_time(clock)
+            t.goto(f'http://127.0.0.1:{PORT}/')
+            if after:t.locator('.life-cover').wait_for();t.evaluate(after)
+            t.get_by_text(expect).first.wait_for(timeout=3000);c.close()
+        broken('측정 기록이 비어 있거나 깨져',body='globalThis.BOARDS=[];globalThis.FEED_STATUS="";globalThis.SITE_BASE="";')
+        broken('측정 기록이 비어 있거나 깨져',body='<html>502</html>')
+        broken('더 새로운 주가 있을 수',clock='2027-03-31T09:00:00')
+        broken('화면을 그리다 멈췄어요',after="setTimeout(()=>{throw new Error('시험')})")
+        print('고장 안내 passed')
         browser.close()
 finally:server.kill()
