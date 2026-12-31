@@ -115,6 +115,23 @@ with sync_playwright() as p:
     if t.locator('[data-job="next"]:visible').count():go('next')
     go('answer');assert '제2호' in t.inner_text('.folio-top') and not t.locator('.seen').count()
     print('마감 시각 저장 passed',flush=True);t.close()
+    # 본 조합으로 돌아갈 때도 광고 조건과 탐사할 이름을 다시 맞춘다. 맞지 않으면 화면이 멈춘다.
+    t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce');errors=[]
+    t.on('pageerror',lambda e:errors.append(str(e)));t.goto(Path('기자의 인생.html').resolve().as_uri())
+    t.evaluate("""()=>{const run=careerRun(BOARDS).slice(0,9),d=(evening='')=>({evening,follow:false,rules:9})
+      localStorage.setItem('press:reporter:1',JSON.stringify({keys:run.map(b=>b.week+'/'+b.slug+'/'+b.revision),heart:-1,evening:'',choices:['base'],
+        editions:[['BD','honest','',false,'',d()],['DF','honest','',false,'',d()],['BE','honest','',false,'',d()]]}))}""")
+    t.reload();go=lambda k:t.locator(f'#career [data-job="{k}"]:visible').first.click();go('phone')
+    if t.locator('[data-job="next"]:visible').count():go('next')
+    go('answer');go('C');go('D');go('slot0');go('B');go('ad');assert '계약 취소' in t.inner_text('.deal')
+    go('swap-CD');assert '광고 받기' in t.inner_text('.deal'),errors
+    assert set(t.locator('.wire.placed').evaluate_all('a=>a.map(x=>x.dataset.job)'))=={'C','D'} and not errors,errors
+    go('swap-BD');go('lens');go('swap-CD');assert not errors and t.locator('[data-job="lens"]').is_disabled(),errors
+    # 탐사를 고른 뒤 한 장을 빼도 멈추지 않고, 다시 두 장이 되면 살릴 이름을 고를 수 있다.
+    go('swap-BD');go('lens');go('slot0');assert not errors and t.locator('.wire.placed').count()==1 and not t.locator('#rescue').count(),errors
+    go('B' if t.locator('.wire.placed').get_attribute('data-job')=='D' else 'D');assert not errors and t.locator('#rescue').count()==1,errors
+    assert t.locator('[data-job="print"]').is_enabled();go('print');t.locator('.newsstand').wait_for();assert not errors,errors
+    print('본 조합 되돌리기 passed',flush=True);t.close()
     # 전부 실은 지면에 이름이 없다고 하지 않는다. 신뢰가 떨어진 이유인 편지를 말한다.
     t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce')
     t.goto(Path('기자의 인생.html').resolve().as_uri())

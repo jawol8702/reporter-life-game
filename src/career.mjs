@@ -233,7 +233,7 @@ function mountLife(){
       `<h3>${picked?'한 장 더 고르세요':'오늘의 1면'}</h3><p>같은 이름은 한 번만 실려요. 두 장에 겹치는 이름이 적을수록 더 많은 사람을 싣습니다.</p>`}</div>
     <div class="toolshelf">${policies}</div>
     <p class="style-note" aria-live="polite"><b>${marks[policy]}</b>　${styles[policy]}</p>
-    ${policy==='lens'?`<label>취재로 살릴 이름　<select id="rescue">${check.missing.map((s,i)=>`<option value="${i}" ${r.saved===s?'selected':''}>${html(s)}</option>`).join('')}</select></label>`:''}
+    ${full&&policy==='lens'?`<label>취재로 살릴 이름　<select id="rescue">${check.missing.map((s,i)=>`<option value="${i}" ${r.saved===s?'selected':''}>${html(s)}</option>`).join('')}</select></label>`:''}
     ${n>=3?`<div class="deal">${action('ad',art('bribe')+(ad?'계약 취소':'광고 받기'),'accept'+(ad?' chosen':''),picked.includes(ban))}
       <div><b>장 사장</b>　“${ban} 원고를 빼면 ${adPrice(prev)}만 원 드리죠.${adCut(prev)?' 읽는 사람이 줄었잖습니까.':adHurt(prev)>=10?' 믿는 독자가 많으니 값을 더 쳤습니다.':''}”<br><span>${picked.includes(ban)?ban+' 선택 중 · 교체해야 수락 가능':ad?'광고 계약 중 · 신뢰 −'+(16+adHurt(prev)):contact==='ads'?'아직 미계약 · ‘광고 받기’를 눌러야 약속 이행':'수락 시 신뢰 −'+(16+adHurt(prev))+(subscription(records)?' · 정기구독 끊김':'')+(n<4?' · 버튼을 눌러 계약':'')}</span></div></div>`:''}
     ${letter?`<div class="letter-row">${action('follow',`<b>제${n}호 독자 편지　·　${html(letter)}</b><br>${follow?'✓ 후속란에 싣기 취소':'별도 후속란에 싣기'}`,follow?'on':'')}
@@ -433,6 +433,12 @@ function mountLife(){
     stage.querySelector('.deadline .hour').animate([{rotate:(60+seen.length*30-30)+'deg'},{rotate:(60+seen.length*30)+'deg'}],timing)
     stage.querySelector('.deadline b').animate([{opacity:0,scale:1.5},{opacity:1,scale:1}],{duration:220,delay:900,easing:'ease-out',fill:'backwards'})
   }
+  // 두 장이 바뀌면 광고 조건과 탐사할 이름도 새 조합에 맞춘다.
+  function choose(next){
+    picked=next
+    if(ad&&picked.includes(pressFacts(board()).ban))ad=false
+    if(picked.length===2&&policy==='lens'&&!estimate())rescue=''
+  }
   function setPage(letter,slotIndex,held){
     const wire=stage.querySelector(`.wire[data-job="${letter}"]`),adding=!picked.includes(letter)
     const copy=adding&&!calm()&&(held?.copy??ghost(wire,wire.getBoundingClientRect()))
@@ -442,9 +448,7 @@ function mountLife(){
       if(seen.length===3)return false
       seen.push(sorted(next));hour=true;saveLife()
     }
-    picked=next
-    if(ad&&picked.includes(pressFacts(board()).ban))ad=false
-    if(picked.length===2&&policy==='lens'&&!estimate())rescue=''
+    choose(next)
     if(!held)foley(adding?'lift':'paper')
     render('desk',letter)
     if(picked.length===2&&innerWidth<=700)below('.typesetter')
@@ -483,7 +487,7 @@ function mountLife(){
       return stage.querySelector('.wire:not(.placed):enabled').focus()
     }
     if(key.startsWith('swap-')){
-      picked=key.slice(5);rescue='';foley('paper');render('desk')
+      rescue='';choose(key.slice(5));foley('paper');render('desk')
       stage.querySelector('.galley').scrollIntoView({block:'center'})
       return
     }
