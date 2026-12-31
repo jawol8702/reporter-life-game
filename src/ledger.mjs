@@ -110,7 +110,7 @@ function recall(who,records){
   }[who][kind]
 }
 
-function lifeAssignment(run,records,rules=9){
+function lifeAssignment(run,records,rules=10){
   const i=records.length,board=run[i]
   if(!board)return null
   const {ban,rare}=pressFacts(board)
@@ -157,12 +157,12 @@ function lifeAssignment(run,records,rules=9){
   return {brief:{age,role,caller,quote,goal,prize},check,cash,trust}
 }
 
-export function lifeBrief(run,records,rules=9){
+export function lifeBrief(run,records,rules=10){
   return lifeAssignment(run,records,rules)?.brief??null
 }
 
 // 규칙 버전을 주지 않으면 지금 발행할 호의 조건을 보여 준다.
-function lifeCalls(records,rules=9){
+function lifeCalls(records,rules=10){
   if(records.length>=18)return []
   const ties=records.at(-1)?.ties
   const quota=records.at(-1)?.decision?3000+Math.max(0,ties.press)*300:3000
@@ -213,10 +213,12 @@ export function rivalCalls(n){
 
 // 원고에 적힌 이름마다 원고료를 낸다. 겹친 이름에도 내므로 긴 두 장이 늘 유리하지 않다.
 export const FEE=2,PLATE=25
+// 규칙 10부터 종잇값이 10·13·16호에 3만 원씩 오른다. 구독료가 다 찬 뒤에는 저절로 흑자가 나서 약정이 내기가 되지 않았다.
+export const plateCost=(i,rules=10)=>PLATE+(rules>=10?3*Math.max(0,Math.floor(i/3)-2):0)
 export const copyFee=(board,pair)=>FEE*board.pages.reduce((n,p)=>n+(pair.includes(p.letter)?p.items.length:0),0)
 
 // 가판대에서 찾는 이름. 한 원고에만 있으면서 이름이 가장 많은 조합이나 가장 남는 조합이 놓치는 이름을 고른다.
-export function soughtName(run,records,rules=9){
+export function soughtName(run,records,rules=10){
   const i=records.length,board=run[i]
   if(!board)return ''
   const letters=board.pages.map(p=>p.letter)
@@ -273,7 +275,7 @@ export const adPrice=last=>45+10*Math.sign(last?.ties.ads??0)-adCut(last)+adHurt
 
 // 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어질수록 다음 호 구독료가 오른다.
 const loyal=r=>r.trust>=80&&!r.ad&&r.policy!=='type'
-export const subscription=(records,rules=9)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
+export const subscription=(records,rules=10)=>(rules>=8?3:2)*Math.min(5,records.length-1-records.findLastIndex(r=>!loyal(r)))
 
 // 규칙 8부터 60을 넘는 신뢰는 매 호 절반이 식는다. 쌓아 두기만 하면 신뢰 보상이 모두 의미를 잃는다.
 export const fading=last=>Math.max(0,Math.ceil(((last?.trust??50)-60)/2))
@@ -299,13 +301,14 @@ export function lifeIssue(run,records,pair,policy,rescue='',ad=false,contact='',
   const faded=rules>=8?fading(last):0
   const previous=last&&{...last,trust:last.trust-faded,...(j>=0&&{missing:records[j].missing})}
   const issue=pressLedger(board,pair,policy,previous,run[j],rescue,ad)
-  if(!issue||![1,2,3,4,5,6,7,8,9].includes(rules))return null
+  if(!issue||![1,2,3,4,5,6,7,8,9,10].includes(rules))return null
   issue.faded=faded
   if(faded)issue.perks.push('지난 신뢰가 식음 −'+faded)
   if(rules>=2)wearOut(issue,records,ad)
   if(rules>=5){
     issue.fee=copyFee(board,issue.pair);issue.sought=soughtName(run,records,rules);issue.found=issue.kept.includes(issue.sought)
-    const saving=55-PLATE-issue.fee+(issue.found?6:0)
+    issue.plate=plateCost(i,rules)
+    const saving=55-issue.plate-issue.fee+(issue.found?6:0)
     issue.delta+=saving;issue.cash+=saving
     issue.perks.push('원고료 −'+issue.fee+'만 원')
     if(issue.found)issue.perks.push('찾던 이름을 실어 +6만 원')

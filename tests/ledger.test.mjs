@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../data/snapshot.json' with {type:'json'}
-import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter} from '../src/ledger.mjs'
+import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter,plateCost} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))
 const rare=['신사임당 (조선 시대 예술가)','이이','이황']
@@ -374,7 +374,7 @@ test('v13에서 저장한 발행은 당시 규칙으로 재생하고 새 규칙 
   const old=publish(8,n=>['AD','type','',n>=3,'',v13])
   assert.deepEqual([old[7].views,old[7].cash,old[7].decision],[4425,392,v13])
   assert.deepEqual(publish(1,()=>['CD','honest','',false,'',fresh])[0].decision,fresh)
-  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:10}),null)
+  assert.equal(lifeIssue(life,[],'CD','honest','',false,'',{...fresh,rules:11}),null)
 })
 
 // 매 호 이름을 가장 많이 싣는 신문. 광고를 받는 호에는 지정된 원고를 피한다.
@@ -644,4 +644,15 @@ test('규칙 9부터 광고는 실망할 독자 1점마다 1만 원을 더 주�
   }
   assert.ok(lifeBrief(life,replay(9,cooled).slice(0,3)).quote.includes('광고비 '+adPrice(replay(9,cooled)[2])+'만 원'))
   assert.ok(lifeBrief(life,replay(8,cooled).slice(0,3),8).quote.includes('광고비 45만 원'))
+})
+
+test('규칙 10부터 종잇값이 10·13·16호에 3만 원씩 올라 후반의 흑자가 저절로 나지 않는다',()=>{
+  assert.deepEqual([0,8,9,11,12,14,15,17].map(i=>plateCost(i)),[25,25,28,28,31,31,34,34])
+  assert.equal(plateCost(17,9),25)
+  const before=replay(9,cooled),now=replay(10,cooled)
+  assert.deepEqual(now.map((r,i)=>before[i].delta-r.delta),[0,0,0,0,0,0,0,0,0,3,3,3,6,6,6,9,9,9])
+  assert.deepEqual(now.map(r=>r.plate),now.map((_,i)=>plateCost(i)))
+  const profits=rows=>[9,12,15].map(k=>rows.slice(k,k+3).filter(r=>r.delta>0).length)
+  assert.deepEqual([profits(before),profits(now)],[[3,3,3],[3,2,2]])
+  assert.ok(now.every(r=>r.cash>=50))
 })
