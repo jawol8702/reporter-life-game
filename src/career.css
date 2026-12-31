@@ -282,7 +282,7 @@
 #career .night-option:enabled:hover{color:#793319;background:#fff0bf}
 .letter-row,.rivalry{border-block:1px dashed #d6c6a277;padding:8px 0;margin-block:10px;color:#ffdfa7;font-size:15px}
 .letter-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-#career .letter-row button{text-align:left;background:#e7d3a5;color:var(--pine);padding:9px;flex:auto;font-size:15px}
+#career .letter-row button{display:block;text-align:left;background:#e7d3a5;color:var(--pine);padding:9px;flex:auto;font-size:15px}
 #career .letter-row button.on{background:#b7ddbd}
 #career .letter-row button:hover:enabled{color:#712f19}
 .letter-row small{font-size:14px}
@@ -359,3 +359,5 @@
 #career .helpers>summary{cursor:pointer;color:#ffdfa7;font-size:15px;padding:10px 0;min-height:44px;border-block:1px dashed #d6c6a277;margin-top:10px}
 #career .helpers>summary[hidden]{display:none}
 @media(max-width:700px){#career .call-paper [data-job="answer"]{position:sticky;bottom:0;z-index:4;width:100%;box-shadow:0 -10px 12px #f3e4c0}}
+.first-time{padding:8px 10px;background:#e7d3a5;border-left:4px solid var(--brick);color:var(--pine)}.first-time b{color:var(--brick)}
+.how dt{margin-top:10px;font-weight:800;color:var(--sun)}.how dd{margin:2px 0 0}

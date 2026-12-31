@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 LIFE="""n=>{const run=careerRun(BOARDS),full=run,rec=[],E=[],P=['BD','CE','DF','BE','CD','AF','EF','BC'];
- for(let i=0;i<n;i++){for(let k=0;k<2*P.length;k++){const p=P[(i*3+k)%P.length],e=[p,i%4===3&&k<P.length?'lens':'honest','',false,i%2&&i<17?'senior':'',{evening:i&&i%3===0?'home':'',follow:false,rules:10}],r=lifeIssue(full,rec,...e);
+ for(let i=0;i<n;i++){for(let k=0;k<2*P.length;k++){const p=P[(i*3+k)%P.length],e=[p,i%4===3&&k<P.length?'lens':'honest','',false,i%2&&i<17?'senior':'',{evening:i&&i%3===0?'home':'',follow:false,rules:11}],r=lifeIssue(full,rec,...e);
   if(r){e[2]=r.saved;rec.push(r);E.push(e);break}}}
  if(E.length!==n)throw Error('저장본을 만들지 못했다');
  localStorage.setItem('press:reporter:1',JSON.stringify({keys:run.slice(0,9).map(b=>b.week+'/'+b.slug+'/'+b.revision),editions:E,heart:-1,choices:Array(Math.floor(n/3)).fill('base'),evening:n&&n%3===0?'home':'',seen:[]}))}"""

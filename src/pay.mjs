@@ -49,7 +49,7 @@ export function payReview(records,choices=[]){
       const rule=contractRule(key,group[2])
       const terms=final?'은퇴 성과급 +'+amount+'만 원':!rule?'연봉 +'+amount+'만 원 즉시 확정':
         '다음 세 호에서 '+rule.goal+' '+rule.need+'회 이상이면 연봉 +'+amount+'만 원, 미달 시 동결'
-      const commitment=final||!rule?title:rule.goal+' '+rule.need+'회 약정'
+      const commitment=final?{base:'기본 성과급',story:'취재 공로',sales:'판매 공로'}[key]:!rule?title:rule.goal+' '+rule.need+'회 약정'
       return {key,title,evidence,amount,available,terms,commitment}
     }
     const offers=[

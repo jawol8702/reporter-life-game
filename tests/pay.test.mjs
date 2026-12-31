@@ -81,6 +81,7 @@ test('15호 약속은 18호에 정산하고 마지막 계약은 개인 성과급
   assert.equal(done.salary,final.salary)
   assert.equal(done.bonus,final.bonus+final.review.offers[2].amount)
   assert.equal(done.pledge,'')
+  assert.match(done.last,/^18호 판매 공로 · 은퇴 성과급/)
   assert.equal(done.review,null)
   assert.deepEqual(payReview(original,JSON.parse(JSON.stringify(choices))),done)
   assert.deepEqual(records,original)
