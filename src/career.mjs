@@ -29,7 +29,7 @@ function mountLife(){
   try{muted=localStorage.getItem('press:muted')==='1'}catch{}
   let choices=[],offer='base',evening='',follow=false
   let look=null,glance=null,ledgerOpen=false,helpOpen=false
-  const decision=()=>({evening,follow,rules:7})
+  const decision=()=>({evening,follow,rules:8})
   const pay=()=>payReview(records,choices)
   const money=n=>n.toLocaleString('ko-KR')+'만 원'
   const book=()=>records.at(-1)||init
@@ -141,7 +141,7 @@ function mountLife(){
       <p>${html(b.question)}</p>
       ${priorWeek>=0?`<p class="mail-line">제${priorWeek+1}호와 같은 질문, 새 측정 주입니다. ${run[priorWeek].week} → ${b.week}<br>${weekChange(run[priorWeek],b)}그때 빠진 이름　${joinNames(records[priorWeek].missing)}</p>`:''}
       <div class="goal-slip">${html(brief.goal)}　<b>${html(brief.prize)}</b></div>
-      <p>${!n?'AI 여섯 곳의 원고 중 두 장을 고르세요. 서로 다른 이름을 많이 실을수록 독자가 늘어요. 두 장에 겹친 이름은 한 번만 실리니 손해예요. 운영비는 60만 원. 인쇄비 25만 원에 원고료가 이름 하나당 2만 원이고, 겹친 이름에도 나가요. 조회 100회당 1만 원을 벌어요.':'신문사 운영비 '+book().cash+'만 원 · 독자 신뢰 '+book().trust+' · 업계 영향력 '+(book().influence??35)+(subscription(records)?' · 정기구독료 +'+subscription(records)+'만 원':'')}</p>
+      <p>${!n?'AI 여섯 곳의 원고 중 두 장을 고르세요. 서로 다른 이름을 많이 실을수록 독자가 늘어요. 두 장에 겹친 이름은 한 번만 실리니 손해예요. 운영비는 60만 원. 인쇄비 25만 원에 원고료가 이름 하나당 2만 원이고, 겹친 이름에도 나가요. 조회 100회당 1만 원을 벌어요.':'신문사 운영비 '+book().cash+'만 원 · 독자 신뢰 '+book().trust+(fading(book())?'(이번 호에 '+fading(book())+' 식음)':'')+' · 업계 영향력 '+(book().influence??35)+(subscription(records)?' · 정기구독료 +'+subscription(records)+'만 원':'')}</p>
       <p class="mail-line">가판대에서 찾는 이름　<b>${html(soughtName(run,records))}</b>　실으면 +6만 원, 빠지면 신뢰 −6</p>
       ${letter?`<p class="mail-line">“제${n}호에 ${html(letter)} 이야기가 없더군요. 오늘 후속란에 실어 주시겠어요?”　${archiveLink({...run[n-1],question:run[n-1].week+' 측정 원고'})}</p>`:''}
       ${evening?`<p>${evening==='home'?'집에서 독자 편지를 읽었다. 이번 호 독자 신뢰 +5.':'저녁 모임에서 취재처를 만났다. 이번 호 업계 영향력 +8.'}</p>`:''}
@@ -240,7 +240,7 @@ function mountLife(){
     ${action('print',art('lever')+'<b>인쇄하기</b>','lever',!full)}</div>
     ${n>2?'':`<small>${!full?'새 조합을 펼칠 때마다 마감이 한 시간씩 다가와요. 세 번까지예요.':'정확한 숫자는 발행한 뒤 가판대에서 공개됩니다. 손잡이를 당기면 확정.'}</small>`}
     ${ledgerMore(shown,prev,'지금 인맥')}
-    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다.</p><p>신뢰가 50을 넘으면 광고를 받을 때 넘는 몫의 절반을 더 잃고, 80을 넘는 신뢰는 절반만 쌓여요. 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어지면 다음 호부터 정기구독료가 붙습니다. 한 호마다 2만 원씩, 최대 10만 원까지 오르고 끊기면 처음부터 다시 쌓여요.</p><p>같은 사람에게 거듭 부탁하면 최근 세 호에 부탁한 횟수마다 보상이 4씩 줄고, 세 호를 쉬면 돌아옵니다. 약속으로 얻은 신뢰가 100을 넘으면 1점에 1만 원씩 신문이 더 팔려요.</p><p>조회 100회당 1만 원을 법니다. 인쇄비는 25만 원이고 원고료는 고른 두 장에 적힌 이름 하나당 2만 원이에요. 겹친 이름에도 원고료가 나갑니다. 찾는 이름을 실으면 6만 원을 더 벌고, 빠지면 신뢰가 6점 내리고 다음 호에 편지가 와요. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
+    <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받고 영향력 10을 씁니다. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다.</p><p>신뢰가 50을 넘으면 광고를 받을 때 넘는 몫의 절반을 더 잃어요. 60을 넘는 신뢰는 돌보지 않으면 호마다 넘는 몫의 절반씩 식습니다. 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어지면 다음 호부터 정기구독료가 붙습니다. 한 호마다 3만 원씩, 최대 15만 원까지 오르고 끊기면 처음부터 다시 쌓여요.</p><p>같은 사람에게 거듭 부탁하면 최근 세 호에 부탁한 횟수마다 보상이 4씩 줄고, 세 호를 쉬면 돌아옵니다. 약속으로 얻은 신뢰가 100을 넘으면 1점에 1만 원씩 신문이 더 팔려요.</p><p>조회 100회당 1만 원을 법니다. 인쇄비는 25만 원이고 원고료는 고른 두 장에 적힌 이름 하나당 2만 원이에요. 겹친 이름에도 원고료가 나갑니다. 찾는 이름을 실으면 6만 원을 더 벌고, 빠지면 신뢰가 6점 내리고 다음 호에 편지가 와요. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
   }
   function edition(i){
     const r=records[i],b=run[i],bio=lifeBrief(run,records.slice(0,i))
@@ -263,7 +263,9 @@ function mountLife(){
     // 되살린 이름을 알아보는 장면은 한 호 걸러 먼저 나온다. 10호는 늘 그 장면이다.
     const homecoming=i>=9&&i%2&&r.echo.length
     if(!homecoming&&r.sought&&!r.found)return ['“${who} 기사는 없어요?” 손님이 끝장까지 넘겨 보고 돌아선다.','“${who} 나온다더니.” 단골이 신문을 도로 접는다.','순자 씨가 고개를 젓는다. “${who} 찾는 손님이 셋이나 그냥 갔어.”','학생이 이름을 손가락으로 짚어 내려가다 멈춘다. “${who}… 없어요.”'][i%4].replaceAll('${who}','「'+html(r.sought)+'」')
-    if(!homecoming&&r.sought&&r.found&&i%2&&r.mood!=='cold')return ['“「${who}」 여기 있다!” 손님이 두 부를 집는다.','「${who}」 기사를 오려 가려고 단골이 가위를 빌린다.','순자 씨가 접어 둔 면을 편다. “「${who}」 찾던 손님 거야.”','“「${who}」 읽으려고 한 정거장 먼저 내렸어요.”'][(i>>1)%4].replaceAll('${who}',html(r.sought))
+    // 편지에 답하지 않아 신뢰가 내려갔으면 다른 칭찬보다 그 이유를 먼저 말한다.
+    const unanswered=r.letter&&!r.decision.follow&&(r.mood==='cold'||r.change<0)
+    if(!homecoming&&r.sought&&r.found&&i%2&&r.mood!=='cold'&&!unanswered)return ['“「${who}」 여기 있다!” 손님이 두 부를 집는다.','「${who}」 기사를 오려 가려고 단골이 가위를 빌린다.','순자 씨가 접어 둔 면을 편다. “「${who}」 찾던 손님 거야.”','“「${who}」 읽으려고 한 정거장 먼저 내렸어요.”'][(i>>1)%4].replaceAll('${who}',html(r.sought))
     if(!homecoming&&r.decision?.rules>=3&&subscription(records.slice(0,i))&&!subscription(records.slice(0,i+1)))return '순자 씨가 구독 장부에 줄을 긋는다. '+(r.ad?'“광고 싣는 신문은 안 받겠대.”':r.policy==='type'?'“제목 장사할 줄은 몰랐다며 끊는대.”':'“예전만 못하다고, 당분간 쉬겠대.”')
     const name=html(r.echo[0]||r.saved||r.missing[0]||r.kept[0])
     const {ban}=pressFacts(run[i]),views=r.views.toLocaleString('ko-KR')
@@ -289,7 +291,7 @@ function mountLife(){
     if(i>=9&&r.displaced.length)return turn([`“${html(r.displaced[0])}, 예전엔 이 지면에서 봤는데….” 순자 씨가 옛 신문을 꺼낸다.`,`“제${i-8}호에 있던 ${html(r.displaced[0])} 이야기는 어디 갔어요?”`])
     if(i===8)return '“이제 이 동네에선 기자님 이름도 다 알아요.” 순자 씨가 내 이름을 짚는다.'
     if(i===11)return '학생 둘이 신문을 나눠 든다. “읽고 나면 나도 빌려 줘.”'
-    if(r.mood==='cold'&&r.letter&&!r.decision.follow)return turn([`“편지에 「${html(r.letter)}」 이야기를 부탁했는데, 답이 없네요.” 손님이 신문을 도로 놓는다.`,`순자 씨가 편지 한 통을 내민다. “「${html(r.letter)}」 기다리던 손님이 그냥 갔어.”`])
+    if(unanswered)return turn([`“편지에 「${html(r.letter)}」 이야기를 부탁했는데, 답이 없네요.” 손님이 신문을 도로 놓는다.`,`순자 씨가 편지 한 통을 내민다. “「${html(r.letter)}」 기다리던 손님이 그냥 갔어.”`])
     if(r.mood==='cold')return turn(['단골이 신문을 제자리에 놓는다. “기다린 기사는 이게 아닌데…”',r.missing.length?`“${name} 이야기는 다음에 나오나요?” 손님이 빈손으로 돌아선다.`:'손님이 1면을 훑고는 말없이 돌아선다.','순자 씨가 남은 부수를 센다. “오늘은 좀 남네.”'])
     if(r.mood==='quiet')return turn([`“${name} 이야기를 찾고 있는데요.” 단골이 신문을 펼친다.`,'출근길 손님이 말없이 동전을 놓고 한 부를 집어 간다.','“늘 보던 걸로 한 부요.” 단골이 지갑을 꺼낸다.'])
     return turn(['순자 씨가 신문 두 부를 꺼낸다. “한 부는 저 학생 몫이야.”','“오늘은 한 부 더 주세요. 집에서도 같이 읽게요.”','“방금 마지막 한 부 나갔어.” 순자 씨가 빈 매대를 두드린다.'])
@@ -302,7 +304,7 @@ function mountLife(){
     <div class="street-bottom">${edition(i)}<section>
     <h2>${r.met?'이번 호 편집 목표 달성':'이번 호 편집 목표 미달'}</h2><p>${html(lifeBrief(run,records.slice(0,i),r.decision?.rules??1).goal)}<br>${r.sought?`이름 ${found}개(최대 ${best}개) · 원고료 ${r.fee}만 원<br>찾던 이름 「${html(r.sought)}」 ${r.found?'실음':'놓침'}`:found<best?`두 장에 이름 ${found}개. 이 판에서는 최대 ${best}개까지 실을 수 있었어요.`:`이 판에서 실을 수 있는 최대 ${best}개를 찾아냈어요.`}</p>
     ${forecast(r,before,'결산')}${ledgerMore(r,before,'결산')}
-    ${action('next',pay().review?(i===17?'은퇴 성과급 협상 →':'인사평가 · 연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}</section></div></div>`
+    ${action('next',pay().review?(i===17?'은퇴 성과급 받기 →':'인사평가 · 연봉 협상 →'):`${shift().age}세로　·　다음 전화 받기 →`,'gold')}</section></div></div>`
   }
   function night(){
     const {salary,last}=pay(),n=records.length
@@ -326,25 +328,29 @@ function mountLife(){
       <h2>오늘은 어디로 갈까?</h2><p>${line}</p>
       ${action('night-home','집에 가서 편지를 읽는다 <small>다음 호 독자 신뢰 +5</small>','night-option')}
       ${action('night-work','취재처 모임으로 간다 <small>다음 호 업계 영향력 +8</small>','night-option')}
-      <p>신뢰는 승진에 반영됩니다. 영향력 60부터 그다음 호 탐사에 12만 원을 지원받습니다.</p></section></div>`
+      <p>신뢰는 승진에 반영됩니다. 60을 넘는 신뢰는 호마다 넘는 몫의 절반씩 식습니다. 영향력 60부터 그다음 호 탐사에 영향력 10을 쓰고 12만 원을 지원받습니다.</p></section></div>`
   }
   function negotiation(){
     const n=records.length,final=n===18,{salary,review}=pay()
-    const selected=review.offers.find(x=>x.key===offer)
+    // 마지막에는 뒤에 걸 호가 없어 고를 이유가 없다. 이뤄 온 실적으로 받을 수 있는 가장 큰 금액을 준다.
+    const offers=final?[review.offers.filter(o=>o.available).reduce((a,b)=>b.amount>a.amount?b:a)]:review.offers
+    if(final)offer=offers[0].key
+    const selected=offers.find(x=>x.key===offer)
+    const label=o=>final?{base:'기본 성과급',story:'취재 공로',sales:'판매 공로'}[o.key]:o.commitment
     const heading=final?'은퇴 성과급':'연봉'
     return `<section class="negotiation">
       <div class="contract-sheet"><div class="dateline">한빛일보　 /　 인사부　·　제${n}호</div>
-      <h2>${heading} 협상 <span>${review.promoted?'승진':'승진 보류'} · ${review.role}</span></h2>
+      <h2>${heading}${final?'':' 협상'} <span>${review.promoted?'승진':'승진 보류'} · ${review.role}</span></h2>
       ${review.settled?`<strong>지난 계약　${html(review.settled)}</strong>`:''}
       <p class="review-reason">${html(review.reason)}</p>
       <div class="goal-slip">현재 연봉 ${money(salary)}　<b>이번 성과급 +${money(review.bonus)}</b></div>
       <details><summary>성과급 계산법</summary><p>세 호 동안 목표 달성과 탐사·누락 복원은 각각 한 호에 10만 원, 흑자와 약속 이행은 각각 5만 원입니다. 최고 조회수는 1천 회당 5만 원을 더합니다.</p></details>
-      <p>${final?'마지막 보상을 정하세요. 연봉은 그대로입니다.':'바로 인상받거나, 다음 세 호에 걸고 더 요구하세요.'}</p>
-      <div class="offers">${review.offers.map(o=>`<button type="button" class="offer" data-job="offer-${o.key}" aria-pressed="${offer===o.key}" ${o.available?'':'disabled'}>
-      <b>${o.commitment}　${!o.available?'조건 미달':offer===o.key?'✓':''}</b><strong>${final?'은퇴 성과급 +'+money(o.amount):o.key==='base'?'지금 연봉 +'+money(o.amount):'달성 시 +'+money(o.amount)+' · 미달 시 동결'}</strong>${!final&&o.key==='sales'?'<span>탐사는 운영비 20만 원과 누락 필요 · 후속란 제외</span>':''}</button>`).join('')}</div>
-      <details class="why-offer"><summary>어떤 실적으로 협상할 수 있나요?</summary>${review.offers.map(o=>`<p><b>${o.title}</b>　${html(o.evidence)}</p>`).join('')}</details>
+      <p>${final?'이뤄 온 실적 가운데 가장 좋은 조건으로 정했습니다. 연봉은 그대로입니다.':'바로 인상받거나, 다음 세 호에 걸고 더 요구하세요.'}</p>
+      <div class="offers">${offers.map(o=>`<button type="button" class="offer" data-job="offer-${o.key}" aria-pressed="${offer===o.key}" ${o.available?'':'disabled'}>
+      <b>${label(o)}　${!o.available?'조건 미달':offer===o.key?'✓':''}</b><strong>${final?'은퇴 성과급 +'+money(o.amount):o.key==='base'?'지금 연봉 +'+money(o.amount):'달성 시 +'+money(o.amount)+' · 미달 시 동결'}</strong>${!final&&o.key==='sales'?'<span>탐사는 운영비 20만 원과 누락 필요 · 후속란 제외</span>':''}</button>`).join('')}</div>
+      <details class="why-offer"><summary>${final?'어떤 실적으로 받나요?':'어떤 실적으로 협상할 수 있나요?'}</summary>${offers.map(o=>`<p><b>${final?label(o):o.title}</b>　${html(o.evidence)}</p>`).join('')}</details>
       <div class="sign-row" aria-live="polite"><b>${final?'은퇴 성과급 +'+money(selected.amount):offer==='base'?'확정 연봉 '+money(salary+selected.amount):'약속을 지키면 연봉 '+money(salary+selected.amount)}</b>
-      ${action('sign',selected.commitment+'에 서명하기　→','gold')}</div></div>
+      ${action('sign',final?'성과급 받고 은퇴하기　→':selected.commitment+'에 서명하기　→','gold')}</div></div>
       <div class="citeline">출처 GenRank.com API　${run.slice(n-3,n).map((b,i)=>archiveLink({...b,question:(n-2+i)+'호 · '+b.week+' 측정'})).join('　')}　개인 보상은 신문사 운영비와 별개입니다.</div></section>`
   }
   const memoir=i=>{

@@ -101,7 +101,8 @@ with sync_playwright() as p:
                         go('phone')
                         assert btn('sign').is_visible()
                 key='offer-sales' if i%2 else 'offer-story'
-                if btn(key).is_enabled():
+                if i==17:assert t.locator('.offer').count()==1,'은퇴 성과급은 가장 좋은 조건 하나만 보인다'
+                elif btn(key).is_enabled():
                     go(key)
                     if i<17:assert '약정' in btn('sign').inner_text()
                 if i<17:assert '후속란 제외' in t.inner_text('.offers')

@@ -405,7 +405,7 @@ test('높은 신뢰는 더디게 쌓이고 광고 한 번에 크게 무너지며
 test('광고와 큰 제목 없이 신뢰를 지키면 구독료가 쌓이고 깨지면 처음부터 다시 쌓는다',()=>{
   const now={...fresh,rules:3},records=fullest(9,now)
   const first=records.findIndex(r=>r.trust>=80)
-  assert.deepEqual(records.map((_,i)=>subscription(records.slice(0,i+1))),records.map((_,i)=>i<first?0:Math.min(10,2*(i-first+1))))
+  assert.deepEqual(records.map((_,i)=>subscription(records.slice(0,i+1),3)),records.map((_,i)=>i<first?0:Math.min(10,2*(i-first+1))))
   const next=lifeIssue(life,records,'BC','honest','',false,'',now)
   assert.equal(next.delta-lifeIssue(life,records,'BC','honest','',false,'',fresh).delta,10)
   assert.ok(next.perks.includes('정기구독료 +10만 원'))
@@ -541,4 +541,64 @@ test('지난 호를 떠올리는 말은 상대마다 다르고 같은 말이 이
   }
   const deal=publish(5,n=>['AD','honest','',n>=3,'',fresh])
   assert.doesNotMatch(lifeBrief(life,deal).quote,/얘기 들었/)
+})
+
+// 규칙 7에서 화면만 보고 끝까지 낸 18호. [두 장, 제목, 살린 이름, 약속, 후속란, 저녁]
+const played=[
+  ['BD','honest','','',0,''],
+  ['DF','honest','','press',1,''],
+  ['BE','honest','','press',0,''],
+  ['CF','lens','알렉산드로스 대왕','',0,'work'],
+  ['BE','honest','','senior',0,''],
+  ['CD','lens','김구','',0,''],
+  ['EF','honest','','press',0,'work'],
+  ['BF','honest','','senior',1,''],
+  ['CD','honest','','press',0,''],
+  ['BC','lens','정주영','',0,'work'],
+  ['CD','lens','이호왕','junior',0,''],
+  ['BC','lens','장영실','junior',0,''],
+  ['CD','honest','','press',0,'work'],
+  ['DE','type','','press',0,''],
+  ['CF','honest','','politics',0,''],
+  ['DF','lens','크리스틴 선 킴','politics',1,'home'],
+  ['AF','lens','칭기즈칸','junior',0,''],
+  ['DE','honest','','senior',0,'']]
+const replay=rules=>played.reduce((records,[pair,policy,saved,contact,follow,evening])=>
+  [...records,lifeIssue(life,records,pair,policy,saved,false,contact,{evening,follow:!!follow,rules})],[])
+
+test('규칙 7로 끝낸 저장본은 신뢰와 잔액이 그대로 재생된다',()=>{
+  const records=replay(7)
+  assert.deepEqual(records.map(r=>r.trust),[63,81,87,94,94,97,99,100,100,88,91,93,94,88,82,91,88,88])
+  assert.equal(records.at(-1).cash,261)
+  assert.equal(records.at(-1).influence,100)
+  assert.ok(records.every(r=>!r.perks.some(x=>/식음|영향력 −10/.test(x))))
+})
+
+test('규칙 8부터 60을 넘는 신뢰는 호마다 넘는 몫의 절반이 식는다',()=>{
+  const records=replay(8)
+  assert.ok(records.every(r=>r.trust<95),records.map(r=>r.trust).join(' '))
+  records.forEach((r,i)=>{
+    const before=i?records[i-1].trust:50
+    assert.equal(r.faded,Math.max(0,Math.ceil((before-60)/2)))
+    assert.ok(!r.perks.some(x=>x.includes('절반만')))
+  })
+  // 신뢰가 가득 차서 버려지지 않으므로, 높은 신뢰에서도 윤서의 약속과 저녁의 편지가 그대로 남는다.
+  const high=records.slice(0,3).map(r=>({...r,trust:88})),at=(contact,evening)=>lifeIssue(life,high,'CD','honest','',false,contact,{evening,follow:false,rules:8}).trust
+  assert.equal(at('senior','')-at('',''),4)
+  assert.equal(at('','home')-at('',''),5)
+  // 저절로 식은 몫 때문에 잘 만든 지면을 손님이 냉대하지는 않는다.
+  const good=lifeIssue(life,high,'CD','honest','',false,'',{evening:'',follow:false,rules:8})
+  assert.ok(good.change<=0&&good.mood!=='cold')
+})
+
+test('규칙 8의 구독료는 호마다 3만 원씩 15만 원까지 오르고 취재 지원은 영향력 10을 쓴다',()=>{
+  const records=replay(8)
+  const steady=records.slice(0,9).map(r=>({...r,trust:85,ad:false,policy:'honest'}))
+  assert.deepEqual([1,2,5,9].map(n=>subscription(steady.slice(0,n))),[3,6,15,15])
+  assert.deepEqual([1,5].map(n=>subscription(steady.slice(0,n),7)),[2,10])
+  const rich=records.slice(0,6).map(r=>({...r,influence:70})),poor=rich.map(r=>({...r,influence:59}))
+  const lens=(before,rules)=>lifeIssue(life,before,'EF','lens','',false,'',{evening:'',follow:false,rules})
+  assert.equal(lens(rich,8).influenceChange-lens(rich,7).influenceChange,-10)
+  assert.equal(lens(poor,8).influenceChange,lens(poor,7).influenceChange)
+  assert.ok(lens(rich,8).perks.includes('업계 취재 지원 +12만 원 · 영향력 −10'))
 })
