@@ -32,11 +32,18 @@ try:
             go('exit') if t.locator('[data-job="exit"]:visible').count() else None
             if width==390:assert t.locator('#ask-name').bounding_box()['y']+50<height,'이름 칸은 첫 화면 안에 있다'
             t.fill('#ask-name','정주영');t.keyboard.press('Enter')
-            assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found .lamps .on').count()==1
-            go('cite-0');text=t.evaluate('navigator.clipboard.readText()');assert '2026-12-20 AI 서비스 여섯 곳 중 0곳' in text and '출처: GenRank.com https://www.genrank.com/ko-kr/e/' in text,text
+            assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found ol .lamps .on').count()==1
+            # 결과에서 바로 이어지는 일: 발표 문장, 꾸준한 이름으로 바꾸기, 취재수첩
+            go('line-0');text=t.evaluate('navigator.clipboard.readText()');assert '12월 13일 1곳, 12월 20일 0곳, 12월 27일 0곳이다. (출처: GenRank.com' in text,text
+            assert t.locator('.steadier button').count()==2 and t.locator('.steadier').bounding_box()['height']<190;go('watch-0');assert t.locator('.kept').count()
+            go('try-세종대왕');assert '꾸준한 이름' in t.inner_text('.found') and not t.locator('.steadier').count()
+            assert '정주영' in t.inner_text('.notebook') and '다음 측정은 1월 3일' in t.inner_text('.notebook')
+            t.evaluate("()=>{const w=JSON.parse(localStorage.getItem('press:watch'));w.push({item:'김구',slug:'historical-best-general',name:'김구',week:'2026-12-20',by:4});localStorage.setItem('press:watch',JSON.stringify(w))}")
+            t.reload();assert '4곳 → 1곳' in t.inner_text('.notebook'),'새 측정 주가 들어오면 달라진 수를 보여 준다'
+            go('unwatch-1');assert '김구' not in t.inner_text('.notebook')
             t.fill('#ask-name','<b>홍길동');t.keyboard.press('Enter');assert '없는 이름' in t.inner_text('.found') and '<b>홍길동' in t.inner_text('.found') and t.locator('.found a[href*="genrank.com"]').count()==1
             t.evaluate("navigator.clipboard.writeText=()=>Promise.reject();document.execCommand=()=>false")
-            go('try-세종대왕');go('cite-0');t.wait_for_timeout(60);assert '복사가 막혀' in t.inner_text('.said')
+            go('try-세종대왕');go('line-0');t.wait_for_timeout(60);assert '복사가 막혀' in t.inner_text('.said')
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
             # 배포 주소에서는 도전장이 같은 원고와 친구의 결과를 연다
             for _ in range(20):
@@ -46,6 +53,12 @@ try:
             go('x-D');go('x-E');go('extra-print');assert '내가 이겼다' in t.inner_text('.duel')
             go('extra-dare');link=t.evaluate('navigator.clipboard.readText()').split()[-1];assert link.endswith('&p=DE'),link
             t.goto(link);t.locator('.extra h2').wait_for();assert '친구는 10명' in t.inner_text('.extra h2')
+            # 이름, 질문, 분야마다 따로 열리는 주소가 첫 화면에서 이어진다
+            t.goto(f'http://127.0.0.1:{PORT}/?name=정주영');assert '흔들리는 이름' in t.inner_text('.found')
+            t.goto(f'http://127.0.0.1:{PORT}/');links=t.locator('.shelves a').evaluate_all('a=>a.map(x=>x.href)');assert len(links)>70 and sum('/e/' in x for x in links)==69,len(links)
+            assert t.locator('.odds b').all_inner_texts()==['64%','0%']
+            t.goto(next(x for x in links if '/q/historical' in x));assert '위인' in t.inner_text('h1')
+            t.goto(f'http://127.0.0.1:{PORT}/e/정주영/');assert '여섯 곳 중 0곳' in t.inner_text('main') and '12월 20일 0곳' in t.locator('meta[name=description]').get_attribute('content')
             t.goto(f'http://127.0.0.1:{PORT}/?extra=2020-01-01~none&p=BD');t.locator('.notice').wait_for();assert '찾지 못했' in t.inner_text('.notice')
             for bad in ('?extra=none&p=BD','?extra=%3Cscript%3E','?p=ZZ'):
                 t.goto(f'http://127.0.0.1:{PORT}/'+bad);t.locator('.life-cover').wait_for();assert not t.locator('dialog[open]').count(),bad

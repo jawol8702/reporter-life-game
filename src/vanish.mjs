@@ -54,3 +54,24 @@ export function traces(boards,text){
   }
   return out.sort((a,b)=>b.same-a.same||b.weeks.length-a.weeks.length)
 }
+
+// 한 주에 몇 곳이 말한 이름이 다음 주에 어느 곳에서도 나오지 않았는지: [사라진 횟수, 전체]. 잇달아 잰 두 주를 한 번으로 센다.
+export function lastingOdds(boards){
+  const odds={one:[0,0],many:[0,0]}
+  for(const slug of new Set(boards.map(b=>b.slug))){
+    const weeks=weeksOf(boards,slug)
+    for(let i=0;i+1<weeks.length;i++){
+      const next=itemsIn(weeks[i+1])
+      for(const item of itemsIn(weeks[i]).keys()){
+        const by=weeks[i].pages.filter(p=>p.items.some(y=>y.slug===item)).length,row=by===1?odds.one:by>=4?odds.many:null
+        if(row){row[1]++;if(!next.has(item))row[0]++}
+      }
+    }
+  }
+  return odds
+}
+// 같은 질문에서 마지막 주에 네 곳 이상이 말했고 한 주도 빠지지 않은 이름, 많이 말한 순
+export function steadyNames(boards,slug){
+  const weeks=weeksOf(boards,slug),last=weeks.at(-1),by=(b,k)=>b.pages.filter(p=>p.items.some(y=>y.slug===k)).length
+  return last?[...itemsIn(last)].map(([k,x])=>({item:k,name:printedName(x),by:by(last,k)})).filter(x=>x.by>=4&&weeks.every(b=>by(b,x.item))).sort((a,b)=>b.by-a.by):[]
+}

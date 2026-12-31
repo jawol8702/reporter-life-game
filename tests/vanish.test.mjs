@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -39,4 +39,11 @@ test('넣은 이름이 주마다 몇 곳에서 나왔는지 찾고, 없는 이�
   assert.equal(by('김대중')[0][0],'김대중')
   assert.ok(by('김대중').some(x=>x[0]==='김대중 전 대통령'))
   for(const q of ['','  ','김','홍길동','<b>','.*'])assert.deepEqual(traces(boards,q),[],q)
+})
+test('한 곳만 말한 이름은 자주 사라지고, 네 곳 이상이 말한 이름은 사라지지 않았다',()=>{
+  const {one,many}=lastingOdds(boards)
+  assert.deepEqual(one,[16,25]);assert.deepEqual(many,[0,23])
+  const steady=steadyNames(boards,'historical-best-general')
+  assert.deepEqual(steady.map(x=>[x.name,x.by]),[['세종대왕',6],['이순신',6]])
+  assert.deepEqual(steadyNames(boards,'none'),[])
 })

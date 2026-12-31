@@ -4,7 +4,7 @@ import { Script } from 'node:vm'
 import { careerRun } from '../src/ledger.mjs'
 import { needsOverlap } from '../src/discovery.mjs'
 import { page, printedName, safeText as esc } from '../src/page.mjs'
-import { vanishStory, vanishing } from '../src/vanish.mjs'
+import { lastingOdds, traces, vanishStory, vanishing } from '../src/vanish.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -124,13 +124,33 @@ const game = (i, offline = false) => {
       if(document.getElementById('loading')?.hidden)retryGame('불러오는 데 시간이 걸립니다. ')
     },4000)
     </script><script src="/boards.js" onerror="retryGame('기록을 불러오지 못했습니다. ')"></script><script>${index}</script><script src="/game.js" onerror="retryGame('게임을 불러오지 못했습니다. ')"></script>`
-  const markup = page(boards, i, undefined, false, '', '', false, status, !offline)
-  const prologue=series.length&&i===start?`<section id="opening-note"><h2>기자의 인생</h2><p>${esc(intro)}</p><p>첫 취재　${esc(series[0].question)}</p>${sourceLine(series[0])}${vanishNote(vanishStory(boards))}<p>발표나 수업 전날, AI가 꼽은 이름을 그대로 써도 되는지 보고 싶을 때 여세요. 이번 주 원고로 1분 호외를 만들고, 그림으로 저장하고, 출처와 함께 복사하고, 같은 원고로 친구에게 도전장을 보낼 수 있습니다.</p></section>`:''
+  // 첫 화면은 표지다. 자바스크립트가 돌기 전에도 이름 칸과 사실, 이름별 주소를 글로 읽을 수 있다.
+  const cover = !offline && series.length && i === start
+  const markup = cover ? '' : page(boards, i, undefined, false, '', '', false, status, !offline)
+  const prologue=series.length&&i===start?`<section id="opening-note">${front(offline)}</section>`:''
   return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
 }
 
 // 여러 주를 잰 질문에서 사라지고 돌아온 이름. 자바스크립트 없이도 읽히게 글로 적는다.
 const nameLinks = list => list.map(x => `<a href="${source}/e/${x.slug}">${esc(x.name)}</a>`).join(', ')
+const day = week => `${+week.slice(5, 7)}월 ${+week.slice(8)}일`
+const percent = ([gone, all]) => all ? Math.round(gone / all * 100) : 0
+function front(offline) {
+  const { one, many } = lastingOdds(boards)
+  if (offline) return `<h1>기자의 인생</h1><p>${esc(intro)}</p>${sourceLine(series[0])}`
+  const names = [...entities()].sort((a, b) => a[1].localeCompare(b[1], 'ko'))
+  const once = f => [...new Map(apiBoards.map(f))]
+  return `<h1>기자의 인생</h1><p>AI 여섯 곳의 실제 답으로 신문을 만드는 게임. 내 지면은 두 칸, 지운 이름은 훗날 돌아온다.</p>
+    <form action="./"><label for="first-name">내일 발표에 쓸 이름, AI가 계속 말할까?</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>확인</button></form>
+    <h2>한 곳만 말한 이름은 다음 주에 ${percent(one)}%가 사라졌다</h2>
+    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a></p>
+    ${vanishNote(vanishStory(boards))}
+    <h2>질문별 기록</h2><p>${once(b => [b.slug, b.question]).map(([k, q]) => `<a href="/q/${k}/">${esc(q)}</a>`).join(' · ')}</p>
+    <h2>분야별 기록</h2><p>${once(b => [b.category, b.categoryName]).map(([k, q]) => `<a href="/c/${k}/">${esc(q)}</a>`).join(' · ')}</p>
+    <h2>이름별 기록</h2><p>${names.map(([k, n]) => `<a href="/e/${k}/">${esc(n)}</a>`).join(' · ')}</p>
+    <p>${esc(intro)}</p>`
+}
+function entities() { return new Map(apiBoards.flatMap(b => [...itemsOf(b)].map(([slug, item]) => [slug, printedName(item)]))) }
 function vanishNote(v) {
   if (!v?.gone.length) return ''
   const later = v.weeks.slice(2)
@@ -216,7 +236,7 @@ const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(s
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)
 
-const entities = new Map()
+const people = new Map()
 const indexedBoards = []
 for (const [i, b] of boards.entries()) {
   const match = i < archiveBoards.length && apiBoards.findLast(api => api.question === b.question && sameSources(api, b))
@@ -228,8 +248,8 @@ for (const [i, b] of boards.entries()) {
   if (match) continue
   indexedBoards.push(b)
   for (const [slug, item] of itemsOf(b)) {
-    if (!entities.has(slug)) entities.set(slug, { name: item.name, list: [] })
-    entities.get(slug).list.push(b)
+    if (!people.has(slug)) people.set(slug, { name: item.name, list: [] })
+    people.get(slug).list.push(b)
   }
 }
 for (const [slug, list] of Object.entries(Object.groupBy(indexedBoards, b => b.slug))) {
@@ -245,10 +265,13 @@ for (const [category, list] of Object.entries(Object.groupBy(indexedBoards, b =>
     `<a href="${source}/c/${category}">GenRank.com · ${esc(title)} 원본 분야</a>`+
     list.map(b => `<section><h2>${playLink(b)}</h2><a href="/q/${b.slug}/">${esc(b.question)}</a>${sourceLine(b)}</section>`).join(''))
 }
-for (const [slug, { name, list }] of entities) {
+for (const [slug, { name, list }] of people) {
+  const kept = traces(boards, printedName({ name })).filter(x => x.item === slug)
+  const told = kept.map(x => `${x.question} ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}`).join(' / ')
   const title = name === slug ? name : `${name} (${slug.replaceAll('-', ' ')})`
-  archive('/e/' + slug + '/', title + ' 등장 기록', `‘${title}’ 항목이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
-    `<a href="${source}/e/${slug}">GenRank.com 원본 항목</a>` + list.map(b => {
+  archive('/e/' + slug + '/', title + ' 등장 기록', told ? `AI 서비스 여섯 곳 가운데 ‘${title}’ 이름을 말한 곳. ${told}. 출처: GenRank.com` : `‘${title}’ 항목이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
+    kept.map(x => `<section><h2>${esc(x.question)}</h2><table><thead><tr><th>측정 주</th><th>말한 곳</th></tr></thead><tbody>${x.weeks.map(w => `<tr><th scope="row">${w.week}</th><td>여섯 곳 중 ${w.by}곳</td></tr>`).join('')}</tbody></table></section>`).join('') +
+    `<p><a href="/?name=${encodeURIComponent(printedName({ name }))}">첫 화면에서 이 이름 확인하고 발표 문장 복사하기</a></p><p>출처: <a href="${source}/e/${slug}">GenRank.com 원본 항목</a></p>` + list.map(b => {
       const letters = b.pages.filter(p => p.items.some(i => i.slug === slug)).map(p => p.letter)
       return `<section><h2>${esc(b.question)}</h2><p>여섯 장 중 ${letters.length}장 · ${letters.join(', ')}</p>${sourceLine(b)}${playLink(b)}</section>`
     }).join(''))
