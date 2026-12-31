@@ -42,10 +42,12 @@
 
 ## 쓴 GenRank.com API 경로
 
-| 경로 | 조회 조건 | 화면에서 쓰는 곳 |
-|---|---|---|
-| `GET https://www.genrank.com/api/v2/runs` | `scope=national&weeks=26&language=ko` | 측정이 끝난 주를 찾습니다. 화면마다 적힌 측정 주가 여기서 나옵니다. |
-| `GET https://www.genrank.com/api/v2/questions/{slug}/results` | `week=YYYY-MM-DD&language=ko` | 주마다 서비스별 답과 항목을 받습니다. 원고 여섯 장, 원고료, 점수, 이름 1면, 아래의 64%와 0%가 모두 이 응답에서 나옵니다. |
+| 경로 | 화면에서 쓰는 곳 |
+|---|---|
+| `GET https://www.genrank.com/api/v2/runs` | 측정이 끝난 주를 찾습니다. 화면마다 적힌 측정 주가 여기서 나옵니다. |
+| `GET https://www.genrank.com/api/v2/questions/{slug}/results` | 주마다 서비스별 답과 항목을 받습니다. 원고 여섯 장, 원고료, 점수, 이름 1면, 아래의 64%와 0%가 모두 이 응답에서 나옵니다. |
+
+조회 조건은 차례로 `scope=national&weeks=26&language=ko`, `week=YYYY-MM-DD&language=ko`입니다.
 
 | 질문 `{slug}` | 쓴 측정 주 |
 |---|---|
