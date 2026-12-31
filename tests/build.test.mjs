@@ -263,3 +263,17 @@ test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표�
     assert.equal(html('/review'+path).includes('표기를 묶는다면'),i===1||i===5,path)
   }
 })
+
+test('새 측정 주가 들어오면 첫 화면의 신문과 빈자리가 그 주로 바뀐다', t => {
+  const { build, save, html } = setup(t), snapshot = JSON.parse(readFileSync('data/snapshot.json', 'utf8'))
+  save('snapshot', snapshot); build()
+  assert.match(html('/'), /12월 27일, AI 서비스 여섯 곳에 “인류 역사상/)
+  // 다음 주에 공자가 사라지고 찰스 다윈이 돌아왔다면
+  const last = snapshot.find(b => b.slug.startsWith('influential') && b.week === '2026-12-27'), darwin = snapshot.find(b => b.slug.startsWith('influential') && b.week === '2026-12-20').pages.flatMap(p => p.items).find(x => x.name === '찰스 다윈')
+  const next = { ...structuredClone(last), week: '2027-01-03', revision: 'api-000000000001' }
+  for (const p of next.pages) p.items = [...p.items.filter(x => x.name !== '공자'), darwin]
+  save('live', [...snapshot, next]); build()
+  const torn = html('/').split('class="torn"')[1].split('</section>')[0]
+  assert.match(torn, /한 이름이 사라졌다/); assert.match(torn, /1월 3일, AI 서비스 여섯 곳에/)
+  assert.ok(torn.split('나오지 않은 이름:')[1].includes('공자')); assert.ok(torn.split('나오지 않은 이름:')[0].includes('찰스 다윈'))
+})

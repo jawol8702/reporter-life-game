@@ -4,19 +4,21 @@
 
 **[지금 바로 하기](https://jawol8702.github.io/reporter-life-game/)** · [소개 영상](https://youtu.be/w8QXWSZJptY) · 출처: GenRank.com
 
-| 첫 화면 | 원고 고르기 | 이름 특보 | 은퇴 |
+| 첫 화면 | 이름을 찾음 | 원고 고르기 | 은퇴 |
 |---|---|---|---|
-| ![휴대폰 첫 화면: 전화기 그림과 수화기 들기 단추, 이름을 1면으로 찍는 칸](docs/screens/cover.png) | ![AI 여섯 곳의 원고 가운데 두 장을 고르는 책상](docs/screens/desk.png) | ![정주영을 넣자 인쇄된 1면. 제목은 2주째 어디에도 없다](docs/screens/name.png) | ![은퇴 화면: 스물네 살부터 예순다섯 살까지의 신뢰 그래프와 도장](docs/screens/end.png) |
+| ![휴대폰 첫 화면: 이번 주 이름이 찍힌 신문에 빈자리가 다섯. 첫 빈자리가 연필로 반쯤 문질러져 있다](docs/screens/cover.png) | ![빈자리를 문질러 찰스 다윈을 찾은 화면. 아래에서 전화가 울리고 다시 싣기 단추가 보인다](docs/screens/found.png) | ![AI 여섯 곳의 원고 가운데 두 장을 고르는 책상](docs/screens/desk.png) | ![은퇴 화면: 스물네 살부터 예순다섯 살까지의 신뢰 그래프와 도장](docs/screens/end.png) |
 
-휴대폰 390×844의 실제 화면입니다.
+휴대폰 390×844의 실제 화면입니다. 움직이는 화면과 넓은 화면은 [화면을 정한 까닭과 코드](docs/design.md)에 있습니다.
 
 ## 무엇을 어디서 보나
 
 | 보고 싶은 것 | 여는 곳 | 나오는 것 |
 |---|---|---|
-| 첫 화면에서 바로 쓰기 | [첫 화면](https://jawol8702.github.io/reporter-life-game/)의 이름 칸에 ‘정주영’ | 1면 제목 “‘정주영’, 2주째 어디에도 없다”와 주마다 말한 곳의 수 |
-| 게임 한 호 | ‘수화기 들기’ → 원고 두 장 → 인쇄 손잡이 | 빠진 이름, 손님의 반응, 돈과 신뢰 |
-| 이름이 걸린 마감 | 이름 1면 아래 ‘이 이름이 걸린 마감 하기’ | 그 이름을 두 장 안에 실어 보는 한 판 |
+| 첫 화면에서 바로 쓰기 | [첫 화면](https://jawol8702.github.io/reporter-life-game/)의 빈자리를 문지르기 | 지난주 이름과 “12월 20일 Claude 1곳, 27일 0곳”, 이어서 할 일 셋 |
+| 센 근거 모두 | [/life/](https://jawol8702.github.io/reporter-life-game/life/) | 한 곳만 말한 이름 25번의 다음 주 |
+| 이름을 다시 싣는 한 판 | ‘찰스 다윈 다시 싣기’ → 원고 두 장 → 인쇄 | 실었는지 놓쳤는지, 남은 이름과 빠진 이름 |
+| 인생 열여덟 호 | 한 판 뒤 ‘기자의 인생 시작하기’ | 빠진 이름, 손님의 반응, 돈과 신뢰 |
+| 내 이름 넣어 보기 | 신문 아래 이름 칸에 ‘정주영’ | 1면 제목 “‘정주영’, 2주째 어디에도 없다”와 주마다 말한 곳의 수 |
 | 이름 하나만 보기 | [/e/공자/](https://jawol8702.github.io/reporter-life-game/e/%EA%B3%B5%EC%9E%90/) | “‘공자’, 6곳에서 2곳으로 줄었다” |
 | API를 부르는 코드 | [genrank.mjs](scripts/genrank.mjs), [refresh.mjs](scripts/refresh.mjs) | 아래 [쓴 API 경로](#쓴-genrankcom-api-경로) |
 | 휴대폰과 오류 안내 | [phone.py](tests/phone.py), [extra.py](tests/extra.py), [states.py](tests/states.py) | 아래 [휴대폰에서 잰 값](#휴대폰에서-잰-값)과 [안 될 때 나오는 말](#안-될-때-화면에-나오는-말) |
@@ -25,20 +27,21 @@
 
 **발표나 수업 전날 밤, AI가 꼽아 준 이름을 자료에 옮기려는 학생과 교사입니다.** AI 한 곳에 물어 이름을 받았지만, 다른 곳도 그렇게 말하는지, 다음 주에도 그렇게 말하는지는 모릅니다.
 
-첫 화면에 그 이름을 넣으면 윤전기가 돌고 1면이 인쇄됩니다. 1면을 그림으로 저장하거나, 출처 달린 문장을 복사해 자료에 붙이거나, 그 이름이 걸린 마감을 바로 해 봅니다.
+첫 화면의 신문은 이번 주 AI 여섯 곳의 답입니다. 지난주에는 있었지만 이번 주에 사라진 이름 자리는 비어 있고, 문지르면 그 이름이 떠오릅니다. 그 아래에 내 이름을 넣으면 1면이 인쇄됩니다. 1면을 그림으로 저장하거나, 출처 달린 문장을 복사해 자료에 붙입니다.
 
 ## 새로운 점
 
-1. **순위표가 아니라 지우는 자리입니다.** AI의 답을 읽는 사람이 아니라 잘라 내는 사람이 됩니다. 두 장을 고르면 빠질 이름이 먼저 보이고, 그래도 인쇄해야 다음 호로 갑니다.
-2. **지운 이름이 돌아옵니다.** 스물네 살에 낸 첫 호에서 뺀 이름이 마흔다섯 살 책상에 다시 놓입니다.
-3. **내가 지운 이름과 AI의 답에서 사라진 이름이 같은 자료에서 나옵니다.** 은퇴 화면은 일주일 만에 여섯 곳의 답에서 모두 사라진 다섯 사람 가운데 내가 몇 명을 실었는지 보여 줍니다.
-4. **조회 결과 대신 신문 1면이 나옵니다.** “2주째 어디에도 없다”, “6곳에서 2곳으로 줄었다”처럼 제목이 측정값을 그대로 옮깁니다.
+1. **AI의 지난주를 손으로 문질러 찾습니다.** 앞 장에 눌러쓴 글씨가 다음 장에 남듯, 빈자리에는 지난주 이름이 눌려 있습니다. 연필로 문지르면 ‘찰스 다윈’이 떠오릅니다. 새 측정 주의 자료가 들어오면 신문과 빈자리도 바뀝니다.
+2. **순위표가 아니라 지우는 자리입니다.** 찾은 이름을 들고 책상에 앉으면, 이번에는 내가 원고 두 장만 남기고 나머지를 지워야 합니다. 빠질 이름이 먼저 보이고, 그래도 인쇄해야 다음 호로 갑니다.
+3. **지운 이름이 돌아옵니다.** 스물네 살에 낸 첫 호에서 뺀 이름이 마흔다섯 살 책상에 다시 놓입니다.
+4. **내가 지운 이름과 AI의 답에서 사라진 이름이 같은 자료에서 나옵니다.** 은퇴 화면은 일주일 만에 여섯 곳의 답에서 모두 사라진 다섯 사람 가운데 내가 몇 명을 실었는지 보여 줍니다.
 
 ## 하는 법
 
-1. **수화기를 들고** 원고 두 장을 고릅니다. 이름이 겹칠수록 살아남는 사람이 줄어듭니다.
-2. **인쇄 손잡이를 당깁니다.** 광고를 받으면 돈이 생기지만 독자가 떠납니다. 빠진 이름을 찾는 손님도 있습니다.
-3. **열 번째 호부터** 처음에 지운 이름이 다시 책상에 올라옵니다.
+1. **빈자리를 문지릅니다.** 톡 누르거나 키보드로 Enter를 눌러도 연필이 대신 문지릅니다.
+2. **찾은 이름을 다시 싣습니다.** 지난주 원고 여섯 장에서 두 장을 골라 인쇄합니다.
+3. **기자의 인생을 시작합니다.** 이름이 겹칠수록 살아남는 사람이 줄고, 광고를 받으면 돈이 생기지만 독자가 떠납니다.
+4. **열 번째 호부터** 처음에 지운 이름이 다시 책상에 올라옵니다.
 
 ## 쓴 GenRank.com API 경로
 
@@ -56,7 +59,7 @@
 | `influential-figures-human-history-ko` 인류 역사상 가장 영향력 있는 인물은 누구인가? | 12월 20일, 27일 |
 | `arts-best-general` 세계적으로 인정받는 국내 미술 작가 누구야? | 12월 27일 |
 
-호출은 [genrank.mjs](scripts/genrank.mjs), 저장과 주간 갱신은 [refresh.mjs](scripts/refresh.mjs)가 맡습니다. 받은 응답은 [snapshot.json](data/snapshot.json)에 저장해 두고 쓰므로, 게임을 여는 동안에는 API를 부르지 않습니다. 키는 환경 변수 `GENRANK_API_KEY`로만 읽으며 저장소와 화면에는 없습니다. 이름마다 GenRank.com 원본으로 이어지고 측정 주를 함께 적습니다.
+호출은 [genrank.mjs](scripts/genrank.mjs), 저장과 주간 갱신은 [refresh.mjs](scripts/refresh.mjs)가 맡습니다. 받은 응답은 [snapshot.json](data/snapshot.json)에 저장해 두고 쓰므로, 게임을 여는 동안에는 API를 부르지 않습니다. 키는 환경 변수 `GENRANK_API_KEY`로만 읽으며 저장소와 화면에는 없습니다. 이름마다 GenRank.com 원본으로 이어지고 측정 주를 함께 적습니다. 지난 주들을 더 받아 근거를 넓히는 명령은 [npm run history](scripts/history.mjs)입니다.
 
 ## 실행 방법
 
@@ -67,11 +70,11 @@ npm test                                             # 코드 검사
 npm run weekly                                       # 새 측정 주 받기(키가 있을 때만)
 ```
 
-`기자의 인생.html`은 인터넷 없이도 열립니다. 외부 라이브러리는 쓰지 않습니다. 2026-12-31에 코드 검사 192개와 [화면 검사 14개](docs/playtest.md)를 모두 통과했습니다.
+`기자의 인생.html`은 인터넷 없이도 열립니다. 외부 라이브러리는 쓰지 않습니다. 2027-01-01에 코드 검사 208개와 [화면 검사 15개](docs/playtest.md)를 모두 통과했습니다.
 
 ## 이 자료에서 찾은 사실
 
-**몇 곳이 말했느냐에 따라 다음 주가 갈립니다.** 세 질문의 잇단 두 주를 비교했습니다.
+**몇 곳이 말했느냐에 따라 다음 주가 갈립니다.** 세 질문의 잇단 두 주를 비교했고, 한 곳만 말한 25번은 [하나도 빼지 않고 모두 적었습니다](https://jawol8702.github.io/reporter-life-game/life/).
 
 | 그 주에 이름을 말한 AI | 다음 주에 여섯 곳 모두에서 사라짐 |
 |---|---|
@@ -84,21 +87,126 @@ npm run weekly                                       # 새 측정 주 받기(키
 - **ChatGPT만 말한 이름은 하나도 없었습니다**(33개 중 0개). Gemini만 말한 이름은 68개 중 13개로 가장 많았습니다.
 - **인류 역사 질문에서 12월 20일에 한 곳만 말한 다섯 사람은 일주일 뒤 모두 사라졌습니다.** 찰스 다윈, 카를 마르크스, 에이브러햄 링컨, 줄리어스 시저, 나폴레옹입니다.
 
-GenRank.com 원본 주소가 같으면 같은 이름으로 보고, 한 판에서 한 번만 셌습니다([계산](src/vanish.mjs), [검산](tests/vanish.test.mjs)).
+GenRank.com 원본 주소가 같으면 같은 이름으로 보고, 한 판에서 한 번만 셌습니다([계산](src/life.mjs), [검산](tests/life.test.mjs)).
+
+## 코드로 확인하기
+
+아래는 저장소에서 그대로 옮긴 코드입니다. 코드가 바뀌면 [검사](tests/readme.test.mjs)가 실패해 이 글도 함께 고치게 됩니다.
+
+**쪽마다 제목, 설명, 공유 그림이 다릅니다.** 값은 쪽을 만드는 함수가 이름과 측정값으로 채우고, 102쪽의 제목과 설명과 그림이 모두 다른지 [검사](tests/pages.test.mjs)합니다.
+
+<!-- 코드: scripts/pages.mjs -->
+```js
+export function pageHead({ title, description, path, canonical = path, css = 'archive' }, url) {
+  const full = tabTitle(title)
+  return `<title>${full}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="${full}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url(canonical)}">
+<meta property="og:image" content="${url(canonical + 'share.svg')}">
+<meta property="og:image:alt" content="${full}">
+<link rel="stylesheet" href="/${css}.css">`
+}
+```
+
+**이름, 질문, 분야마다 따로 열리는 주소를 만듭니다.**
+
+<!-- 코드: scripts/pages.mjs -->
+```js
+export function namePages(boards, playLink) {
+  const people = new Map()
+  // …
+      path: `/e/${slug}/`,
+      title: found.length ? headlineOf({ name: title, weeks: found[0].weeks }) : title + ' 등장 기록',
+```
+
+<!-- 코드: scripts/build.mjs -->
+```js
+for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length ? [lifePage(life)] : [])]) archive(page.path, page.title, page.description, page.body)
+```
+
+**새 측정 주가 끝났는지 확인하고, 있으면 다시 읽어 저장합니다.** 실패하면 마지막으로 검산한 자료를 그대로 씁니다.
+
+<!-- 코드: scripts/refresh.mjs -->
+```js
+export const runsPath = '/runs?scope=national&weeks=26'
+export function completedWeek({ runs }, week) {
+  return runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national' &&
+    isWeek(r.week_start) && (!week || week === r.week_start)).map(r => r.week_start).sort().at(-1)
+}
+```
+
+<!-- 코드: scripts/refresh.mjs -->
+```js
+    const date = completedWeek(await get(runsPath), week)
+    if (!date) throw new SourceError('완료된 한국 전국 회차가 없습니다.')
+    // …
+    if (added.length) {
+      await save(file, [...live, ...added], commit)
+      saved.push(...added)
+      reason = date + ' 기준 ' + added.length + '판을 추가했습니다.'
+    // …
+    state = saved.length ? 'retained' : 'unavailable'
+    reason = error instanceof SourceError ? error.message : '자료를 확인하거나 저장할 수 없습니다.'
+```
+
+저장소에 키를 비밀값으로 넣어 두면 매주 월요일과 화요일 아침에 [자동으로 확인](.github/workflows/weekly.yml)하고, 새 주가 있을 때만 다시 배포합니다. 새 주가 들어오면 첫 화면의 신문이 바뀌는지도 [검사](tests/build.test.mjs)합니다.
+
+<!-- 코드: .github/workflows/weekly.yml -->
+```yaml
+on:
+  schedule:
+    - cron: '0 0 * * 1,2' # 월요일과 화요일 오전 9시(한국). 측정 주는 일요일에 시작한다
+  workflow_dispatch:
+```
+
+**느리거나 실패하면 화면에 까닭과 ‘다시 불러오기’를 띄웁니다.**
+
+<!-- 코드: src/notice.mjs -->
+```js
+export const notices={
+  slow:'불러오는 데 시간이 걸립니다.',
+  failed:'기록을 불러오지 못했습니다.',
+  broken:'측정 기록이 비어 있거나 깨져 있습니다.',
+  game:'게임을 불러오지 못했습니다.',
+  stopped:'게임을 열다 멈췄습니다.',
+}
+
+// 4초가 지나도 게임이 뜨지 않거나, 파일을 받지 못하거나, 자료가 깨지면 까닭과 ‘다시 불러오기’를 띄운다.
+export function watchLoading(notices,{find,loaded,later,listen}){
+  const show=why=>{
+    const hint=find('loading') // 게임이 뜨면 사라지는 칸이라 부를 때마다 찾는다
+    if(!hint?.hidden)return
+    find('app').inert=true
+    hint.hidden=false
+    hint.firstChild.textContent=notices[why]+' '
+    globalThis.scrollTo?.(0,0)
+  }
+  later(()=>show('slow'),4000)
+  listen('error',e=>{if(e.error)show(loaded()?'stopped':'broken')})
+  return show
+}
+```
+
+**휴대폰 화면의 디자인 코드**는 실제 화면과 함께 [화면을 정한 까닭과 코드](docs/design.md)에 있습니다.
 
 ## 휴대폰에서 잰 값
 
-첫 화면, 이름 1면, 전화, 책상, 두 장을 고른 책상, 인쇄 결과, 은퇴까지 일곱 화면을 Chrome에서 쟀습니다. `python tests/phone.py`가 같은 값을 다시 잽니다.
+첫 화면, 이름을 찾은 첫 화면, 이름 1면, 전화, 책상, 두 장을 고른 책상, 인쇄 결과, 은퇴까지 여덟 화면을 Chrome에서 쟀습니다. `python tests/phone.py`가 같은 값을 다시 잽니다.
 
 | 화면 크기 | 옆으로 넘침 | 누르는 것의 가장 작은 크기 | 가장 작은 글자 |
 |---|---|---|---|
-| 320×640 | 0px | 44×44px (책상의 돈 칸과 원고 자리만 높이 35px) | 12px (은퇴 도장), 나머지 13px |
+| 320×640 | 0px | 44×44px (책상의 돈 칸과 원고 자리만 높이 34px) | 12px (은퇴 도장, 책상의 빠진 이름), 나머지 13px |
 | 360×740 | 0px | 44×44px | 12px (은퇴 도장), 나머지 13px |
 | 390×844 | 0px | 44×44px | 13px |
 | 1280×800 | 0px | 44×44px | 13px |
 
-- **내리지 않고 시작합니다.** 390×844에서 ‘수화기 들기’는 위에서 409px, 이름 칸은 561px 안에 있습니다. 320×640에서도 둘 다 첫 화면에 보입니다.
-- **가볍습니다.** 받는 양은 316KB입니다. 배포 주소를 느린 4G 흉내(1.6Mbps, 지연 150ms, 처리 속도 4분의 1)로 세 번 열어 보니 가운뎃값으로 첫 글은 0.8초, 전부는 2.3초에 떴습니다. 큰 그림을 줄이기 전에는 2.3MB에 12초였습니다.
+- **내리지 않고 시작합니다.** 390×844에서 안내 글은 위에서 307px, 첫 빈자리는 354px, 신문은 675px 안에 끝납니다. 이름을 찾으면 ‘다시 싣기’ 단추가 786px에 붙습니다. 320×640에서는 385px 안에서 문지르기를 시작합니다.
+- **가볍습니다.** 글꼴 네 벌까지 받는 양은 436KB입니다. 느린 4G 흉내(1.6Mbps, 지연 150ms, 처리 속도 4분의 1)로 세 번 열어 보니 가운뎃값으로 첫 글은 0.9초, 전부는 2.9초에 떴습니다.
 - **움직임을 줄일 수 있습니다.** 기기에서 ‘동작 줄이기’를 켜면 윤전기와 종이의 움직임 없이 바로 결과가 나옵니다.
 
 글줄 속 출처 링크는 단추가 아니어서 크기를 재지 않았습니다. 실제 아이폰의 Safari에서는 확인하지 못했습니다.
@@ -121,7 +229,8 @@ GenRank.com 원본 주소가 같으면 같은 이름으로 보고, 한 판에서
 
 ## 다시 여는 까닭
 
-- **새 측정 주:** 이름을 취재수첩에 담아 두면 “다음 측정은 1월 3일. 새 측정이 들어오면 몇 곳으로 바뀌었는지 여기에 떠요.”라고 적혀 있다가, 새 주가 들어오면 ‘1곳 → 0곳’처럼 바뀐 수가 뜹니다.
+- **새 신문:** 새 측정 주의 자료가 들어오면 첫 화면의 신문과 빈자리가 바뀝니다. 신문 아래에 다음 신문이 나올 날을 적어 둡니다.
+- **지켜보던 이름:** 찾은 이름에 ‘돌아오는지 지켜보기’를 누르면 취재수첩에 남고, 다시 온 날 첫 화면이 “0곳에서 2곳으로, 돌아왔다”처럼 먼저 알려 줍니다.
 - **같은 원고, 다른 인생:** 은퇴하면 “그날로 돌아가도 같은 기사를 쓰겠습니까?”라고 묻고, 같은 원고로 다시 살아 볼 수 있습니다.
 - **도전장:** 내가 고른 두 장을 주소로 보내면 받은 사람이 같은 원고로 겨룹니다. 가입은 없습니다.
 
@@ -129,7 +238,7 @@ GenRank.com 원본 주소가 같으면 같은 이름으로 보고, 한 판에서
 
 ## 따로 열리는 주소
 
-이름 69개, 질문 4개, 분야 3개가 저마다 정적 HTML입니다. 쪽마다 제목, 설명, 공유 그림(1200×630)이 다르고 첫 화면에서 모두 이어집니다([build.mjs](scripts/build.mjs)).
+이름 69개, 질문 4개, 분야 3개, 이름의 수명 한 쪽이 저마다 정적 HTML입니다. 쪽마다 제목, 설명, 공유 그림(1200×630)이 다르고 첫 화면에서 모두 이어집니다([build.mjs](scripts/build.mjs)).
 
 | 주소 | 예 |
 |---|---|

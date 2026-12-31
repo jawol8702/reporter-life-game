@@ -13,6 +13,6 @@
 }
 @media print {
  body[data-print=card] #worksheet {display:none}
- #judgment{font:10pt/1.45 Pretendard,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;border:1pt solid #333;padding:6mm}
+ #judgment{font:10pt/1.45 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere;border:1pt solid #333;padding:6mm}
  #judgment::first-line{font-size:17pt;font-weight:bold}
 }

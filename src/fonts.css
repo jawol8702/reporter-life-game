@@ -1,0 +1,6 @@
+/* 글꼴은 모두 공개 글꼴(SIL OFL 1.1). 제목은 1970년대 신문의 굵은 견출, 이름과 이야기는 납활자, 안내는 고딕 */
+@font-face{font-family:"Black Han Sans";src:url(fonts/title.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Song Myung";src:url(fonts/type.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Gothic A1";src:url(fonts/text.woff2) format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"Gothic A1";src:url(fonts/text-bold.woff2) format("woff2");font-weight:600 900;font-display:swap}
+:root{--title:"Black Han Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--type:"Song Myung","Nanum Myeongjo",AppleMyungjo,Batang,serif;--sans:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:var(--title)}

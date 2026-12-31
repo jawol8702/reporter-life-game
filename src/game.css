@@ -1,7 +1,7 @@
 :root{
- --ink:#1c1b17;--paper:#f8f6ed;--soft:#ebe8db;--muted:#605e53;--rule:#b5b1a3;--red:#b72513;
- --serif:"Noto Serif KR","Nanum Myeongjo",Batang,serif;
- font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --ink:#1a1918;--paper:#ebebe7;--soft:#deddd9;--muted:#5b5a56;--rule:#adaca6;--red:#bd0931;
+ 
+ font:16px/1.55 var(--sans);
  color:var(--ink);background:var(--paper);word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em
 }
 *{box-sizing:border-box}
@@ -14,7 +14,7 @@ button:disabled{cursor:default}
 button:enabled:hover,summary:hover,a:hover{color:var(--red)}
 a{color:inherit;text-underline-offset:4px}
 :focus-visible{outline:3px solid #1859a6;outline-offset:2px;z-index:2}
-::selection{background:#ecd2ac}
+::selection{background:#cfcdbe}
 .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sr,#worksheet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #worksheet{display:none}
@@ -50,6 +50,8 @@ dialog:has(.archive)>.row{position:sticky;top:-22px;z-index:3;background:var(--p
 .archive-copy strong{font:800 18px/1.5 var(--serif);letter-spacing:-.04em}
 .banner{display:grid;grid-template-columns:51% 49%;align-items:center;padding:22px 0}
 .intro{isolation:isolate;min-width:0}
+/* 첫 화면에서는 퍼즐의 그림을 미리 받지 않는다 */
+#app.later .scene{background-image:none!important}
 .scene{width:100%;aspect-ratio:3/1;background:url(woodcut.webp) center/contain no-repeat;mix-blend-mode:multiply;filter:contrast(1.1);pointer-events:none}
 .lesson,.origin,.quiet,.hint,.feed,.source,footer{font-size:14px;color:var(--muted)}
 .lesson span{margin-left:8px}
@@ -112,7 +114,7 @@ dialog:has(.trio-result)>.row button{padding:0 2px;min-height:36px;font-size:13p
 .trio-pairs .erased span:first-child{display:inline-block;animation:trio-erase .42s ease-out}
 @keyframes trio-erase{0%,30%{color:var(--ink);font-weight:900;text-decoration:underline 2px;text-underline-offset:3px}55%{color:var(--red);text-decoration:line-through 2px}100%{color:var(--muted);text-decoration:line-through 1.5px}}
 .trio-switch{padding:8px 0;font:800 17px/1.3 var(--serif);letter-spacing:-.045em}
-.trio-switch .accent{flex:none;margin:0;padding:8px 15px;min-height:44px;font:700 15px/1.3 Pretendard,sans-serif}
+.trio-switch .accent{flex:none;margin:0;padding:8px 15px;min-height:44px;font:700 15px/1.3 var(--sans)}
 .trio-result .quiz-actions{border-top:3px double var(--ink);flex-wrap:wrap;gap:0 5px}
 .trio-result .quiz-actions button{min-height:44px;padding:3px 0;font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .reversal button{width:100%;margin:8px 0 0}
@@ -156,8 +158,8 @@ dialog:has(.trio-result)>.row button{padding:0 2px;min-height:36px;font-size:13p
 .primary,.accent,.undo{font-weight:650;min-height:46px;padding:10px 16px}
 .primary,.accent{color:white;background:var(--ink)}
 .accent{background:var(--red)}
-.primary:enabled:hover,.accent:enabled:hover{background:#63180c;color:white}
-.primary:disabled{background:#dedbce;color:#605d52}
+.primary:enabled:hover,.accent:enabled:hover{background:#6a0518;color:white}
+.primary:disabled{background:#d1d1cc;color:#5a5955}
 .line,.undo{border:1px solid var(--rule)}
 .line:enabled:hover,.undo:enabled:hover{border-color:var(--red)}
 .undo:disabled{color:var(--muted)}
@@ -172,7 +174,7 @@ h4{font-size:17px}
 aside,.papers,.analysis{min-width:0}
 .papers>.row,aside>.row:first-child{min-height:44px;margin-bottom:8px}
 .papers>.row>h2{flex:auto}
-.same-name{font:400 13px/1.3 Pretendard,sans-serif;color:var(--muted);letter-spacing:-.02em;margin-left:10px}
+.same-name{font:400 13px/1.3 var(--sans);color:var(--muted);letter-spacing:-.02em;margin-left:10px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--ink)}
 .reading .desk{display:block}
 .reading aside,.reading .foot{display:none}
@@ -190,7 +192,7 @@ aside,.papers,.analysis{min-width:0}
 .sheet{min-height:164px;padding:13px 18px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;text-align:left;isolation:isolate}
 .sheet:not(:nth-child(3n+1)){border-left:1px solid var(--rule)}
 .sheet:nth-child(n+4){border-top:1px solid var(--rule)}
-.sheet:enabled:hover{background:#ede8da;color:inherit}
+.sheet:enabled:hover{background:#deded9;color:inherit}
 .edge{justify-content:flex-start;gap:10px}
 .edge strong{font:italic 700 32px/1 Georgia,"Times New Roman",serif;letter-spacing:-.055em}
 .edge small{color:var(--muted);font-size:13px;font-weight:500}
@@ -202,7 +204,7 @@ aside,.papers,.analysis{min-width:0}
 .words span:not(:last-child):after{content:' ·';opacity:.6}
 .point,.sheet.marked .point{background:#f5d885;color:var(--ink)}
 .sheet.marked{outline:2px solid var(--red);outline-offset:-2px}
-.sheet.off{color:#6d695e;background:#efede3}
+.sheet.off{color:#666561;background:#e2e2de}
 .strike{position:absolute;inset:0;width:100%;height:100%;fill:var(--red);pointer-events:none;opacity:.52}
 .source{margin-top:14px;line-height:1.65}
 .source br{display:none}
@@ -309,7 +311,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:650}
 .name-pair a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}
 .source time{display:inline-block}
 .experiment label{display:block;margin:14px 0 6px;font-weight:650}
-textarea,select{padding:9px;border:1px solid var(--rule);background:#fffefa;border-radius:0}
+textarea,select{padding:9px;border:1px solid var(--rule);background:#f2f2f1;border-radius:0}
 textarea{display:block;width:100%;min-height:72px;margin-bottom:10px;resize:vertical}
 .experiment .primary{margin-right:9px}
 .experiment,.weeks,.analysis,aside{scroll-margin-top:12px}
@@ -325,7 +327,7 @@ textarea{display:block;width:100%;min-height:72px;margin-bottom:10px;resize:vert
 .week-row button{min-height:44px}
 @media(max-width:390px){.week-row .row{font-size:14px}}
 dialog{width:min(92%,540px);max-height:92dvh;overflow:auto;border:1px solid var(--ink);padding:22px 26px;background:var(--paper);color:inherit}
-dialog::backdrop{background:#201c15a3}
+dialog::backdrop{background:#1c1b18a3}
 dialog .row{border-bottom:4px double;padding:0 0 8px}
 dialog p{margin:12px 0}
 dialog button{min-height:44px}
@@ -456,7 +458,7 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
 .turnover .scoop{margin:2px 0 12px;justify-content:flex-start}
 .turnover .scoop .line{padding:6px 18px}
 .appeal{margin:15px 0 8px;border-block:4px double var(--ink);padding:8px 0 14px}
-.appeal h2{color:var(--red);font:800 16px/1.45 Pretendard,sans-serif;letter-spacing:-.025em;margin:4px 0}
+.appeal h2{color:var(--red);font:800 16px/1.45 var(--sans);letter-spacing:-.025em;margin:4px 0}
 .appeal h2 span{margin-left:10px;color:var(--ink);font:800 clamp(17px,2.1vw,26px)/1.4 var(--serif);letter-spacing:-.055em}
 .appeal>p{font-size:16px;padding:4px 0 12px}
 .copyline{display:flex;font-size:15px}
@@ -544,7 +546,7 @@ html:has(#loading:not([hidden])){overflow-anchor:none}
  .open:not(.reading) aside>.row{display:none}
  .open:not(.reading) .count{border-top:none;padding:0 0 6px;font:750 17px/1.5 var(--serif);align-items:center}
  .open:not(.reading) .count b{font-size:21px;margin-left:7px}
- .open:not(.reading) .count:after{content:'이름을 눌러 원고 찾기';margin-left:auto;color:var(--muted);font:500 14px/1.4 Pretendard,sans-serif}
+ .open:not(.reading) .count:after{content:'이름을 눌러 원고 찾기';margin-left:auto;color:var(--muted);font:500 14px/1.4 var(--sans)}
  .edit-dock .controls button{font-size:clamp(13px,3.8vw,15px)}
  .open .edit-dock .mobile-kept{white-space:nowrap}
  .open aside>.row{padding-top:12px}

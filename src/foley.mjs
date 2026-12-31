@@ -7,6 +7,7 @@ export function soundOf(kind,seconds=2){
   if(kind==='phone')return Array.from({length:12},(_,i)=>[Math.floor(i/6)*.42+i%6*.05,.07,i%2?1310:1040,i%2?1290:1025,.03,'sine']).concat(clunk(.8))
   if(kind==='lift')return [[0,.13,2300,5200,.06,'brush']]
   if(kind==='drop')return [[0,.08,4200,1800,.07,'brush'],[.01,.1,170,62,.15,'triangle']]
+  if(kind==='rub')return [[0,.12,2300+Math.random()*900,3700,.045,'brush']]
   if(kind==='whoosh')return [[0,.55,380,2600,.12,'brush']]
   if(kind==='slam')return [[0,.34,125,36,.34,'triangle'],[0,.13,1100,420,.16,'brush'],[.09,.2,3600,1900,.03,'brush']]
   if(kind==='tick')return [[0,.03,1750,1400,.022,'sine']]

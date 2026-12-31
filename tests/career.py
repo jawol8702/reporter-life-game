@@ -95,7 +95,7 @@ with sync_playwright() as p:
                 assert len(links)==3 and all('측정' in s for s in links),links
                 if i==2:
                     btn('offer-base').hover()
-                    assert btn('offer-base').evaluate("e=>getComputedStyle(e).color")=='rgb(255, 245, 216)'
+                    assert btn('offer-base').evaluate("e=>getComputedStyle(e).color")=='rgb(236, 234, 224)'
                     shot('contract')
                     if width!=320:
                         t.reload()
@@ -143,7 +143,7 @@ with sync_playwright() as p:
         go('answer')
         assert '제1호' in t.inner_text('#career')
         go('exit')
-        assert t.locator('.life-cover button').count()==2 and '마지막 두 장' not in t.inner_text('#career')
+        assert t.locator('.cover-call button').count()==1 and '내 인생 이어하기' in t.inner_text('.cover-call') and '마지막 두 장' not in t.inner_text('#career')
         t.evaluate("location.hash='?puzzle'")
         t.locator('.game-launch').wait_for()
         t.locator('.life-back').click()

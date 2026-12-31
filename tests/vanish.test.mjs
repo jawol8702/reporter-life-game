@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {frontPage,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -68,4 +68,36 @@ test('README에 적은 수는 저장해 둔 원고를 다시 센 값과 같다',
     const later=voices(after);for(const [slug,v] of voices(b))if(next[v.length]){next[v.length][1]++;if(!later.has(slug))next[v.length][0]++}
   }
   assert.deepEqual(next,{1:[16,25],2:[2,10],3:[0,4]})
+})
+
+// ---- 첫 화면의 신문: 이번 주에 찍힌 이름과, 지난주에만 있던 빈자리
+const paperBoard=(slug,week,...pages)=>({slug,week,question:slug+'?',revision:'api-'+slug+week,pages:pages.map((names,i)=>({letter:'ABCDEF'[i],service:'AI'+(i+1),items:names.map(n=>({id:n,slug:n.replaceAll(' ','-'),name:n}))}))})
+test('첫 화면은 가장 최근 주에 이름이 가장 많이 사라진 질문을 신문으로 고른다',()=>{
+  const p=frontPage(boards)
+  assert.equal(p.slug,'influential-figures-human-history-ko')
+  assert.deepEqual([p.from,p.to],['2026-12-20','2026-12-27'])
+  assert.equal(p.names.filter(x=>!x.was).length,12)
+  assert.deepEqual(p.names.filter(x=>x.was).map(x=>[x.name,x.was]),[['나폴레옹',['Gemini']],['에이브러햄 링컨',['Claude']],['줄리어스 시저',['Gemini']],['찰스 다윈',['Claude']],['카를 마르크스',['Claude']]])
+  // 찍힌 이름은 이번 주 원고에 있고, 빈자리의 이름은 이번 주 원고 어디에도 없다
+  const now=new Set(boards.find(b=>b.slug===p.slug&&b.week===p.to).pages.flatMap(x=>x.items.map(y=>y.slug)))
+  assert.ok(p.names.every(x=>now.has(x.slug)===!x.was))
+  // 다시 싣는 한 판은 그 이름이 있던 지난주 원고로 연다
+  assert.equal(p.board.week,p.from);assert.ok(p.names.filter(x=>x.was).every(x=>p.board.pages.some(y=>y.items.some(z=>z.slug===x.slug))))
+})
+test('표기만 달라진 이름은 빈자리로 두지 않는다',()=>{
+  const p=frontPage([paperBoard('q','2027-01-03',['김구','안중근','유관순']),paperBoard('q','2027-01-10',['김구 독립운동가','유관순'])])
+  assert.deepEqual(p.names.map(x=>[x.name,!!x.was]),[['김구 독립운동가',false],['안중근',true],['유관순',false]])
+})
+test('사라진 이름이 없는 주에는 한 주씩 거슬러 올라가고, 끝까지 없으면 신문을 내지 않는다',()=>{
+  const a=paperBoard('q','2027-01-03',['가','나']),b=paperBoard('q','2027-01-10',['가']),c=paperBoard('q','2027-01-17',['가'])
+  assert.deepEqual([frontPage([a,b,c]).from,frontPage([a,b,c]).to],['2027-01-03','2027-01-10'])
+  assert.equal(frontPage([b,c]),null)
+  assert.equal(frontPage([a]),null,'한 주만 잰 질문은 견줄 지난주가 없다')
+  // 측정이 한 주 비면 ‘지난주’라고 부를 수 없다
+  assert.equal(frontPage([a,c]),null)
+})
+test('같은 사람이 주마다 다른 표기로 적혀도 어느 표기로든 찾는다',()=>{
+  const at=(week,name)=>({slug:'q',week,question:'q?',revision:'api-'+week,pages:[{letter:'A',service:'AI1',items:[{id:'1',slug:'박정희-전-대통령',name}]}]})
+  const two=[at('2027-01-03','박정희 전 대통령'),at('2027-01-10','박정희')]
+  for(const text of ['박정희','박정희 전 대통령'])assert.deepEqual(traces(two,text).map(x=>[x.name,x.same,x.weeks.map(w=>w.by)]),[['박정희',true,[1,1]]],text)
 })

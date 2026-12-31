@@ -30,7 +30,7 @@ with TemporaryDirectory(dir='work', prefix='states-') as tmp:
         if url in images:
             return route.fulfill(content_type='image/png', body=images[url])
         name = url.removeprefix(base) or 'index.html'
-        if name not in ('index.html', 'game.css', 'archive.css', 'boards.js', 'game.js', 'woodcut.webp'):
+        if name not in ('index.html', 'game.css', 'archive.css', 'boards.js', 'game.js', 'woodcut.webp', 'fonts/title.woff2', 'fonts/type.woff2', 'fonts/text.woff2', 'fonts/text-bold.woff2'):
             errors.append('Unexpected browser request')
             return route.abort()
         route.fulfill(path=work / 'dist' / name)

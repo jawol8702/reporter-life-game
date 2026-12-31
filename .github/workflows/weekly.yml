@@ -1,0 +1,40 @@
+# 새 측정 주가 끝났는지 매주 확인하고, 있으면 자료를 받아 검산한 뒤 다시 배포한다.
+# 저장소 비밀값 GENRANK_API_KEY가 없으면 아무것도 하지 않고 끝난다. 키는 이 파일과 기록에 남지 않는다.
+name: 새 측정 주 받기
+on:
+  schedule:
+    - cron: '0 0 * * 1,2' # 월요일과 화요일 오전 9시(한국). 측정 주는 일요일에 시작한다
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: weekly
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      SITE_ORIGIN: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - name: 키가 있는지 확인
+        id: key
+        run: echo "ready=${GENRANK_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ready
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ready
+        with: { node-version: 26 }
+      - name: 새 주를 받아 검산한다. 실패하면 마지막으로 검산한 자료를 그대로 둔다
+        if: steps.key.outputs.ready
+        run: npm run refresh
+      - name: 새로 받은 주가 있을 때만 자료를 저장하고 다시 배포한다
+        if: steps.key.outputs.ready
+        run: |
+          [ -f data/live.json ] && ! cmp -s data/live.json data/snapshot.json || exit 0
+          mv data/live.json data/snapshot.json
+          node --test tests/genrank.test.mjs tests/refresh.test.mjs tests/build.test.mjs
+          pip install -q playwright && npm run build:release
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/snapshot.json && git commit -m 'Add the newest measured week' && git push
+          git fetch origin gh-pages && git worktree add ../site gh-pages
+          cp -r dist/. ../site/ && cd ../site && git add -A && git commit -m 'Publish the newest measured week' && git push

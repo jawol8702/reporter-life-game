@@ -1,4 +1,4 @@
-"""휴대폰에서 잰 값. 옆으로 넘치지 않는지, 누르는 것이 손가락 크기인지, 글자가 너무 작지 않은지 본 게임의 일곱 화면에서 잰다."""
+"""휴대폰에서 잰 값. 옆으로 넘치지 않는지, 누르는 것이 손가락 크기인지, 글자가 너무 작지 않은지 본 게임의 여덟 화면에서 잰다."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -21,10 +21,10 @@ with sync_playwright() as p:
             assert m['over']<=0 and not small and m['font'][0][0]>=(12 if width<=360 else 13) and not errors,(width,name,m['over'],small[:4],m['font'][:2],errors[:1])
             low[0]=min(low[0],*(x['h'] for x in m['tap']));low[1]=min(low[1],*(x['w'] for x in m['tap']));low[2]=min(low[2],m['font'][0][0])
         t.goto(url)
-        # 첫 화면에서 아래로 내리지 않고 수화기도 들고 이름도 넣을 수 있다
-        for target in ('#career [data-job="phone"]','#ask-name'):
+        # 첫 화면에서 아래로 내리지 않고 안내를 읽고 문지를 수 있다
+        for target in ('.rub-hint','.rub-gap'):
             box=t.locator(target).first.bounding_box();assert box['y']+box['height']<=height,(width,target,box)
-        check('첫 화면');t.fill('#ask-name','정주영');t.keyboard.press('Enter');check('이름 특보')
+        check('첫 화면');t.locator('.rub-gap').first.click();box=t.locator('.cover-call .gold').bounding_box();assert box['y']+box['height']<=height,(width,box);check('이름을 찾은 첫 화면');t.fill('#ask-name','정주영');t.keyboard.press('Enter');check('이름 특보')
         t.goto(url);go('phone');check('전화');go('answer');check('책상');go('B');go('E');check('두 장을 고른 책상');go('print');t.wait_for_timeout(350);check('인쇄 결과')
         t.evaluate("s=>localStorage.setItem('press:reporter:1',s)",Path('tests/life.json').read_text('utf-8'));t.goto(url);t.reload();go('phone');t.locator('.farewell').wait_for();check('은퇴')
         print(f'{width}px: 넘침 0, 누르는 것 최소 {low[1]}×{low[0]}px, 글자 최소 {low[2]}px passed',flush=True);t.close()

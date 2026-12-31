@@ -1,0 +1,82 @@
+// 따로 열리는 쪽을 만든다. 이름, 질문, 분야마다 주소가 하나씩 있고, 쪽마다 제목과 설명과 공유 그림이 다르다.
+import { printedName, safeText as esc } from '../src/page.mjs'
+import { headlineOf, traces } from '../src/vanish.mjs'
+
+const source = 'https://www.genrank.com/ko-kr'
+const day = week => `${+week.slice(5, 7)}월 ${+week.slice(8)}일`
+const percent = ([gone, all]) => all ? Math.round(gone / all * 100) : 0
+const times = ([gone, all]) => `${all}번 중 ${gone}번`
+const origin = (kind, slug, text) => `<a href="${source}/${kind}/${slug}">${esc(text)}</a>`
+
+export const tabTitle = title => esc(title === '기자의 인생' ? '기자의 인생 | 한빛일보' : title + ' | 기자의 인생')
+
+// 검색 결과와 메신저에 보이는 제목, 설명, 대표 주소, 공유 그림. 쪽마다 다른 값을 받는다.
+export function pageHead({ title, description, path, canonical = path, css = 'archive' }, url) {
+  const full = tabTitle(title)
+  return `<title>${full}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="${full}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url(canonical)}">
+<meta property="og:image" content="${url(canonical + 'share.svg')}">
+<meta property="og:image:alt" content="${full}">
+<link rel="stylesheet" href="/${css}.css">`
+}
+
+// 이름마다 한 쪽: /e/찰스-다윈/
+export function namePages(boards, playLink) {
+  const people = new Map()
+  for (const b of boards) for (const x of new Map(b.pages.flatMap(p => p.items).map(x => [x.slug, x])).values()) people.set(x.slug, { name: printedName(x), list: [...people.get(x.slug)?.list ?? [], b] })
+  return [...people].map(([slug, { name, list }]) => {
+    const found = traces(boards, name).filter(x => x.item === slug), plain = slug.replaceAll('-', ' '), title = name === plain ? name : `${name} (${plain})`
+    const counts = found.map(x => `${x.question} ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}`).join(' / ')
+    return {
+      path: `/e/${slug}/`,
+      title: found.length ? headlineOf({ name: title, weeks: found[0].weeks }) : title + ' 등장 기록',
+      description: found.length ? `AI 서비스 여섯 곳 가운데 ‘${title}’ 이름을 말한 곳. ${counts}. 출처: GenRank.com` : `‘${title}’ 이름이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
+      body: found.map(x => `<section><h2>${esc(x.question)}</h2><table><thead><tr><th>측정 주</th><th>말한 곳</th></tr></thead><tbody>${x.weeks.map(w => `<tr><th scope="row">${w.week}</th><td>여섯 곳 중 ${w.by}곳</td></tr>`).join('')}</tbody></table></section>`).join('') +
+        `<p><a href="/?name=${encodeURIComponent(name)}">이 이름을 1면으로 인쇄하고, 이 이름이 걸린 마감 하기</a></p><p>출처: ${origin('e', slug, 'GenRank.com 원본 항목')}</p>` +
+        list.map(b => `<section><h2>${esc(b.question)}</h2><p>${b.week}에 말한 곳: ${b.pages.filter(p => p.items.some(i => i.slug === slug)).map(p => esc(p.service)).join(', ')}. 출처: ${origin('q', b.slug, 'GenRank.com 원본 질문')}</p>${playLink(b)}</section>`).join(''),
+    }
+  })
+}
+
+// 질문마다 한 쪽: /q/historical-best-general/
+export function questionPages(boards, playLink, extra = () => '') {
+  return Object.entries(Object.groupBy(boards, b => b.slug)).map(([slug, list]) => ({
+    path: `/q/${slug}/`,
+    title: list[0].question,
+    description: `AI 서비스 여섯 곳에 ‘${list[0].question}’라고 ${list.length}번 물었을 때 나온 이름을 측정 주별로 견줍니다. 출처: GenRank.com`,
+    body: `<p>출처: ${origin('q', slug, 'GenRank.com 원본 질문')} <a href="/c/${list[0].category}/">${esc(list[0].categoryName)} 전체 보기</a></p>${extra(slug)}` + list.toSorted((a, b) => a.week < b.week ? 1 : -1).map(b =>
+      `<section><h2>${b.week} 측정</h2><p>${[...new Map(b.pages.flatMap(p => p.items).map(x => [x.slug, x])).values()].map(x => `<a href="/e/${x.slug}/">${esc(printedName(x))}</a>`).join(', ')}</p>${playLink(b)}</section>`).join(''),
+  }))
+}
+
+// 분야마다 한 쪽: /c/people-historical/
+export function categoryPages(boards, playLink) {
+  return Object.entries(Object.groupBy(boards, b => b.category)).map(([category, list]) => ({
+    path: `/c/${category}/`,
+    title: list[0].categoryName + ' 기록',
+    description: `AI 서비스 여섯 곳이 답한 ${list[0].categoryName} 분야의 질문과 측정 주를 모았습니다. 출처: GenRank.com`,
+    body: `<p>출처: ${origin('c', category, 'GenRank.com 원본 분야')}</p>` + list.map(b => `<section><h2><a href="/q/${b.slug}/">${esc(b.question)}</a></h2><p>${b.week} 측정. 출처: ${origin('q', b.slug, 'GenRank.com 원본 질문')}</p>${playLink(b)}</section>`).join(''),
+  }))
+}
+
+// 근거를 모두 펼친 쪽: /life/
+export function lifePage(life) {
+  const one = life.next[1], many = life.next[4], services = Object.entries(Object.groupBy(life.cases, x => x.by)).map(([by, list]) => [by, [list.filter(x => x.gone).length, list.length]]).sort((a, b) => b[1][1] - a[1][1])
+  const known = life.cases.filter(x => x.back !== null)
+  return {
+    path: '/life/',
+    title: `AI 한 곳만 말한 이름은 다음 주에 ${percent(one)}%가 사라졌다`,
+    description: `질문 ${life.questions}개를 ${life.weeks}주에 걸쳐 AI 서비스 여섯 곳에 물어 받은 답 ${life.answers}건에서, 이름이 다음 주에도 남는지 하나씩 셌습니다. 한 곳만 말한 이름은 ${times(one)}, 네 곳 이상이 말한 이름은 ${times(many)} 사라졌습니다.`,
+    body: `<section><h2>몇 곳이 말했느냐가 다음 주를 가른다</h2><table><thead><tr><th>그 주에 말한 곳</th><th>다음 주에 모두에서 사라짐</th><th>비율</th></tr></thead><tbody>${[['한 곳', 1], ['두 곳', 2], ['세 곳', 3], ['네 곳 이상', 4]].map(([name, n]) => `<tr><th scope="row">${name}</th><td>${times(life.next[n])}</td><td class="share" style="--share:${percent(life.next[n])}%">${percent(life.next[n])}%</td></tr>`).join('')}</tbody></table></section>
+    <section><h2>사라진 이름은 돌아올까</h2><p>사라진 뒤 한 주를 더 잰 이름은 ${known.length}개이고, 그 가운데 ${known.filter(x => x.back).length}개가 그다음 주에 돌아왔다.</p></section>
+    <section><h2>어느 AI가 혼자 말한 이름인가</h2><table><thead><tr><th>혼자 말한 AI</th><th>다음 주에 사라짐</th></tr></thead><tbody>${services.map(([by, n]) => `<tr><th scope="row">${esc(by)}</th><td>${times(n)}</td></tr>`).join('')}</tbody></table></section>
+    <section><h2>센 ${life.cases.length}번을 모두 적는다</h2><table class="cases"><thead><tr><th>이름</th><th>혼자 말한 AI</th><th>그 주</th><th>다음 주</th></tr></thead><tbody>${life.cases.map(x => `<tr class="case"><th scope="row"><a href="${source}/e/${x.item}">${esc(x.name)}</a></th><td>${esc(x.by)}</td><td>${day(x.week)}</td><td>${x.gone ? `<b>사라졌다</b>${x.back ? ', 그다음 주에 돌아왔다' : ''}` : '남았다'}</td></tr>`).join('')}</tbody></table></section>
+    <section><h2>어떻게 셌나</h2><p>${life.first}부터 ${life.last}까지, 같은 질문을 잇단 두 주에 물은 답을 견주었다. GenRank.com 원본 주소가 같으면 같은 이름으로 보고 한 판에서 한 번만 셌다. 서비스마다 한 주에 한 번 물은 답이라 까닭은 알 수 없고, 다른 질문에도 그렇다고 말할 수 없다.</p><p>출처: <a href="${source}">GenRank.com</a></p></section>`,
+  }
+}

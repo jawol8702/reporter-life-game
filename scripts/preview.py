@@ -34,12 +34,17 @@ with sync_playwright() as p:
     if art.exists():
         payload = b64encode(art.read_bytes()).decode("ascii")
         illustration = f'<img style="position:absolute;left:620px;top:83px;width:490px;mix-blend-mode:multiply" src="data:image/webp;base64,{payload}">'
+    # 게임에 넣은 글꼴을 그대로 써서 어느 컴퓨터에서 그려도 같은 모양이 나온다
+    fonts = Path(__file__).resolve().parent.parent / "src/fonts"
+    faces = "".join(f"@font-face{{font-family:'{name}';src:url(data:font/woff2;base64,{b64encode((fonts / file).read_bytes()).decode('ascii')})}}"
+                    for name, file in (("Black Han Sans", "title.woff2"), ("Song Myung", "type.woff2")))
     for card in cards:
-        page.set_content("""<!doctype html><html lang="ko"><style>
+        page.set_content("<!doctype html><html lang=\"ko\"><style>" + faces + """
           body{margin:0}
           strong{position:absolute;left:72px;top:392px;width:1056px;transform:translateY(-50%);
                  line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
         </style>""" + card.read_text("utf-8") + illustration)
+        page.evaluate("document.fonts.ready.then(() => 1)")
         # A dated API revision can shrink the single SVG line below the subtitle size.
         fits = page.evaluate(r"""() => {
           const title = document.querySelectorAll('svg text')[1]

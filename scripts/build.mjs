@@ -4,7 +4,10 @@ import { Script } from 'node:vm'
 import { careerRun } from '../src/ledger.mjs'
 import { needsOverlap } from '../src/discovery.mjs'
 import { page, printedName, safeText as esc } from '../src/page.mjs'
-import { headlineOf, lastingOdds, traces, vanishStory, vanishing } from '../src/vanish.mjs'
+import { frontPage, headlineOf, inWords, sameFace, traces, vanishStory, vanishing } from '../src/vanish.mjs'
+import { leafOf, lifeOf } from '../src/life.mjs'
+import { notices, watchLoading } from '../src/notice.mjs'
+import { categoryPages, lifePage, namePages, pageHead, questionPages, tabTitle } from './pages.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -66,6 +69,8 @@ function reviewedBoard(raw) {
 }
 const apiBoards = load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json', []).map(reviewedBoard)
 const boards = [...archiveBoards.map(publish), ...apiBoards]
+// 이름의 수명은 더 받아 둔 지난 주(npm run history)까지 함께 센다. 게임에는 센 수만 넣는다.
+const life = lifeOf([...load('data/history.json', []), ...apiBoards.map(leafOf)])
 // Keep every previous URL stable. Prefer the most instructive case in the latest API week.
 const candidates=currentIndices(boards).map(i=>({i,week:boards[i].week,live:i>=archiveBoards.length,lesson:spotlight(boards[i])}))
 const latestChoice=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(a.week) ||
@@ -91,44 +96,29 @@ const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
 const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(printedName(item))}</a>`).join(' · ')
 
-const css = src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('career.css') + '\n' + src('print.css')
+const css = src('fonts.css') + '\n' + src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('career.css') + '\n' + src('print.css')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
 const artFile = join(import.meta.dirname, '../src/woodcut.webp')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
-const offlineCSS = art ? css.replace('url(woodcut.webp)', 'url(data:image/webp;base64,'+art.toString('base64')+')') : css
-if (art) write('dist/woodcut.webp',art)
-const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'vanish', 'paper', 'career'].map(name => src(name + '.mjs')
+const assets = [['woodcut.webp', 'image/webp', art], ...['title', 'type', 'text', 'text-bold'].map(name => [`fonts/${name}.woff2`, 'font/woff2', readFileSync(join(import.meta.dirname, `../src/fonts/${name}.woff2`))])].filter(([, , file]) => file)
+// 한 파일짜리 게임에는 그림과 글꼴을 그대로 넣어 인터넷 없이도 같은 모양으로 보이게 한다
+const offlineCSS = assets.reduce((text, [name, type, file]) => text.replace(`url(${name})`, `url(data:${type};base64,${file.toString('base64')})`), css)
+for (const [name, , file] of assets) write('dist/' + name, file)
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'rub', 'vanish', 'paper', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
 const json = x => JSON.stringify(x).replaceAll('<', '\\u003c')
-const data = `globalThis.BOARDS=${json(boards)};\nglobalThis.FEED_STATUS=${json(status)};\nglobalThis.SITE_BASE=${json(base)};\n`
+const data = `globalThis.BOARDS=${json(boards)};\nglobalThis.FEED_STATUS=${json(status)};\nglobalThis.SITE_BASE=${json(base)};\nglobalThis.LIFE=${json({ next: life.next, answers: life.answers })};\n`
 const game = (i, offline = false) => {
   const index = `globalThis.START_INDEX=${i};`
   const script = offline ? `<script>${data}${index}\n${js.replace(/<\/script/gi, '<\\/script')}</script>`
-    : `<script>
-    function retryGame(message){
-      const hint=document.getElementById('loading')
-      if(hint){
-        document.getElementById('app').inert=true
-        hint.hidden=false
-        hint.firstChild.textContent=message
-        scrollTo(0,0)
-      }
-    }
-    // 자료가 비었거나 깨져 게임이 뜨지 못하면 느리다고 하지 않고 그대로 알린다.
-    addEventListener('error',e=>{
-      if(e.error&&document.getElementById('loading')?.hidden)retryGame(globalThis.BOARDS?.length?'게임을 열다 멈췄습니다. ':'측정 기록이 비어 있거나 깨져 있습니다. ')
-    })
-    setTimeout(()=>{
-      if(document.getElementById('loading')?.hidden)retryGame('불러오는 데 시간이 걸립니다. ')
-    },4000)
-    </script><script src="/boards.js" onerror="retryGame('기록을 불러오지 못했습니다. ')"></script><script>${index}</script><script src="/game.js" onerror="retryGame('게임을 불러오지 못했습니다. ')"></script>`
+    : `<script>const retryGame=(${watchLoading})(${json(notices)},{find:id=>document.getElementById(id),loaded:()=>globalThis.BOARDS?.length,later:setTimeout,listen:addEventListener})</script><script src="/boards.js" onerror="retryGame('failed')"></script><script>${index}</script><script src="/game.js" onerror="retryGame('game')"></script>`
   // 첫 화면은 표지다. 자바스크립트가 돌기 전에도 이름 칸과 사실, 이름별 주소를 글로 읽을 수 있다.
   const cover = !offline && series.length && i === start
   const markup = cover ? '' : page(boards, i, undefined, false, '', '', false, status, !offline)
   const prologue=series.length&&i===start?`<section id="opening-note">${front(offline)}</section>`:''
-  return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app">${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
+  return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app"${cover ? ' class="later"' : ''}>${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
 }
 
 // 여러 주를 잰 질문에서 사라지고 돌아온 이름. 자바스크립트 없이도 읽히게 글로 적는다.
@@ -136,26 +126,35 @@ const nameLinks = list => list.map(x => `<a href="${source}/e/${x.slug}">${esc(x
 const day = week => `${+week.slice(5, 7)}월 ${+week.slice(8)}일`
 const percent = ([gone, all]) => all ? Math.round(gone / all * 100) : 0
 function front(offline) {
-  const { one, many } = lastingOdds(boards)
+  const one = life.next[1], many = life.next[4]
   if (offline) return `<h1>기자의 인생</h1><p>${esc(intro)}</p>${sourceLine(series[0])}`
   const names = [...entities()].sort((a, b) => a[1].localeCompare(b[1], 'ko'))
   const once = f => [...new Map(apiBoards.map(f))]
   return `<h1>기자의 인생</h1><p>AI 여섯 곳의 실제 답으로 신문을 만드는 게임. 스물네 살 수습기자가 되어 원고 여섯 장 가운데 두 장만 싣습니다. 오늘 지운 이름은 훗날 돌아옵니다.</p>
+    ${tornNote(frontPage(boards))}
     <form action="./"><label for="first-name">이름을 주면 1면으로 찍어 드려요. 내일 발표에 쓸 이름이라면, 오늘 밤 먼저 취재하세요.</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>인쇄</button></form>
     ${specials()}
     <h2>한 곳만 말한 이름은 다음 주에 ${percent(one)}%가 사라졌다</h2>
-    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a></p>
+    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a>${life.cases.length ? `. <a href="/life/">센 ${one[1]}번을 모두 보기</a>` : ''}</p>
     ${vanishNote(vanishStory(boards))}
     <h2>질문별 기록</h2><p>${once(b => [b.slug, b.question]).map(([k, q]) => `<a href="/q/${k}/">${esc(q)}</a>`).join(' · ')}</p>
     <h2>분야별 기록</h2><p>${once(b => [b.category, b.categoryName]).map(([k, q]) => `<a href="/c/${k}/">${esc(q)}</a>`).join(' · ')}</p>
     <h2>이름별 기록</h2><p>${names.map(([k, n]) => `<a href="/e/${k}/">${esc(n)}</a>`).join(' · ')}</p>
     <p>${esc(intro)}</p>`
 }
+// 첫 화면의 신문을 글로 적는다. 빈자리에 있던 이름과 그 이름을 말한 곳도 함께 읽힌다.
+function tornNote(paper) {
+  if (!paper) return ''
+  const link = x => `<a href="/e/${x.slug}/">${esc(x.name)}</a>`
+  return `<section class="torn"><h2>${inWords(paper.gone)} 이름이 사라졌다</h2>
+    <p>${day(paper.to)}, AI 서비스 여섯 곳에 “${esc(paper.question)}”라고 물었을 때 나온 이름: ${paper.names.filter(x => !x.was).map(link).join(', ')}.</p>
+    <p>${day(paper.from)}에는 나왔지만 ${day(paper.to)}에는 여섯 곳 모두에서 나오지 않은 이름: ${paper.names.filter(x => x.was).map(x => `${link(x)}(${x.was.map(esc).join(', ')})`).join(', ')}. 왜 사라졌는지는 알 수 없습니다. 출처: <a href="${source}/q/${paper.slug}">GenRank.com</a></p></section>`
+}
 // 이름 특보: 눈에 띄게 달라진 이름부터 여섯 건
 function specials() {
   const all = [...entities()].flatMap(([slug, name]) => traces(boards, name).filter(x => x.item === slug && x.weeks.length > 1))
   // 한 사람이 ‘김구’와 ‘김구 독립운동가’처럼 갈려 적힌 이름은 늘고 줄었다고 쓰지 않는다
-    .filter((x, i, list) => !list.some(y => y !== x && (y.name.startsWith(x.name + ' ') || x.name.startsWith(y.name + ' '))))
+    .filter((x, i, list) => !list.some(y => y !== x && y.name !== x.name && sameFace(x.name, y.name)))
   const swing = x => Math.max(...x.weeks.map(w => w.by)) - Math.min(...x.weeks.map(w => w.by))
   return `<h2>이름 특보</h2><ul>${all.sort((a, b) => swing(b) - swing(a) || a.name.localeCompare(b.name, 'ko')).slice(0, 6).map(x => `<li><a href="/e/${x.item}/">${esc(headlineOf(x))}</a> ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}</li>`).join('')}</ul>`
 }
@@ -170,35 +169,28 @@ function vanishNote(v) {
 }
 
 function preview(title, path) {
-  const line = ({play:'원고 네 장을 빼고 두 장에 이름을 가장 많이 남겨 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? '24세 수습기자부터 65세 은퇴까지 · 18번의 마감'
+  const line = ({life:'한 곳만 말한 이름을 하나하나 센 기록',play:'원고 네 장을 빼고 두 장에 이름을 가장 많이 남겨 보세요.',review:'한 장을 바꿨을 때 사라지는 이름들',q:'같은 질문, 다른 주의 대답',e:'이 이름을 남긴 기록들',c:'이번 수업에 쓸 질문 고르기'})[path.split('/')[1]] ?? '빈자리를 문지르면 지난주 이름이 떠오른다'
   const units = [...title].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 128 ? .62 : 1), 0)
   const size = Math.min(78, Math.floor(1040 / units))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<rect width="1200" height="630" fill="#f7f4e9"/>
+<rect width="1200" height="630" fill="#dedbce"/>
 <path stroke="#201f1b" d="M72 60H1128 M72 263H1128 M72 269H1128 M72 565H1128"/>
-<g fill="#211e19" font-family="'Noto Serif KR',Batang,serif">
-<text x="72" y="198" font-size="102" font-weight="900" letter-spacing="-7">한빛일보</text>
-<path fill="#9d2f1d" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
-<text x="72" y="413" font-size="${size}" font-weight="bold">${esc(title)}</text>
-<text x="72" y="508" font-size="32" fill="#9d2f1d">${line}</text>
+<g fill="#1c1d1b" font-family="'Black Han Sans','Malgun Gothic',sans-serif">
+<text x="72" y="198" font-size="104">한빛일보</text>
+<path fill="#9e2633" d="M370 223 Q463 210 585 217 Q476 218 374 231 Z"/>
+<text x="72" y="413" font-size="${size}">${esc(title)}</text>
+<text x="72" y="508" font-size="34" fill="#9e2633" font-family="'Song Myung',Batang,serif">${line}</text>
 </g></svg>`
 }
 
 const routes = new Set()
 const canonicalPaths = new Map()
 function document(title, description, body, path, cssName = 'archive') {
-  const canonical = canonicalPaths.get(path) ?? path
-  const full = esc(title==='기자의 인생'?title+' | 한빛일보':title + ' | 기자의 인생')
-  const style = path ? `<link rel="stylesheet" href="/${cssName}.css">` : `<style>${offlineCSS}</style>`
-  const meta = path ? `<link rel="canonical" href="${url(canonical)}">
-<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="${full}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${url(canonical)}"><meta property="og:image" content="${url(canonical + 'share.svg')}">
-<meta property="og:image:alt" content="${full}">` : ''
+  const head = path ? pageHead({ title, description, path, canonical: canonicalPaths.get(path), css: cssName }, url)
+    : `<title>${tabTitle(title)}</title><meta name="description" content="${esc(description)}"><style>${offlineCSS}</style>`
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${full}</title><meta name="description" content="${esc(description)}">
-${meta}${style}</head><body>${body}</body></html>`
+${head}</head><body>${body}</body></html>`
   if (!path) return write('기자의 인생.html', html)
   if (routes.has(path)) throw Error('중복된 판 주소 ' + path)
   routes.add(path)
@@ -237,7 +229,7 @@ function review(b) {
 write('dist/boards.js', data)
 write('dist/game.js', 'if (globalThis.BOARDS) {\n'+js+'\n}')
 write('dist/game.css', css)
-write('dist/archive.css', src('archive.css'))
+write('dist/archive.css', src('fonts.css') + src('archive.css'))
 const series=careerRun(boards)
 const headline = series.length?'기자의 인생':'두 장에 서로 다른 이름을 가장 많이 남기세요'
 const intro = series.length?'한빛일보의 수습기자가 되어 18번의 마감을 경험합니다. GenRank.com의 AI 원고를 골라 취재하고, 광고와 평판 사이에서 선택한 내 기사를 은퇴하는 날 다시 펼쳐 보세요. AI 여섯 곳의 답에서 일주일 만에 사라진 이름도 실제 측정값으로 보여 줍니다.':'오늘은 신문 편집자입니다. 같은 질문에 AI 여섯 곳이 보낸 원고에서 네 장을 빼고 두 장에 서로 다른 이름을 가장 많이 남겨 보세요.'
@@ -245,7 +237,6 @@ const empty = `<main><h1>이용할 수 있는 판이 없습니다</h1><p>${esc(s
 document(headline, intro, boards.length ? game(start) : empty, '/', boards.length ? 'game' : 'archive')
 document(headline, intro, boards.length ? game(start, true) : empty)
 
-const people = new Map()
 const indexedBoards = []
 for (const [i, b] of boards.entries()) {
   const match = i < archiveBoards.length && apiBoards.findLast(api => api.question === b.question && sameSources(api, b))
@@ -256,35 +247,9 @@ for (const [i, b] of boards.entries()) {
   review(b)
   if (match) continue
   indexedBoards.push(b)
-  for (const [slug, item] of itemsOf(b)) {
-    if (!people.has(slug)) people.set(slug, { name: item.name, list: [] })
-    people.get(slug).list.push(b)
-  }
 }
-for (const [slug, list] of Object.entries(Object.groupBy(indexedBoards, b => b.slug))) {
-  const b = list[0]
-  archive('/q/' + slug + '/', b.question, `${b.categoryName} 분야의 질문 ‘${b.question}’을 다룬 ${list.length}개 판에서 측정 주별로 등장하는 이름을 비교해 보세요.`,
-    `<a href="/c/${b.category}/">${esc(b.categoryName)} 전체 보기</a>` + vanishNote(vanishing(boards, slug)) + list.map(round =>
-      `<section><h2>${playLink(round)}</h2>${sourceLine(round)}<p>${itemLinks(round)}</p></section>`).join(''),
-    b.question, `${list.length}개 판에 나온 이름을 살펴보세요. 이름을 누르면 해당 기록과 원본 링크를 확인할 수 있습니다.`)
-}
-for (const [category, list] of Object.entries(Object.groupBy(indexedBoards, b => b.category))) {
-  const title = list[0].categoryName
-  archive('/c/' + category + '/', title + ' 기록', `여섯 AI가 답한 ${title} 분야의 기록입니다. 제목을 눌러 퍼즐을 시작하세요.`,
-    `<a href="${source}/c/${category}">GenRank.com · ${esc(title)} 원본 분야</a>`+
-    list.map(b => `<section><h2>${playLink(b)}</h2><a href="/q/${b.slug}/">${esc(b.question)}</a>${sourceLine(b)}</section>`).join(''))
-}
-for (const [slug, { name, list }] of people) {
-  const kept = traces(boards, printedName({ name })).filter(x => x.item === slug)
-  const told = kept.map(x => `${x.question} ${x.weeks.map(w => `${day(w.week)} ${w.by}곳`).join(', ')}`).join(' / ')
-  const title = name === slug ? name : `${name} (${slug.replaceAll('-', ' ')})`
-  archive('/e/' + slug + '/', kept.length ? headlineOf({ name: title, weeks: kept[0].weeks }) : title + ' 등장 기록', told ? `AI 서비스 여섯 곳 가운데 ‘${title}’ 이름을 말한 곳. ${told}. 출처: GenRank.com` : `‘${title}’ 항목이 나온 ${list.length}개 판에서 이 이름을 담은 기록을 찾아보세요.`,
-    kept.map(x => `<section><h2>${esc(x.question)}</h2><table><thead><tr><th>측정 주</th><th>말한 곳</th></tr></thead><tbody>${x.weeks.map(w => `<tr><th scope="row">${w.week}</th><td>여섯 곳 중 ${w.by}곳</td></tr>`).join('')}</tbody></table></section>`).join('') +
-    `<p><a href="/?name=${encodeURIComponent(printedName({ name }))}">이 이름을 1면으로 인쇄하고, 이 이름이 걸린 마감 하기</a></p><p>출처: <a href="${source}/e/${slug}">GenRank.com 원본 항목</a></p>` + list.map(b => {
-      const letters = b.pages.filter(p => p.items.some(i => i.slug === slug)).map(p => p.letter)
-      return `<section><h2>${esc(b.question)}</h2><p>여섯 장 중 ${letters.length}장 · ${letters.join(', ')}</p>${sourceLine(b)}${playLink(b)}</section>`
-    }).join(''))
-}
+// 따로 열리는 쪽: 이름, 질문, 분야, 이름의 수명 (만드는 코드는 pages.mjs)
+for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length ? [lifePage(life)] : [])]) archive(page.path, page.title, page.description, page.body)
 write('dist/404.html', rooted(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>판을 찾지 못했습니다 | 마지막 두 장</title><link rel="stylesheet" href="/archive.css"></head><body><main><h1>판을 찾지 못했습니다</h1><p>주소를 확인하거나 다른 판을 선택하세요.</p><a href="/">첫 화면으로</a></main></body></html>`))
 const sitemap = [...routes].filter(path => !canonicalPaths.has(path))
 write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(path => `<url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>`)

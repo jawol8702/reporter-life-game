@@ -26,6 +26,28 @@ export function vanishStory(boards){
   return all.sort((a,b)=>b.back.length-a.back.length||b.gone.length-a.gone.length)[0]??null
 }
 
+// ‘다섯 자리’처럼 물건을 셀 때 쓰는 수
+export const inWords=n=>['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'][n]??n
+
+// 한 사람이 ‘김구’와 ‘김구 독립운동가’처럼 갈려 적힌 이름인지
+export const sameFace=(a,b)=>a===b||a.startsWith(b+' ')||b.startsWith(a+' ')
+
+// 첫 화면의 신문. 가장 최근 주에 지난주 이름이 가장 많이 사라진 질문을 골라, 이번 주 이름은 찍고 사라진 이름에는 지난주에 말한 곳(was)을 남긴다.
+// 사라진 이름이 없는 주는 건너뛰어 거슬러 올라간다. 새 주가 들어오면 다시 계산된다.
+export function frontPage(boards){
+  const pages=[...new Set(boards.map(b=>b.slug))].sort().flatMap(slug=>{
+    const weeks=weeksOf(boards,slug)
+    return weeks.slice(1).flatMap((now,i)=>{
+      const before=weeks[i],here=[...itemsIn(now).values()].map(x=>({slug:x.slug,name:printedName(x)}))
+      if(Date.parse(now.week)-Date.parse(before.week)!==7*864e5)return []
+      const gone=[...itemsIn(before).values()].map(x=>({slug:x.slug,name:printedName(x),was:before.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).map(p=>p.service)}))
+        .filter(x=>!here.some(y=>y.slug===x.slug||sameFace(x.name,y.name)))
+      return gone.length?[{slug,question:now.question,from:before.week,to:now.week,board:before,gone:gone.length,names:[...here,...gone].sort((a,b)=>a.name.localeCompare(b.name,'ko'))}]:[]
+    })
+  })
+  return pages.sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:b.gone-a.gone)[0]??null
+}
+
 // 지금까지 잰 주마다 그 이름이 여섯 곳 가운데 한 곳에라도 있었는지
 export const presence=(boards,slug,name)=>weeksOf(boards,slug).map(b=>itemsIn(b).has(name))
 
@@ -45,10 +67,12 @@ export function traces(boards,text){
   const flat=x=>x.normalize('NFC').replace(/\s/g,'').toLowerCase(),want=flat(text),out=[]
   if(!want)return out
   for(const slug of new Set(boards.map(b=>b.slug))){
-    const weeks=weeksOf(boards,slug),names=new Map(weeks.flatMap(b=>[...itemsIn(b)]))
-    for(const [item,x] of names){
-      const name=printedName(x),same=flat(name)===want
-      if(same||want.length>1&&flat(name).includes(want))out.push({name,item,slug,same,question:weeks.at(-1).question,board:weeks.findLast(b=>itemsIn(b).has(item)),
+    const weeks=weeksOf(boards,slug),names=new Map()
+    // 같은 사람도 주마다 다르게 적힌다(‘박정희’, ‘박정희 전 대통령’). 어느 표기로 넣어도 찾고, 보여 줄 때는 가장 새 표기를 쓴다.
+    for(const b of weeks)for(const [item,x] of itemsIn(b))names.set(item,[...names.get(item)??[],printedName(x)])
+    for(const [item,spelled] of names){
+      const name=spelled.at(-1),same=spelled.some(n=>flat(n)===want)
+      if(same||want.length>1&&spelled.some(n=>flat(n).includes(want)))out.push({name,item,slug,same,question:weeks.at(-1).question,board:weeks.findLast(b=>itemsIn(b).has(item)),
         weeks:weeks.map(b=>({week:b.week,by:b.pages.filter(p=>p.items.some(y=>y.slug===item)).length}))})
     }
   }

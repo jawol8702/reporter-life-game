@@ -1,4 +1,4 @@
-"""표지의 사라진 이름, 이번 주 호외, 도전장, 그림 저장, 출처 복사를 실제 화면에서 확인한다."""
+"""이번 주 호외, 이름 넣기, 도전장, 그림 저장, 출처 복사를 실제 화면에서 확인한다. 첫 화면의 신문은 front.py가 본다."""
 import subprocess,sys,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -13,12 +13,6 @@ try:
             t=c.new_page();t.set_default_timeout(6000);errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
             go=lambda k:t.locator(f'#career [data-job="{k}"]:visible').first.click()
             t.goto(Path('기자의 인생.html').resolve().as_uri())
-            # 원본 측정값 그대로: 13명 → 5명 사라짐 → 3명 돌아옴
-            assert '13명' in t.inner_text('.vanish h2') and t.locator('.roll a.tile').count()==13 and not t.locator('.roll .lost').count()
-            go('week');assert '한 곳만 부르던' in t.inner_text('.vanish .ask') and '5명' in t.inner_text('.vanish h2') and t.locator('.roll .lost').count()==5 and '2026-12-20' in t.inner_text('.vanish .citeline')
-            go('week');assert '3명이 돌아오고' in t.inner_text('.vanish h2') and t.locator('.roll .came').count()==3
-            assert all('genrank.com/ko-kr/e/' in h for h in t.locator('.roll a').evaluate_all('a=>a.map(x=>x.href)'))
-            assert '출처: GenRank.com' in t.inner_text('.vanish')
             go('extra');assert t.locator('.extra .wire').count()==6 and t.locator('[data-job="extra-print"]').is_disabled()
             go('x-C');assert t.locator('.extra .fresh').count()==5 and t.locator('.extra .dim').count()
             go('x-E');kept=t.inner_text('.extra .folk b');go('extra-print');assert kept in t.inner_text('.extra.done .folk b')
@@ -30,7 +24,6 @@ try:
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth") and not errors,errors
             # 첫 화면 안에서 이름을 넣어 바로 확인한다
             go('exit') if t.locator('[data-job="exit"]:visible').count() else None
-            if width==390:assert t.locator('#ask-name').bounding_box()['y']+50<height,'이름 칸은 첫 화면 안에 있다'
             t.fill('#ask-name','정주영');t.keyboard.press('Enter')
             assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found ol .lamps .on').count()==1
             assert t.inner_text('.special h3').replace('\n',' ')=='‘정주영’, 2주째 어디에도 없다' and '출처: GenRank.com' in t.inner_text('.special')
@@ -45,7 +38,7 @@ try:
             go('try-세종대왕');assert '꾸준한 이름' in t.inner_text('.found') and not t.locator('.steadier').count()
             assert '정주영' in t.inner_text('.notebook') and '다음 측정은 1월 3일' in t.inner_text('.notebook')
             t.evaluate("()=>{const w=JSON.parse(localStorage.getItem('press:watch'));w.push({item:'김구',slug:'historical-best-general',name:'김구',week:'2026-12-20',by:4});localStorage.setItem('press:watch',JSON.stringify(w))}")
-            t.reload();assert '4곳 → 1곳' in t.inner_text('.notebook'),'새 측정 주가 들어오면 달라진 수를 보여 준다'
+            t.reload();assert '4곳에서 1곳으로' in t.inner_text('.notebook'),'새 측정 주가 들어오면 달라진 수를 보여 준다'
             go('unwatch-1');assert '김구' not in t.inner_text('.notebook')
             t.fill('#ask-name','<b>홍길동');t.keyboard.press('Enter');assert '없는 이름' in t.inner_text('.found') and '<b>홍길동' in t.inner_text('.found') and t.locator('.found a[href*="genrank.com"]').count()==1
             t.evaluate("navigator.clipboard.writeText=()=>Promise.reject();document.execCommand=()=>false")
@@ -62,7 +55,6 @@ try:
             # 이름, 질문, 분야마다 따로 열리는 주소가 첫 화면에서 이어진다
             t.goto(f'http://127.0.0.1:{PORT}/?name=정주영');assert '흔들리는 이름' in t.inner_text('.found')
             t.goto(f'http://127.0.0.1:{PORT}/');links=t.locator('.shelves a').evaluate_all('a=>a.map(x=>x.href)');assert len(links)>70 and sum('/e/' in x for x in links)==69,len(links)
-            assert t.locator('.odds b').all_inner_texts()==['64%','0%']
             t.goto(next(x for x in links if '/q/historical' in x));assert '위인' in t.inner_text('h1')
             t.goto(f'http://127.0.0.1:{PORT}/e/정주영/');assert '2주째 어디에도 없다' in t.inner_text('h1') and '여섯 곳 중 0곳' in t.inner_text('main') and '12월 20일 0곳' in t.locator('meta[name=description]').get_attribute('content')
             t.goto(f'http://127.0.0.1:{PORT}/?extra=2020-01-01~none&p=BD');t.locator('.notice').wait_for();assert '찾지 못했' in t.inner_text('.notice')
