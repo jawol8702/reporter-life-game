@@ -10,6 +10,7 @@ export function soundOf(kind,seconds=2){
   if(kind==='whoosh')return [[0,.55,380,2600,.12,'brush']]
   if(kind==='slam')return [[0,.34,125,36,.34,'triangle'],[0,.13,1100,420,.16,'brush'],[.09,.2,3600,1900,.03,'brush']]
   if(kind==='tick')return [[0,.03,1750,1400,.022,'sine']]
+  if(kind==='hour')return [[0,.03,1900,1500,.03,'sine'],[.16,.03,1500,1200,.03,'sine'],[.62,.7,660,652,.07,'sine'],[.62,.35,1652,1640,.02,'sine']]
   if(kind==='rewind')return [[0,.5,900,3600,.05,'brush']].concat(Array.from({length:6},(_,i)=>[i*.08,.08,140+i*70,320+i*70,.06,'triangle']))
   if(kind==='print'){
     // 손잡이가 걸리고, 점점 빨라진 윤전기가 쿵, 착 소리를 번갈아 낸다.

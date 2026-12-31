@@ -221,7 +221,7 @@ function mountLife(){
     <div class="address-list">${contactsFor(records).map(c=>action('call-'+c.id,artPortrait(c.id)+'<span>'+html(c.name)+'</span>',(c.id===contact?'selected-friend ':'')+(clash?.slice(0,2).includes(c.id)?'opposing':''))).join('')}</div>
     <small>${contact?'통화 약속 중 · '+html(contactsFor(records).find(c=>c.id===contact).effect):'취재 수첩　·　한 사람을 눌러 도움을 청할 수 있어요.'}</small></details></section>
     <section class="typesetter"><div class="chase">${slots}</div>
-    ${seen.length?`<p class="seen">${seen.length<3?`새 조합 ${3-seen.length}번 더`:'교체 끝'}${seen.length>1?'　'+seen.map(s=>action('swap-'+s,s,s===sorted(picked)?'on':'')).join(''):''}</p>`:''}
+    ${seen.length?`<p class="seen"><span class="deadline h${4-seen.length}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path class="hour" d="M16 16V9"/><path class="minute" d="M16 16V5.5"/></svg><b>마감 ${4-seen.length}시간 전</b></span>${seen.length>2?'교체 끝':n<4?`새 조합 ${3-seen.length}번 더`:''}${seen.length>1?seen.map(s=>action('swap-'+s,s,s===sorted(picked)?'on':'')).join(''):''}</p>`:''}
     <div class="galley">${full?`<h3>${headline(r.headline)}</h3>
       ${gained.length||lost.length?`<p class="since-names">${[['얻음',gained],['잃음',lost]].filter(([,a])=>a.length).map(([k,a])=>`<b>${k}</b>　${joinNames(a)}`).join('<br>')}</p>`:''}
       ${old?`<p>제${n-8}호와 ${old.pair===r.pair?'같은 조합':'다른 조합'} · 수록 ${r.kept.length}개(${num(r.kept.length-old.kept.length)}) · 겹침 ${overlap}개 · 원고료 ${r.fee}만${lead?(r.rewrite?' · 이름 지킴':' · 재편집 미달'):''}</p>
@@ -238,7 +238,7 @@ function mountLife(){
       <small>게재　운영비 −12만 · 신뢰 +6 · 영향력 −3<br>보류　신뢰 −6 · 영향력 +2${pay().pledge?'<br>후속란은 연봉 약정의 누락 복원에서 제외':''}</small></div>`:''}
     <div class="rack ${full?'ready':''}">${full?outlook(r,brief,secret===contact?r:lifeIssue(run,records,picked,policy,rescue,ad,secret,decision()))+ahead+'</div>':forecast(shown,prev,'현재 장부')}
     ${action('print',art('lever')+'<b>인쇄하기</b>','lever',!full)}</div>
-    ${n>2?'':`<small>${!full?'새 조합은 세 번까지 펼쳐 볼 수 있어요.':'정확한 숫자는 발행한 뒤 가판대에서 공개됩니다. 손잡이를 당기면 확정.'}</small>`}
+    ${n>2?'':`<small>${!full?'새 조합을 펼칠 때마다 마감이 한 시간씩 다가와요. 세 번까지예요.':'정확한 숫자는 발행한 뒤 가판대에서 공개됩니다. 손잡이를 당기면 확정.'}</small>`}
     ${ledgerMore(shown,prev,'지금 인맥')}
     <details><summary>수입과 인맥 계산법</summary><p>독자 신뢰가 높으면 승진과 판매에 유리해요. 업계 영향력은 광고 +7, 큰 제목 +8, 탐사 +4, 약속 이행 +4, 파기 −6입니다. 이전 호 영향력이 60 이상이면 탐사 취재 지원금 12만 원을 받아요. 10호부터 매번 영향력 −6, 옛 지면에서 밀려난 이름당 신뢰 −6(최대 −18)입니다.</p><p>스트레이트는 사실 위주로, 탐사는 누락된 한 이름을 더 취재합니다. 자극적인 제목은 조회 3천 회를 더 얻습니다. 대신 독자 피로로 신뢰가 4점 더 내리고, 직전 세 호에서 쓴 횟수마다 신뢰를 5점씩 더 잃고 조회도 900회씩 줄어요. 독자 신뢰가 20 아래로 떨어지면 광고비가 30만 원 깎입니다.</p><p>신뢰가 50을 넘으면 광고를 받을 때 넘는 몫의 절반을 더 잃고, 80을 넘는 신뢰는 절반만 쌓여요. 신뢰 80 이상에 광고와 큰 제목 없이 낸 호가 이어지면 다음 호부터 정기구독료가 붙습니다. 한 호마다 2만 원씩, 최대 10만 원까지 오르고 끊기면 처음부터 다시 쌓여요.</p><p>같은 사람에게 거듭 부탁하면 최근 세 호에 부탁한 횟수마다 보상이 4씩 줄고, 세 호를 쉬면 돌아옵니다. 약속으로 얻은 신뢰가 100을 넘으면 1점에 1만 원씩 신문이 더 팔려요.</p><p>조회 100회당 1만 원을 법니다. 인쇄비는 25만 원이고 원고료는 고른 두 장에 적힌 이름 하나당 2만 원이에요. 겹친 이름에도 원고료가 나갑니다. 찾는 이름을 실으면 6만 원을 더 벌고, 빠지면 신뢰가 6점 내리고 다음 호에 편지가 와요. 추가 취재에는 20만 원과 빠진 이름이 필요합니다. 큰 활자로 조회수를 늘리거나 봉투를 받으면 신뢰가 떨어질 수 있어요. 인맥은 −3부터 +3까지입니다. 다음 호에 인쇄비와 취재비는 최대 5만 원, 봉투는 10만 원까지 달라집니다. 적자여도 계속할 수 있습니다.</p></details></section></div>`
   }
@@ -416,13 +416,23 @@ function mountLife(){
   function below(target){
     scrollBy(0,stage.querySelector(target).getBoundingClientRect().top-stage.querySelector('.folio-top').offsetHeight-8)
   }
+  // 새 조합을 펼치면 시곗바늘이 한 시간을 돈다.
+  function passHour(){
+    setTimeout(()=>foley('hour'),300)
+    if(calm())return
+    const timing={duration:750,delay:300,easing:'cubic-bezier(.5,0,.2,1)',fill:'backwards'}
+    stage.querySelector('.deadline .minute').animate([{rotate:'-360deg'},{rotate:'0deg'}],timing)
+    stage.querySelector('.deadline .hour').animate([{rotate:(60+seen.length*30-30)+'deg'},{rotate:(60+seen.length*30)+'deg'}],timing)
+    stage.querySelector('.deadline b').animate([{opacity:0,scale:1.5},{opacity:1,scale:1}],{duration:220,delay:900,easing:'ease-out',fill:'backwards'})
+  }
   function setPage(letter,slotIndex,held){
     const wire=stage.querySelector(`.wire[data-job="${letter}"]`),adding=!picked.includes(letter)
     const copy=adding&&!calm()&&(held?.copy??ghost(wire,wire.getBoundingClientRect()))
+    let hour=false
     const next=picked.includes(letter)?picked.replace(letter,''):picked.length<2?picked+letter:slotIndex===0?letter+picked[1]:slotIndex===1?picked[0]+letter:picked[1]+letter
     if(next.length===2&&!seen.includes(sorted(next))){
       if(seen.length===3)return false
-      seen.push(sorted(next))
+      seen.push(sorted(next));hour=true
     }
     picked=next
     if(ad&&picked.includes(pressFacts(board()).ban))ad=false
@@ -431,6 +441,7 @@ function mountLife(){
     render('desk',letter)
     if(picked.length===2&&innerWidth<=700)below('.typesetter')
     if(copy)flyPaper(stage,copy,stage.querySelector(`[data-job="slot${picked.indexOf(letter)}"]`),held?.at,()=>foley('drop'))
+    if(hour)passHour()
     if(copy&&picked.length===2)for(const [i,line] of [...stage.querySelectorAll('.galley h3,.galley p')].entries())
       line.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 -2% 0 0)'}],{duration:260,delay:300+i*70,easing:'steps(9)',fill:'backwards'})
     return true

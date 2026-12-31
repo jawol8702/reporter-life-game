@@ -72,8 +72,10 @@ with sync_playwright() as p:
             btn('honest').click()
             assert t.locator('.tie-row').is_visible(),where
             # 새 조합은 세 번까지. 다 쓰면 본 조합으로만 돌아갈 수 있다.
-            assert '1번 더' in t.inner_text('.seen'),(where,t.inner_text('.seen'))
+            # 조합을 새로 펼칠 때만 마감이 한 시간씩 다가온다.
+            assert '마감 2시간 전' in t.inner_text('.seen'),(where,t.inner_text('.seen'))
             btn('E').click()
+            assert '마감 1시간 전' in t.inner_text('.seen') and '교체 끝' in t.inner_text('.seen'),(where,t.inner_text('.seen'))
             chips=t.locator('.seen button');assert chips.count()==3
             assert t.locator('.wire:not(.placed):enabled').count()==0
             t.wait_for_timeout(50);in_view('교체 소진')

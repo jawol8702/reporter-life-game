@@ -69,8 +69,14 @@
 .sought b{font:900 19px/1.3 var(--serif);color:var(--sun)}
 .sought small{font-size:14px;color:#ecdcbf}
 .seen{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;font-size:14px}
+#career .deadline{display:inline-flex;align-items:center;gap:6px;color:var(--news)}
+#career .deadline.h2{color:var(--sun)}#career .deadline.h1{color:#ff9d85}
+.deadline b{font:800 17px var(--serif);transform-origin:0 50%}
+.deadline svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.deadline path{transform-origin:16px 16px}
+.deadline .hour{stroke-width:3.2;rotate:90deg}.deadline.h2 .hour{rotate:120deg}.deadline.h1 .hour{rotate:150deg}
 #career .seen button{padding:0 12px;min-height:32px;border:1px solid currentColor;font-weight:700}
-#career .seen .on{background:var(--sun);color:var(--pine)}
+#career .seen .on,#career .seen .on:hover{background:var(--sun);color:var(--pine)}
 #career .wire:disabled{opacity:.5}
 .style-note{margin:6px 0 0;font-size:14px;line-height:1.5}
 .chase,.toolshelf,.rack{display:flex;align-items:stretch;gap:7px}
@@ -324,7 +330,7 @@
  #career .tool{padding:3px 2px 6px}
  #career .folio-top:has(.desk-jump){padding-bottom:0}
 }
-@media(max-width:360px){#career .tool .prop{height:27px}#career .tool small{font-size:13px;letter-spacing:-.06em}#career .typeslot{min-height:32px}#career .galley h3{font-size:19px}#career .seen{margin:2px 0}#career .seen button{min-height:28px}.galley{margin-block:4px 10px}}
+@media(max-width:360px){#career .tool .prop{height:27px}#career .tool small{font-size:13px;letter-spacing:-.06em}#career .typeslot{min-height:32px}#career .galley h3{font-size:19px}#career .seen{margin:2px 0}#career .seen button{min-height:28px;padding:0 7px}.deadline b{font-size:15px}.deadline svg{width:22px;height:22px}#career .seen{gap:4px 6px}.galley{margin-block:4px 10px}}
 .lantern{--mid:37%;position:fixed;inset:0;z-index:30;overflow:hidden;background:#070e0e;color:var(--news);animation:lampOn .9s ease-out}
 .lamp-glow{position:absolute;inset:-20%;background:radial-gradient(ellipse 46% 40% at 50% 46%,#ffd58a8c,#c6623933 45%,transparent 72%);animation:lampFlicker 2.7s infinite alternate ease-in-out}
 .lamp-stage{position:absolute;left:0;right:0;top:var(--mid);height:0;perspective:1100px;perspective-origin:50% -40px}
