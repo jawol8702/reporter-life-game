@@ -93,6 +93,28 @@ with sync_playwright() as p:
             assert '최대' in t.inner_text('.street-bottom')
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
+    # 새로고침하거나 표지에 다녀와도 마감 시각은 그대로고, 인쇄하면 다음 호가 새로 시작한다.
+    t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce')
+    t.goto(Path('기자의 인생.html').resolve().as_uri())
+    go=lambda k:t.locator(f'#career [data-job="{k}"]:visible').first.click()
+    go('phone');go('answer');go('B');go('D');go('C');assert '마감 2시간 전' in t.inner_text('.seen')
+    t.reload();go('phone');go('answer')
+    assert '마감 2시간 전' in t.inner_text('.seen') and not t.locator('.wire.placed').count()
+    go('B');go('D');assert '마감 2시간 전' in t.inner_text('.seen'),'본 조합은 시간이 가지 않는다'
+    go('E');assert '마감 1시간 전' in t.inner_text('.seen')
+    go('exit');go('phone')
+    if t.locator('[data-job="answer"]:visible').count():go('answer')
+    assert '교체 끝' in t.inner_text('.seen')
+    t.reload();go('phone');go('answer')
+    open_=t.locator('.wire:not(.placed):enabled').evaluate_all('a=>a.map(x=>x.dataset.job).join("")')
+    assert open_=='BCDE','다 쓴 뒤에는 본 조합에 든 원고만 고를 수 있다: '+open_
+    go('swap-BD');go('print');t.locator('.newsstand').wait_for();go('next');go('answer');assert not t.locator('.seen').count()
+    # 깨진 기록은 인생을 버리지 않고 그 기록만 무시한다.
+    t.evaluate("()=>{const k='press:reporter:1',d=JSON.parse(localStorage.getItem(k));d.seen=['ZZ',3];localStorage.setItem(k,JSON.stringify(d))}")
+    t.reload();go('phone')
+    if t.locator('[data-job="next"]:visible').count():go('next')
+    go('answer');assert '제2호' in t.inner_text('.folio-top') and not t.locator('.seen').count()
+    print('마감 시각 저장 passed',flush=True);t.close()
     # 전부 실은 지면에 이름이 없다고 하지 않는다. 신뢰가 떨어진 이유인 편지를 말한다.
     t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce')
     t.goto(Path('기자의 인생.html').resolve().as_uri())

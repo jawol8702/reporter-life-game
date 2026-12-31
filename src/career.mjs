@@ -22,7 +22,7 @@ function mountLife(){
   const art=k=>`<span class="prop">${deskArt(k)}</span>`
   const sourceFor=b=>`<div class="citeline">출처 GenRank.com API · ${b.week} 측정　${archiveLink({...b,question:'원본 보기'})}</div>`
   let run=recent,records=[],pageName='cover',resume='call',picked='',policy='honest',rescue='',temp=false
-  // 이번 호에 펼쳐 본 조합. 처음 한 번과 교체 두 번까지다. shortcut: 새로고침하면 초기화된다, 악용이 문제가 되면 저장한다
+  // 이번 호에 펼쳐 본 조합. 처음 한 번과 교체 두 번까지다. 새로고침하거나 표지에 다녀와도 마감 시각이 되돌아가지 않게 저장한다.
   let seen=[]
   const sorted=s=>[...s].sort().join(''),reachable=letter=>seen.length<3||picked.length<2&&seen.some(s=>[...picked,letter].every(l=>s.includes(l)))
   let ad=false,contact='',dial='',memory=[],heart=-1,heard=false,busy=false,muted=false,band=null
@@ -38,7 +38,7 @@ function mountLife(){
   const estimate=()=>lifeIssue(run,records,picked,policy,rescue,ad,contact,decision())
   function saveLife(){
     try{
-      if(!temp)localStorage.setItem(slot,JSON.stringify({keys:run.slice(0,9).map(byId),editions:records.map(x=>[x.pair,x.policy,x.saved,x.ad,x.contact,x.decision??null]),heart,choices,evening}))
+      if(!temp)localStorage.setItem(slot,JSON.stringify({keys:run.slice(0,9).map(byId),editions:records.map(x=>[x.pair,x.policy,x.saved,x.ad,x.contact,x.decision??null]),heart,choices,evening,seen}))
     }catch{temp=true}
   }
   try{
@@ -62,6 +62,8 @@ function mountLife(){
         if(!['','home','work','pending'].includes(data.evening)||data.evening&&(pending||!records.length||records.length%3||records.length===18))throw Error()
         evening=data.evening
       }
+      const letters=board()?.pages.map(p=>p.letter)??[],pairs=Array.isArray(data.seen)?data.seen:[]
+      if(pairs.length<=3&&new Set(pairs).size===pairs.length&&pairs.every(s=>typeof s==='string'&&s.length===2&&s[0]<s[1]&&[...s].every(l=>letters.includes(l))))seen=pairs
       if(records.length)resume=evening==='pending'?'night':heart>=0?'end':pending?'negotiation':records.length===18?'rewind':records.length%3?'street':'call'
     }
   }catch{run=recent;records=[];choices=[];evening='';heart=-1;temp=true}
@@ -438,7 +440,7 @@ function mountLife(){
     const next=picked.includes(letter)?picked.replace(letter,''):picked.length<2?picked+letter:slotIndex===0?letter+picked[1]:slotIndex===1?picked[0]+letter:picked[1]+letter
     if(next.length===2&&!seen.includes(sorted(next))){
       if(seen.length===3)return false
-      seen.push(sorted(next));hour=true
+      seen.push(sorted(next));hour=true;saveLife()
     }
     picked=next
     if(ad&&picked.includes(pressFacts(board()).ban))ad=false
@@ -459,7 +461,7 @@ function mountLife(){
     const number=records.length+1,front=`<div class="front-name">한빛일보<span>제${number}호</span></div><h2>${headline(result.headline)}</h2><p>${result.kept.slice(0,9).map(html).join(' · ')}</p>`
     busy=true
     // 연출 중에 창을 닫아도 발행한 호가 남도록 먼저 저장한다.
-    records.push(result);evening='';follow=false;saveLife()
+    records.push(result);evening='';follow=false;seen=[];saveLife()
     const done=()=>{
       busy=false;render('street')
       countUp(stage.querySelector('.newsstand .forecast'),()=>foley('tick'))
@@ -473,7 +475,7 @@ function mountLife(){
     if(key==='audio'){muted=!muted;e.target.textContent=muted?'소리 켜기':'소리 끄기';try{localStorage.setItem('press:muted',muted?'1':'0')}catch{}if(muted)hush();foley('paper');return}
     if(key==='exit')return render('cover')
     if(key==='phone'){heard=true;foley('phone');return render(resume)}
-    if(key==='answer'){look=glance=null;helpOpen=false;ad=false;contact='';picked='';seen=[];rescue='';policy='honest';foley('paper');return render('desk')}
+    if(key==='answer'){look=glance=null;helpOpen=false;ad=false;contact='';picked='';rescue='';policy='honest';foley('paper');return render('desk')}
     if(/^[A-F]$/.test(key))return setPage(key)
     if(key.startsWith('slot')){
       const letter=picked[Number(key.at(-1))]
@@ -550,7 +552,7 @@ function mountLife(){
     if(key.startsWith('remember-')){heart=Number(key.split('-')[1]);saveLife();return render('end')}
     if(key==='replay'||key==='latest'){
       if(key==='latest')run=recent
-      records=[];memory=[];choices=[];offer='base';heart=-1;evening='';follow=false;return render('call')
+      records=[];memory=[];choices=[];seen=[];offer='base';heart=-1;evening='';follow=false;return render('call')
     }
   })
   stage.addEventListener('change',e=>{
