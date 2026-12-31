@@ -50,11 +50,11 @@ async function openRuns() {
 }
 
 // 이미 받은 주는 건너뛰고, 형식이 다른 답은 빼고, 한도나 인증 문제에는 그때까지 받은 것을 남기고 멈춘다.
-export async function collect({ saved, slugs, weeks, read, limit, pause, keep }) {
+export async function collect({ saved, slugs, weeks, since = new Map(), read, limit, pause, keep }) {
   const have = new Set(saved.map(x => x.slug + x.week)), skipped = []
   let asked = 0
   for (const slug of slugs) for (const week of weeks) {
-    if (have.has(slug + week)) continue
+    if (have.has(slug + week) || week < since.get(slug)) continue
     if (asked === limit) return { saved, skipped, more: true }
     if (asked++) await pause()
     try {
@@ -73,14 +73,18 @@ if (import.meta.main) {
     const boards = await read('data/snapshot.json', []), saved = await read(file, [])
     const { runs } = await openRuns()
     const weeks = runs.filter(r => r.status === 'completed' && r.language === 'ko' && r.scope === 'national').map(r => r.week_start).sort().reverse()
-    // 게임에 쓰는 질문부터, 그다음 같은 인물 분야의 다른 질문
-    const more = await request('/categories/people/questions?limit=200').then(x => x.questions ?? x.items ?? [], () => [])
+    // 게임에 쓰는 질문부터, 그다음 같은 인물 분야에서 오래 잰 질문부터
+    const more = await request('/categories/people/questions?limit=200').then(x => x.questions, () => [])
+    more.sort((a, b) => b.weeks_measured - a.weeks_measured)
+    const since = new Map(more.map(q => [q.slug, q.first_measured_week ?? '']))
     const slugs = [...new Set([...boards.map(b => b.slug), ...more.map(q => q.slug)])].filter(Boolean)
     const known = new Set(saved.map(x => x.slug + x.week))
     for (const b of boards) if (!known.has(b.slug + b.week)) saved.push(leafOf(b))
     const [limit, pace] = [Number(process.argv[2]) || 90, Number(process.argv[3]) || 8]
     console.log(`끝난 주 ${weeks.length}개, 질문 ${slugs.length}개. 1분에 ${pace}번씩, 이번에 ${limit}건까지 받습니다.`)
-    const done = await collect({ saved, slugs, weeks, read: readRound, limit, pause: () => wait(60000 / pace), keep: x => save(file, x) })
+    const left = slugs.reduce((n, s) => n + weeks.filter(w => !(w < since.get(s)) && !saved.some(x => x.slug === s && x.week === w)).length, 0)
+    console.log(`더 받을 판 ${left}개, 이번에 약 ${Math.ceil(Math.min(left, limit) / pace)}분 걸립니다.`)
+    const done = await collect({ saved, slugs, weeks, since, read: readRound, limit, pause: () => wait(60000 / pace), keep: x => save(file, x) })
     console.log(`모두 ${done.saved.length}판. 형식이 달라 뺀 것 ${done.skipped.length}건.${done.more ? ' 한도까지 받았습니다. 내일 다시 실행하면 이어서 받습니다.' : ''}`)
   } catch (error) {
     console.error(error instanceof SourceError ? error.message + ' 그때까지 받은 자료는 남아 있습니다.' : '지난 주를 받지 못했습니다.')

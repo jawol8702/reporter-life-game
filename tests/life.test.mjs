@@ -32,6 +32,9 @@ test('지난 주를 받을 때는 있는 것을 건너뛰고, 한도에서 멈�
   const read=async(slug,week)=>{asked.push(slug+week);if(slug==='b')throw new SourceError('질문이나 응답의 형식이 맞지 않습니다.');return answer(slug,week)}
   const done=await collect({saved:[{slug:'a',week:'2026-12-27'}],slugs:['a','b'],weeks:['2026-12-27','2026-12-20'],read,limit:9,pause:async()=>{},keep:async x=>kept.push(x.length)})
   assert.deepEqual(asked,['a2026-12-20','b2026-12-27','b2026-12-20']);assert.equal(done.saved.length,2);assert.deepEqual(done.skipped,['b 2026-12-27','b 2026-12-20']);assert.deepEqual(kept,[2])
+  // 그 질문을 처음 잰 주보다 앞은 묻지 않는다
+  const early=[];await collect({saved:[],slugs:['a','c'],weeks:['2026-12-27','2026-12-20','2026-12-13'],since:new Map([['c','2026-12-20']]),read:async(slug,week)=>{early.push(slug+week);return answer(slug,week)},limit:9,pause:async()=>{},keep:async()=>{}})
+  assert.deepEqual(early,['a2026-12-27','a2026-12-20','a2026-12-13','c2026-12-27','c2026-12-20'])
   // 답변 글은 저장하지 않는다. 이름과, 말한 서비스만 남긴다
   assert.deepEqual(Object.keys(done.saved[1]).sort(),['category','names','question','slug','week'])
   assert.equal((await collect({saved:[],slugs:['a'],weeks:['2026-12-27','2026-12-20'],read,limit:1,pause:async()=>{},keep:async()=>{}})).more,true)
