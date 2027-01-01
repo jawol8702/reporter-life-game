@@ -1131,7 +1131,7 @@ dialog:has(.news-desk){width:min(94%,580px)}
 .call-paper .more p{font-size:15px;margin:8px 0}
 /* 책상 */
 #career .wire{position:relative}
-#career .wire.placed .tile{background:#f4fbf0}
+#career .wire.placed .tile:not(.want){background:#f4fbf0}
 .wire-tag i .ic{font-size:13px;color:#535047}.fresh{margin-left:auto;background:#24504a;color:#e8e6da;padding:1px 9px;font:900 17px/1.4 var(--sans)}
 .tiles{display:block;margin-top:2px}
 .banned{display:inline-block;background:#9e2633;color:#eae9df;font:700 13px/1.3 var(--sans);padding:3px 7px}
@@ -1222,6 +1222,11 @@ dialog:has(.news-desk){width:min(94%,580px)}
 .extra .folk{color:#cfe6cf}.extra .folk small{color:#cfcec5}.extra .rack{align-items:center}.extra .forecast{min-height:74px;display:grid;align-items:center}
 .extra .call-paper{margin:14px 0;padding:16px 18px}.extra .call-paper p{margin:10px 0 6px}.trail{font:700 13px/1 var(--sans);letter-spacing:1px;margin-left:6px;color:#24504a}
 .duel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
+.extra .byline{padding:12px 0;margin:12px 0;border-block:3px double #ccc8b477;font-weight:700;text-wrap:balance;word-break:keep-all}
+.extra .byline strong{display:block;margin-top:4px;font:700 21px/1.45 var(--type);color:var(--sun)}
+.extra .dateline a{display:inline-block;color:inherit;text-underline-offset:4px}
+#career .extra .then .gold{margin:0 0 4px}
+@media(max-width:360px){.extra .folk i{width:12px;height:12px}}
 .next-acts{display:flex;flex-wrap:wrap;gap:4px 18px;border-block:1px solid #ccc8b477}#career .next-acts button{gap:9px;color:var(--sun);min-height:52px;padding:6px 0;font-size:17px}#career .next-acts .ic{font-size:25px;color:inherit}.said{min-height:24px;color:#cfe6cf;font-weight:700}
 /* 게이지는 한 줄 장부로, 기록은 도장으로 */
 .vitals{gap:0;border-block:1px solid #ccc8b477}#career .vital{background:transparent;border:0;border-left:1px solid #ccc8b455}#career .vital:first-child{border-left:0}#career .vital[aria-expanded=true] b{color:var(--sun)}
