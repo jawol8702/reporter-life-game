@@ -12,10 +12,12 @@ try:
             c=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce',accept_downloads=True,permissions=['clipboard-read','clipboard-write'])
             t=c.new_page();t.set_default_timeout(6000);errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
             go=lambda k:t.locator(f'#career [data-job="{k}"]:visible').first.click()
+            t.clock.set_fixed_time('2027-01-01T12:00:00+09:00')
             t.goto(Path('기자의 인생.html').resolve().as_uri())
             go('extra');assert t.locator('.extra .wire').count()==6 and t.locator('[data-job="extra-print"]').is_disabled()
             go('x-C');assert t.locator('.extra .fresh').count()==5 and t.locator('.extra .dim').count()
             go('x-E');kept=t.inner_text('.extra .folk b');go('extra-print');assert kept in t.inner_text('.extra.done .folk b')
+            assert not t.locator('.extra .byline').count(),'다음 주를 재지 않은 최신 호외'
             with t.expect_download() as d:go('extra-save')
             assert d.value.suggested_filename.endswith('.png') and Path(d.value.path()).stat().st_size>20000
             go('extra-cite');text=t.evaluate('navigator.clipboard.readText()');assert '출처: GenRank.com https://www.genrank.com/ko-kr/q/' in text and '빠진 이름' in text,text
@@ -24,6 +26,11 @@ try:
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth") and not errors,errors
             # 첫 화면 안에서 이름을 넣어 바로 확인한다
             go('exit') if t.locator('[data-job="exit"]:visible').count() else None
+            for name in ['이호왕','임지순']:
+                t.fill('#ask-name',name);t.keyboard.press('Enter')
+                assert '두 곳' in t.inner_text('.special') and '10번 중 2번' in t.inner_text('.special'),t.inner_text('.special')
+            t.fill('#ask-name','백남준');t.keyboard.press('Enter')
+            assert t.inner_text('.special .stamp')=='첫 측정' and not t.locator('.steadier').count()
             t.fill('#ask-name','정주영');t.keyboard.press('Enter')
             assert t.locator('.found li').all_inner_texts()[1].endswith('0곳') and '어느 AI도 말하지 않았' in t.inner_text('.found') and t.locator('.found ol .lamps .on').count()==1
             assert t.inner_text('.special h3').replace('\n',' ')=='‘정주영’, 2주째 어디에도 없다' and '출처: GenRank.com' in t.inner_text('.special')
@@ -44,6 +51,16 @@ try:
             t.evaluate("navigator.clipboard.writeText=()=>Promise.reject();document.execCommand=()=>false")
             go('try-세종대왕');go('line-0');t.wait_for_timeout(60);assert '복사가 막혀' in t.inner_text('.said')
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            t.clock.set_fixed_time('2027-01-04T12:00:00+09:00');t.reload()
+            assert '다음 측정은 1월 3일' not in t.inner_text('.notebook') and '다음 신문은 1월 3일' not in t.inner_text('.rub-paper')
+            t.locator('.rub-gap').nth(3).click();t.locator('.cover-call .gold').click()
+            go('x-A');go('x-C');go('extra-print')
+            summary=t.inner_text('.extra .byline')
+            assert '12월 27일' in summary and '5명 중 내 호외에 남은 3명' in summary and '찰스 다윈' in summary and '나폴레옹' not in summary,summary
+            go('extra-cite');text=t.evaluate('navigator.clipboard.readText()')
+            assert summary in text.replace('\r\n','\n') and '2026-12-20' in text and 'GenRank.com' in text,text
+            with t.expect_download() as d:go('extra-save')
+            assert Path(d.value.path()).stat().st_size>20000
             # 배포 주소에서는 도전장이 같은 원고와 친구의 결과를 연다
             for _ in range(20):
                 try:t.goto(f'http://127.0.0.1:{PORT}/?extra=2026-12-27~science-best-general&p=BD');break

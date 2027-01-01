@@ -11,6 +11,7 @@ test('저장해 둔 아홉 판에서 몇 곳이 말했느냐에 따라 다음 �
   const life=lifeOf(boards.map(leafOf))
   assert.deepEqual(life.next,{1:[16,25],2:[2,10],3:[0,4],4:[0,23]})
   assert.deepEqual([life.papers,life.answers,life.questions,life.weeks],[9,54,4,3])
+  assert.deepEqual(life.comparison,{questions:3,pairs:5,observations:62,uniqueOne:20})
   // 한 곳만 말한 경우를 하나도 빼지 않고 적는다
   assert.equal(life.cases.length,25);assert.equal(life.cases.filter(x=>x.gone).length,16)
   const darwin=life.cases.find(x=>x.name==='찰스 다윈')
@@ -18,7 +19,7 @@ test('저장해 둔 아홉 판에서 몇 곳이 말했느냐에 따라 다음 �
   // 주마다 따로 센 수를 더하면 전체와 같고, 혼자 말한 이름을 AI마다 더해도 같다
   const sum=(list,key)=>list.reduce(([a,b],x)=>[a+x[key][0],b+x[key][1]],[0,0])
   assert.deepEqual(life.steps.map(x=>x.week+'→'+x.to),['2026-12-13→2026-12-20','2026-12-20→2026-12-27']);assert.deepEqual([sum(life.steps,'one'),sum(life.steps,'many')],[life.next[1],life.next[4]])
-  assert.deepEqual([life.spread,life.alone.ChatGPT,life.alone.Gemini],[{names:117,one:50,all:18},[0,33],[13,68]]);assert.equal(Object.values(life.alone).reduce((n,x)=>n+x[0],0),life.spread.one)
+  assert.deepEqual([life.spread,life.alone.ChatGPT,life.alone.Gemini],[{names:117,unique:69,one:50,all:18},[0,33],[13,68]]);assert.equal(Object.values(life.alone).reduce((n,x)=>n+x[0],0),life.spread.one)
   // 사라진 뒤 한 주를 더 잰 이름만 돌아왔는지 말할 수 있다
   const later=life.cases.filter(x=>x.back!==null);assert.ok(later.length&&later.every(x=>x.gone));assert.equal(life.cases.find(x=>x.name==='정주영').back,false);assert.equal(life.cases.find(x=>x.name==='박정희 전 대통령').back,true)
 })
@@ -26,6 +27,8 @@ test('같은 주 같은 질문은 한 번만 세고, 한 주가 비면 잇지 �
   const leaf=(week,names)=>({slug:'q',question:'q',category:'c',week,names:Object.fromEntries(names.map(([n,by])=>[n,[n,by]]))})
   const life=lifeOf([leaf('2027-01-03',[['가',1],['나',63]]),leaf('2027-01-03',[['가',1],['나',63]]),leaf('2027-01-10',[['나',63]]),leaf('2027-01-24',[['다',1]])])
   assert.deepEqual([life.papers,life.next[1],life.next[4]],[3,[1,1],[0,1]])
+  assert.deepEqual(life.comparison,{questions:1,pairs:1,observations:2,uniqueOne:1})
+  assert.deepEqual([life.spread.names,life.spread.unique],[4,3])
 })
 test('지난 주를 받을 때는 있는 것을 건너뛰고, 한도에서 멈추고, 실패한 질문만 빼고 이어 간다',async()=>{
   const asked=[],kept=[],answer=(slug,week)=>({...structuredClone(boards.find(b=>b.slug==='historical-best-general')),slug,week})

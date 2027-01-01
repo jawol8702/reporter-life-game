@@ -4,37 +4,50 @@ import { leafOf, lifeOf } from '../src/life.mjs'
 
 const load = path => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
 export const savedLife = () => lifeOf([...load('data/history.json'), ...load('data/snapshot.json').map(leafOf)])
-const share = ([n, all]) => all ? Math.round(n / all * 100) : 0
+const share = ([n, all]) => Math.round(n / all * 100)
 const num = n => n.toLocaleString('ko-KR')
 const times = ([n, all]) => `${num(all)}번 중 ${num(n)}번`
+const rate = (row, mark = '') => row[1] ? `${mark}${share(row)}%${mark} (${times(row)})` : '표본 없음'
 
 // 혼자 말한 이름이 많이 사라진 AI와 적게 사라진 AI. 다섯 번 넘게 센 AI끼리만 견주고, 차이가 15%p가 안 되면 갈렸다고 말하지 않는다.
 function whoAlone(life, mark = '') {
   const gone = {}
   for (const x of life.cases) { const row = gone[x.by] ??= [0, 0]; row[1]++; if (x.gone) row[0]++ }
   const rows = Object.entries(gone).filter(x => x[1][1] > 5).sort((a, b) => share(b[1]) - share(a[1]))
-  const [most, least] = [rows[0], rows.at(-1)], say = ([by, n]) => `${by}만 말한 이름은 ${share(n)}%(${times(n)})`
-  return rows.length < 2 || share(most[1]) - share(least[1]) < 15 ? '' : `${mark}누가 혼자 말했느냐도 갈랐습니다.${mark} ${say(most)}, ${say(least)}가 사라졌습니다.`
+  const [most, least] = [rows[0], rows.at(-1)], say = ([by, n]) => `${by}만 말한 경우 ${rate(n)}`
+  return rows.length < 2 || share(most[1]) - share(least[1]) < 15 ? '' : `${mark}한 곳만 말한 경우를 서비스별로 나눴습니다.${mark} 다음 주에 사라진 비율은 ${say(most)}, ${say(least)}였습니다.`
 }
-const back = life => { const later = life.cases.filter(x => x.back !== null); return [later.length, later.filter(x => x.back).length] }
+function back(life) {
+  const later = life.cases.filter(x => x.back !== null)
+  return later.length ? `한 곳만 말하고 다음 주에 사라진 뒤 한 주 더 잰 ${num(later.length)}건 가운데 ${num(later.filter(x => x.back).length)}건은 다시 나왔습니다.` : ''
+}
 
 export function factsBlock(life) {
-  const who = whoAlone(life, '**'), [later, returned] = back(life), alone = Object.entries(life.alone).sort((a, b) => share(a[1]) - share(b[1])), [quiet, loud] = [alone[0], alone.at(-1)]
-  const row = (name, n, strong) => `| ${name} | ${strong ? `**${share(life.next[n])}%**` : share(life.next[n]) + '%'} (${times(life.next[n])}) |`
-  return `**몇 곳이 말했느냐에 따라 다음 주가 갈립니다.** 질문 ${life.questions}개를 ${life.weeks}주에 걸쳐 물은 답 ${num(life.answers)}건에서 잇단 두 주를 견주었고, 한 곳만 말한 ${num(life.cases.length)}번은 [하나도 빼지 않고 모두 적었습니다](https://jawol8702.github.io/reporter-life-game/life/).
+  const { comparison, spread } = life
+  const alone = Object.entries(life.alone).filter(([, counts]) => counts[1]).sort((a, b) => share(a[1]) - share(b[1]))
+  const [quiet, loud] = [alone[0], alone.at(-1)]
+  const row = (name, n, mark) => `| ${name} | ${rate(life.next[n], mark)} |`
+  const details = [
+    life.cases.length && `[한 곳만 말한 ${num(life.cases.length)}건](https://jawol8702.github.io/reporter-life-game/life/)을 원본 주소로 구분하면 서로 다른 이름은 ${num(comparison.uniqueOne)}개입니다.`,
+    whoAlone(life, '**'), back(life),
+    spread.names && `전체 ${num(spread.names)}건 중 한 곳만 말한 경우는 ${num(spread.one)}건(${share([spread.one, spread.names])}%), 여섯 곳이 모두 말한 경우는 ${num(spread.all)}건(${share([spread.all, spread.names])}%)입니다.`,
+    alone.length > 1 && `${quiet[0]}가 말한 ${num(quiet[1][1])}건 중 다른 곳이 말하지 않은 경우는 ${num(quiet[1][0])}건, ${loud[0]}는 ${num(loud[1][1])}건 중 ${num(loud[1][0])}건입니다.`
+  ]
+  return `질문 ${life.questions}개를 ${life.weeks}주에 걸쳐 물은 답 ${num(life.answers)}건에서 원본 주소가 서로 다른 이름 ${num(spread.unique)}개를 찾았습니다. 같은 이름도 질문이나 측정 주가 다르면 따로 세어 누적 ${num(spread.names)}건입니다.
+
+**다음 주에도 같은 이름이 나왔을까요?** 연속으로 두 주 이상 측정한 질문 ${num(comparison.questions)}개에서 잇단 두 주 ${num(comparison.pairs)}쌍을 견줬습니다. 앞 주에 나온 이름 ${num(comparison.observations)}건이 비교 대상입니다.
 
 | 그 주에 이름을 말한 AI | 다음 주에 여섯 곳 모두에서 사라짐 |
 |---|---|
-${[row('한 곳', 1, true), row('두 곳', 2), row('세 곳', 3), row('네 곳 이상', 4, true)].join('\n')}
+${[row('한 곳', 1, '**'), row('두 곳', 2), row('세 곳', 3), row('네 곳 이상', 4, '**')].join('\n')}
 
-${who && `- ${who}\n`}- **사라진 이름은 돌아오기도 합니다.** 사라진 뒤 한 주를 더 잰 이름 ${num(later)}개 가운데 ${num(returned)}개가 그다음 주에 돌아왔습니다.
-- **같은 질문에도 답이 갈립니다.** 나온 이름 ${num(life.spread.names)}개 가운데 ${num(life.spread.one)}개(${share([life.spread.one, life.spread.names])}%)는 한 곳만 말했고, 여섯 곳이 모두 말한 이름은 ${num(life.spread.all)}개(${share([life.spread.all, life.spread.names])}%)뿐입니다.
-- **혼자 말하는 버릇도 다릅니다.** ${quiet[0]}만 말한 이름은 ${num(quiet[1][1])}개 중 ${num(quiet[1][0])}개, ${loud[0]}만 말한 이름은 ${num(loud[1][1])}개 중 ${num(loud[1][0])}개였습니다.`
+${details.filter(Boolean).map(line => '- ' + line).join('\n')}`
 }
 // 제출문에 넣을 한 문단
 export function factsOf(life) {
-  const who = whoAlone(life), [later, returned] = back(life), three = [life.next[3][0] + life.next[4][0], life.next[3][1] + life.next[4][1]]
-  return `질문 ${life.questions}개를 ${life.weeks}주에 걸쳐 물은 답 ${num(life.answers)}건에서 셌습니다. AI 한 곳만 말한 이름은 다음 주에 ${share(life.next[1])}%가 사라졌습니다(${times(life.next[1])}). 두 곳은 ${share(life.next[2])}%(${times(life.next[2])}), 세 곳 이상은 ${share(three)}%(${times(three)})였습니다. ${who && who + ' '}사라진 뒤 한 주를 더 잰 이름 ${num(later)}개 가운데 ${num(returned)}개는 돌아왔습니다. 센 ${num(life.cases.length)}번은 /life/ 에 하나도 빼지 않고 적었습니다.`
+  const { next, comparison } = life, three = [next[3][0] + next[4][0], next[3][1] + next[4][1]]
+  return [`질문 ${num(comparison.questions)}개에서 잇단 두 주 ${num(comparison.pairs)}쌍을 견줘 이름 ${num(comparison.observations)}건을 추적했습니다. 다음 주에 사라진 비율은 AI 한 곳만 말한 경우 ${rate(next[1])}, 두 곳 ${rate(next[2])}, 세 곳 이상 ${rate(three)}입니다.`,
+    whoAlone(life), back(life), life.cases.length && `한 곳만 말한 ${num(life.cases.length)}건(원본 주소 ${num(comparison.uniqueOne)}개)은 /life/에 모두 적었습니다.`].filter(Boolean).join(' ')
 }
 
 if (import.meta.main) {

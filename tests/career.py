@@ -68,6 +68,7 @@ with sync_playwright() as p:
             if not i:shot('desk')
             go('print')
             assert t.locator('.newsstand').is_visible()
+            if not i:assert '9/13' in t.inner_text('.newsstand'),'실제 게재 인원은 조판과 같아야 한다'
             assert t.locator('.newsstand [aria-label="영향력"]').count()
             if width<=700:t.locator('.unfold summary').click()
             if i==1:assert '신사임당' in t.inner_text('.follow-cut')

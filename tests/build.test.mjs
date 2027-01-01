@@ -268,6 +268,9 @@ test('새 측정 주가 들어오면 첫 화면의 신문과 빈자리가 그 �
   const { build, save, html } = setup(t), snapshot = JSON.parse(readFileSync('data/snapshot.json', 'utf8'))
   save('snapshot', snapshot); build()
   assert.match(html('/'), /12월 27일, AI 서비스 여섯 곳에 “인류 역사상/)
+  save('live',snapshot.map(b=>b.week==='2026-12-20'?{...b,week:'2026-11-29'}:b));build()
+  assert.match(html('/'),/id="opening-note"/)
+  assert.doesNotMatch(html('/'),/다음 주에 0%가 사라졌다|일주일 뒤, \d+명 가운데/)
   // 다음 주에 공자가 사라지고 찰스 다윈이 돌아왔다면
   const last = snapshot.find(b => b.slug.startsWith('influential') && b.week === '2026-12-27'), darwin = snapshot.find(b => b.slug.startsWith('influential') && b.week === '2026-12-20').pages.flatMap(p => p.items).find(x => x.name === '찰스 다윈')
   const next = { ...structuredClone(last), week: '2027-01-03', revision: 'api-000000000001' }

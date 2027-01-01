@@ -124,7 +124,6 @@ const game = (i, offline = false) => {
 // 여러 주를 잰 질문에서 사라지고 돌아온 이름. 자바스크립트 없이도 읽히게 글로 적는다.
 const nameLinks = list => list.map(x => `<a href="${source}/e/${x.slug}">${esc(x.name)}</a>`).join(', ')
 const day = week => `${+week.slice(5, 7)}월 ${+week.slice(8)}일`
-const percent = ([gone, all]) => all ? Math.round(gone / all * 100) : 0
 function front(offline) {
   const one = life.next[1], many = life.next[4]
   if (offline) return `<h1>기자의 인생</h1><p>${esc(intro)}</p>${sourceLine(series[0])}`
@@ -134,8 +133,8 @@ function front(offline) {
     ${tornNote(frontPage(boards))}
     <form action="./"><label for="first-name">이름을 주면 1면으로 찍어 드려요. 내일 발표에 쓸 이름이라면, 오늘 밤 먼저 취재하세요.</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>인쇄</button></form>
     ${specials()}
-    <h2>한 곳만 말한 이름은 다음 주에 ${percent(one)}%가 사라졌다</h2>
-    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a>${life.cases.length ? `. <a href="/life/">센 ${one[1]}번을 모두 보기</a>` : ''}</p>
+    ${one[1] ? `<h2>한 곳만 말한 이름은 다음 주에 ${Math.round(one[0] / one[1] * 100)}%가 사라졌다</h2>
+    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번${many[1] ? `, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번` : ''} 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a>. <a href="/life/">센 ${one[1]}번을 모두 보기</a></p>` : ''}
     ${vanishNote(vanishStory(boards))}
     <h2>질문별 기록</h2><p>${once(b => [b.slug, b.question]).map(([k, q]) => `<a href="/q/${k}/">${esc(q)}</a>`).join(' · ')}</p>
     <h2>분야별 기록</h2><p>${once(b => [b.category, b.categoryName]).map(([k, q]) => `<a href="/c/${k}/">${esc(q)}</a>`).join(' · ')}</p>

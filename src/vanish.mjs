@@ -9,11 +9,13 @@ export function weeksOf(boards,slug){
   return [...byWeek.values()].sort((a,b)=>a.week<b.week?-1:1)
 }
 const itemsIn=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,x]))
+const consecutive=(a,b)=>Date.parse(b.week)-Date.parse(a.week)===7*864e5
 
 // by는 그 주에 이름을 말한 서비스 수. 한 곳만 부르던 이름이 빠진 것을 여섯 곳이 지운 것처럼 말하지 않기 위해 함께 보여 준다.
 export function vanishing(boards,slug){
-  const weeks=weeksOf(boards,slug)
-  if(weeks.length<2)return null
+  const measured=weeksOf(boards,slug),start=measured.findIndex((b,i)=>i>0&&consecutive(measured[i-1],b))
+  if(start<0)return null
+  const weeks=measured.slice(start-1)
   const sets=weeks.map(itemsIn),first=[...sets[0].values()]
   const names=first.map(x=>({slug:x.slug,name:printedName(x),seen:sets.map(s=>s.has(x.slug)),by:weeks.map(b=>b.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).length)}))
   const gone=names.filter(x=>!x.seen[1]),back=gone.filter(x=>x.seen.slice(2).some(Boolean))
@@ -32,17 +34,24 @@ export const inWords=n=>['','한','두','세','네','다섯','여섯','일곱','
 // 한 사람이 ‘김구’와 ‘김구 독립운동가’처럼 갈려 적힌 이름인지
 export const sameFace=(a,b)=>a===b||a.startsWith(b+' ')||b.startsWith(a+' ')
 
+// null은 비교할 자료가 없는 경우, 빈 배열은 모두 남은 경우다.
+export function goneBetween(before,now){
+  if(!now||now.slug!==before.slug||!consecutive(before,now))return null
+  const here=itemsIn(now),names=[...here.values()].map(printedName)
+  return [...itemsIn(before).values()].filter(x=>!here.has(x.slug)&&!names.some(n=>sameFace(printedName(x),n)))
+    .map(x=>({slug:x.slug,name:printedName(x),was:before.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).map(p=>p.service)}))
+}
+
 // 첫 화면의 신문. 가장 최근 주에 지난주 이름이 가장 많이 사라진 질문을 골라, 이번 주 이름은 찍고 사라진 이름에는 지난주에 말한 곳(was)을 남긴다.
 // 사라진 이름이 없는 주는 건너뛰어 거슬러 올라간다. 새 주가 들어오면 다시 계산된다.
 export function frontPage(boards){
   const pages=[...new Set(boards.map(b=>b.slug))].sort().flatMap(slug=>{
     const weeks=weeksOf(boards,slug)
     return weeks.slice(1).flatMap((now,i)=>{
-      const before=weeks[i],here=[...itemsIn(now).values()].map(x=>({slug:x.slug,name:printedName(x)}))
-      if(Date.parse(now.week)-Date.parse(before.week)!==7*864e5)return []
-      const gone=[...itemsIn(before).values()].map(x=>({slug:x.slug,name:printedName(x),was:before.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).map(p=>p.service)}))
-        .filter(x=>!here.some(y=>y.slug===x.slug||sameFace(x.name,y.name)))
-      return gone.length?[{slug,question:now.question,from:before.week,to:now.week,board:before,gone:gone.length,names:[...here,...gone].sort((a,b)=>a.name.localeCompare(b.name,'ko'))}]:[]
+      const before=weeks[i],gone=goneBetween(before,now)
+      if(!gone?.length)return []
+      const here=[...itemsIn(now).values()].map(x=>({slug:x.slug,name:printedName(x)}))
+      return [{slug,question:now.question,from:before.week,to:now.week,board:before,gone:gone.length,names:[...here,...gone].sort((a,b)=>a.name.localeCompare(b.name,'ko'))}]
     })
   })
   return pages.sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:b.gone-a.gone)[0]??null
@@ -85,6 +94,7 @@ export function lastingOdds(boards){
   for(const slug of new Set(boards.map(b=>b.slug))){
     const weeks=weeksOf(boards,slug)
     for(let i=0;i+1<weeks.length;i++){
+      if(!consecutive(weeks[i],weeks[i+1]))continue
       const next=itemsIn(weeks[i+1])
       for(const item of itemsIn(weeks[i]).keys()){
         const by=weeks[i].pages.filter(p=>p.items.some(y=>y.slug===item)).length,row=by===1?odds.one:by>=4?odds.many:null
@@ -97,7 +107,7 @@ export function lastingOdds(boards){
 // 같은 질문에서 마지막 주에 네 곳 이상이 말했고 한 주도 빠지지 않은 이름, 많이 말한 순
 export function steadyNames(boards,slug){
   const weeks=weeksOf(boards,slug),last=weeks.at(-1),by=(b,k)=>b.pages.filter(p=>p.items.some(y=>y.slug===k)).length
-  return last?[...itemsIn(last)].map(([k,x])=>({item:k,name:printedName(x),by:by(last,k)})).filter(x=>x.by>=4&&weeks.every(b=>by(b,x.item))).sort((a,b)=>b.by-a.by):[]
+  return weeks.length>1?[...itemsIn(last)].map(([k,x])=>({item:k,name:printedName(x),by:by(last,k)})).filter(x=>x.by>=4&&weeks.every(b=>by(b,x.item))).sort((a,b)=>b.by-a.by):[]
 }
 
 // 주마다 말한 곳의 수를 한 줄 기사 제목으로. 조사를 틀리지 않게 이름 뒤에서 끊는다.

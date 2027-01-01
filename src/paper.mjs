@@ -3,8 +3,8 @@ export function paperImage({date,headline,question,names=[],missing=[],rows,body
   const c=document.createElement('canvas');c.width=1080;c.height=1350
   const g=c.getContext('2d'),W=c.width,pad=70,sans='Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
   g.fillStyle='#e1dfd3';g.fillRect(0,0,W,c.height)
-  const wrap=(text,font,x,y,width,line)=>{g.font=font;let row=''
-    for(const word of text.split(' ')){if(row&&g.measureText(row+' '+word).width>width){g.fillText(row,x,y);y+=line;row=word}else row=row?row+' '+word:word}
+  const wrap=(text,font,x,y,width,line,split=' ')=>{g.font=font;let row=''
+    for(const word of text.split(split)){if(row&&g.measureText(row+' '+word).width>width){g.fillText(row,x,y);y+=line;row=word}else row=row?row+' '+word:word}
     g.fillText(row,x,y);return y+line}
   g.fillStyle='#1e1d1b';g.font=`900 104px ${serif}`;g.fillText('한빛일보',pad-6,150)
   g.fillStyle='#9e2633';g.font=`800 34px ${sans}`;g.textAlign='right';g.fillText(date,W-pad,146);g.textAlign='left'
@@ -18,8 +18,15 @@ export function paperImage({date,headline,question,names=[],missing=[],rows,body
       g.fillStyle=by?'#24504a':'#9e2633';g.font=`900 48px ${sans}`;g.fillText(by+'곳',pad+800,y+46);y+=138}
     g.fillStyle='#1e1d1b';wrap(body,`600 37px ${sans}`,pad,y+70,W-2*pad,58)
   }else{
+  if(body){
+    const [comparison,kept]=body.split('\n')
+    g.fillStyle='#9e2633';g.fillRect(pad,y-38,W-2*pad,2)
+    y=wrap(comparison,`800 35px "Gothic A1",${sans}`,pad,y+10,W-2*pad,55)
+    g.fillStyle='#1e1d1b'
+    if(kept)y=wrap(kept,'42px "Song Myung",Batang,serif',pad,y,W-2*pad,52,/(?<=,) /)
+  }
   // 사람 그림: 실은 만큼 채운다. 이름이 적으면 활자를 키워 지면을 채운다.
-  const all=names.length+missing.length,few=all<=13,size=few?46:34,tall=few?78:58,step=Math.min(66,(W-2*pad)/all)
+  const all=names.length+missing.length,few=all<=(body?11:13),size=few?46:34,tall=few?78:58,step=Math.min(66,(W-2*pad)/all)
   for(let i=0;i<all;i++){const x=pad+i*step+step*.42,on=i<names.length;g.globalAlpha=on?1:.22;g.fillStyle='#24504a';g.beginPath();g.arc(x,y+14,step*.17,0,7);g.fill();g.beginPath();g.arc(x,y+58,step*.31,Math.PI,0);g.fill()}
   g.globalAlpha=1;y+=96
   const chips=(list,style)=>{let x=pad;g.font=`700 ${size}px ${sans}`

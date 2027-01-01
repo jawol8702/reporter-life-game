@@ -33,7 +33,14 @@ with sync_playwright() as p:
     assert '사실만' in note()
     go('C');go('D');go('type');assert '정기구독' in note()
     go('lens');assert '빠진 이름' in note();t.screenshot(path=out/'style-note-390.png')
-    t.evaluate("location.hash='?puzzle'");t.wait_for_timeout(900);left=made();t.wait_for_timeout(2500);assert made()==left,'퍼즐로 나가면 음악이 멈춘다'
+    # 새 조합의 시계 소리가 예약된 300ms 안에 퍼즐로 나간다.
+    t.evaluate("""() => {
+        document.querySelector('#career [data-job="A"]').click()
+        location.hash='?puzzle'
+    }""")
+    t.locator('.game-launch').wait_for()
+    left=made();t.wait_for_timeout(3500)
+    assert made()==left,'뒤늦은 시계 소리로 퍼즐에서 음악이 다시 시작되지 않는다'
     for mood,bars in (('desk',16),('night',8),('end',8)):
         r=t.evaluate(RENDER,[mood,bars])
         assert .05<r['peak']<.6 and .01<r['rms']<.12,(mood,r['peak'],r['rms'])

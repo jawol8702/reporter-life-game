@@ -96,6 +96,12 @@ with sync_playwright() as p:
             for k in (0,1):assert sum(num(x.split()[-1]) for x in t.locator('.because').nth(k).locator('.bit').all_inner_texts())==num(t.locator('.res strong').nth(k).inner_text()),(where,k)
             print(width,f'제{issue}호 passed',flush=True)
             t.close()
+    # 탐사로 되살린 이름도 게재 인원에 들어간다.
+    t=browser.new_page(viewport={'width':320,'height':640},offline=True,reduced_motion='reduce')
+    t.goto(Path('기자의 인생.html').resolve().as_uri())
+    for k in ['phone','answer','E','F','lens','print']:t.locator(f'#career [data-job="{k}"]:visible').first.click()
+    assert '실은 이름 7/13 (탐사 1명 포함)' in t.inner_text('.newsstand')
+    t.close()
     # 새로고침하거나 표지에 다녀와도 마감 시각은 그대로고, 인쇄하면 다음 호가 새로 시작한다.
     t=browser.new_page(viewport={'width':390,'height':844},offline=True,reduced_motion='reduce')
     t.goto(Path('기자의 인생.html').resolve().as_uri())

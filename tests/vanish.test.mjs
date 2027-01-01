@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {frontPage,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {frontPage,goneBetween,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -72,6 +72,21 @@ test('README에 적은 수는 저장해 둔 원고를 다시 센 값과 같다',
 
 // ---- 첫 화면의 신문: 이번 주에 찍힌 이름과, 지난주에만 있던 빈자리
 const paperBoard=(slug,week,...pages)=>({slug,week,question:slug+'?',revision:'api-'+slug+week,pages:pages.map((names,i)=>({letter:'ABCDEF'[i],service:'AI'+(i+1),items:names.map(n=>({id:n,slug:n.replaceAll(' ','-'),name:n}))}))})
+test('호외와 표지는 같은 질문의 정확히 다음 주만 비교하고 한 이름은 한 번만 센다',()=>{
+  const b=paperBoard('q','2027-01-03',['김구','안중근'],['안중근'])
+  const next=paperBoard('q','2027-01-10',['김구 독립운동가'])
+  assert.deepEqual(goneBetween(b,next).map(x=>[x.name,x.was]),[['안중근',['AI1','AI2']]])
+  assert.deepEqual(goneBetween(b,{...b,week:next.week}),[])
+  for(const other of [undefined,{...next,slug:'other'},{...next,week:'2027-01-17'}])assert.equal(goneBetween(b,other),null)
+})
+test('한 번 잰 이름은 꾸준하다고 하지 않고 건너뛴 주로 다음 주 비율을 만들지 않는다',()=>{
+  assert.deepEqual(steadyNames(boards,'arts-best-general'),[])
+  const gap=boards.filter(b=>b.week!=='2026-12-20')
+  assert.deepEqual(lastingOdds(gap),{one:[0,0],many:[0,0]})
+  assert.equal(vanishStory(gap),null)
+  const shifted=boards.map(b=>b.week==='2026-12-13'?{...b,week:'2026-12-06'}:b)
+  assert.deepEqual(vanishing(shifted,'historical-best-general').weeks,['2026-12-20','2026-12-27'])
+})
 test('첫 화면은 가장 최근 주에 이름이 가장 많이 사라진 질문을 신문으로 고른다',()=>{
   const p=frontPage(boards)
   assert.equal(p.slug,'influential-figures-human-history-ko')

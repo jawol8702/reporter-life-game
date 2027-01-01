@@ -29,7 +29,8 @@ try:
     with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome');errors=[]
         def visit(width,height,address=url,**kind):
-            t=browser.new_context(viewport={'width':width,'height':height},**kind).new_page();t.set_default_timeout(5000);t.on('pageerror',lambda e:errors.append(str(e)));t.goto(address);return t
+            t=browser.new_context(viewport={'width':width,'height':height},**kind).new_page();t.set_default_timeout(5000);t.on('pageerror',lambda e:errors.append(str(e)))
+            t.clock.set_fixed_time('2027-01-01T12:00:00+09:00');t.goto(address);return t
 
         # 휴대폰: 열자마자 첫 빈자리만 반쯤 드러나 있고, 신문 전체가 한눈에 보인다
         t=visit(390,844,has_touch=True,is_mobile=True);t.wait_for_timeout(1500)
@@ -61,9 +62,18 @@ try:
         gap(t,'카를 마르크스').tap();t.wait_for_timeout(1500)
         odds=t.evaluate("()=>LIFE.next[1][1].toLocaleString('ko-KR')+'번중'+LIFE.next[1][0].toLocaleString('ko-KR')+'번사라졌다'");say=t.inner_text('.cover-call');assert t.locator('.rub-gap.found').count()==5 and odds in say.replace(' ','').replace('\xa0','') and '한 곳만' in say,say
         # 찾은 이름을 다시 누르면 그 이름으로 바뀌고, 그 이름이 걸린 한 판과 본게임으로 이어진다
+        assert 'Claude 1곳' in say and '27일 0곳' in say and '전체' in say,say
+        gap(t,'나폴레옹').tap();assert 'Gemini 1곳' in t.inner_text('.cover-call')
         gap(t,'찰스 다윈').tap();assert button(t)[0]=='찰스 다윈 다시 싣기';t.locator('.cover-call .gold').click()
         assert '찰스 다윈' in t.inner_text('.extra h2') and '인류 역사상' in t.inner_text('.extra') and t.locator('.extra .want').count()==1
-        go(t,'x-C');go(t,'x-D');go(t,'extra-print');assert '실었다' in t.inner_text('.extra.done');go(t,'phone');assert t.locator('.call-scene').count()
+        color=t.locator('.extra .want').evaluate('e=>getComputedStyle(e).backgroundColor')
+        go(t,'x-C');assert t.locator('.extra .want').evaluate('e=>getComputedStyle(e).backgroundColor')==color
+        go(t,'x-D');assert not t.locator('.extra .byline').count()
+        go(t,'extra-print');assert '실었다' in t.inner_text('.extra.done')
+        report=t.inner_text('.extra .byline')
+        assert '5명 중 내 호외에 남은 5명' in report and all(name in report for name in GAPS),report
+        assert t.locator('.extra .gold').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
+        go(t,'phone');assert t.locator('.call-scene').count()
         # 시작한 인생이 있으면 이어하기가 첫 화면에 보인다
         go(t,'exit');cont=t.locator('.cover-call [data-job="phone"]');assert '내 인생 이어하기' in cont.inner_text() and cont.bounding_box()['y']+44<=844
         t.close();print('휴대폰 손가락 passed',flush=True)
@@ -75,8 +85,25 @@ try:
         t=visit(320,640,has_touch=True,is_mobile=True);t.wait_for_timeout(300);assert gap(t,'나폴레옹').bounding_box()['y']+44<=640 and t.evaluate('document.documentElement.scrollWidth<=innerWidth')
         gap(t,'나폴레옹').tap();t.wait_for_timeout(1400);name,bottom=button(t);assert name=='나폴레옹 다시 싣기' and bottom<=640 and 'Gemini 1곳' in t.inner_text('.cover-call'),(name,bottom)
         # 창 폭이 바뀌어도 찾은 이름은 남는다
-        t.set_viewport_size({'width':390,'height':700});t.wait_for_timeout(200);assert t.locator('.rub-gap.found').count()==1 and t.evaluate(INK,0)>.4;t.close()
+        t.set_viewport_size({'width':390,'height':700});t.wait_for_timeout(200);assert t.locator('.rub-gap.found').count()==1 and t.evaluate(INK,0)>.4
+        t.set_viewport_size({'width':320,'height':640});t.locator('.cover-call .gold').click()
+        go(t,'x-E');go(t,'x-F');go(t,'extra-print')
+        assert '놓쳤다' in t.inner_text('.extra.done') and '5명 중 내 호외에 남은 0명' in t.inner_text('.extra .byline')
+        assert t.locator('.extra .dateline a').evaluate('e=>e.getClientRects().length===1'),'출처와 측정일은 한 줄로 읽힌다'
+        assert t.locator('.extra .gold').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
+        t.evaluate('scrollTo(0,200)');go(t,'extra-again');assert t.evaluate('scrollY')==0
+        t.close()
         print('작은 화면 passed',flush=True)
+
+        # 전화가 떠도 키보드로 다음 빈자리를 고르는 동안 초점이 가려지지 않는다.
+        t=visit(320,640,reduced_motion='reduce')
+        for name in GAPS:
+            gap(t,name).press('Enter')
+            assert t.evaluate("""() => {
+              const b=document.activeElement.getBoundingClientRect()
+              return b.top>=0 && b.bottom<=document.querySelector('.cover-call').getBoundingClientRect().top
+            }"""),name
+        t.close()
 
         # 넓은 화면: 마우스로 문지르고, Enter로도 드러난다
         t=visit(1280,800);t.wait_for_timeout(300);path=rows(gap(t,'카를 마르크스').bounding_box());t.mouse.move(*path[0]);t.mouse.down()
