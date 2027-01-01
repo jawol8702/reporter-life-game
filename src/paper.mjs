@@ -1,5 +1,5 @@
 // 내가 낸 1면을 1080×1350 그림으로 그린다. 글꼴은 화면에서 쓰는 것을 그대로 쓴다.
-export function paperImage({date,headline,question,names=[],missing=[],rows,body='',note,serif='serif'}){
+export function paperImage({date,headline,question,names=[],missing=[],rows,body='',edition,prediction,note,serif='serif'}){
   const c=document.createElement('canvas');c.width=1080;c.height=1350
   const g=c.getContext('2d'),W=c.width,pad=70,sans='Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
   g.fillStyle='#e1dfd3';g.fillRect(0,0,W,c.height)
@@ -18,28 +18,47 @@ export function paperImage({date,headline,question,names=[],missing=[],rows,body
       g.fillStyle=by?'#24504a':'#9e2633';g.font=`900 48px ${sans}`;g.fillText(by+'곳',pad+800,y+46);y+=138}
     g.fillStyle='#1e1d1b';wrap(body,`600 37px ${sans}`,pad,y+70,W-2*pad,58)
   }else{
-  if(body){
-    const [comparison,kept]=body.split('\n')
-    g.fillStyle='#9e2633';g.fillRect(pad,y-38,W-2*pad,2)
-    y=wrap(comparison,`800 35px "Gothic A1",${sans}`,pad,y+10,W-2*pad,55)
-    g.fillStyle='#1e1d1b'
-    if(kept)y=wrap(kept,'42px "Song Myung",Batang,serif',pad,y,W-2*pad,52,/(?<=,) /)
+  const other=edition?.other,compare=other&&edition.gone>0
+  if(other){
+    const {mine,otherLabel}=edition
+    g.fillStyle='#24504a'
+    y=wrap(`내 호외 ${mine.pair} ${mine.total}명　${otherLabel} ${other.pair} ${other.total}명`,`800 36px "Gothic A1",${sans}`,pad,y,W-2*pad,54)
   }
-  // 사람 그림: 실은 만큼 채운다. 이름이 적으면 활자를 키워 지면을 채운다.
-  const all=names.length+missing.length,few=all<=(body?11:13),size=few?46:34,tall=few?78:58,step=Math.min(66,(W-2*pad)/all)
-  for(let i=0;i<all;i++){const x=pad+i*step+step*.42,on=i<names.length;g.globalAlpha=on?1:.22;g.fillStyle='#24504a';g.beginPath();g.arc(x,y+14,step*.17,0,7);g.fill();g.beginPath();g.arc(x,y+58,step*.31,Math.PI,0);g.fill()}
-  g.globalAlpha=1;y+=96
+  if(body){
+    g.fillStyle='#9e2633';g.fillRect(pad,y-38,W-2*pad,2);y+=10
+    const report=(comparison,kept)=>{
+      g.fillStyle='#9e2633';y=wrap(comparison,`800 35px "Gothic A1",${sans}`,pad,y,W-2*pad,compare?51:55)
+      g.fillStyle='#1e1d1b'
+      if(kept)y=wrap(kept,'42px "Song Myung",Batang,serif',pad,y,W-2*pad,52,/(?<=,) /)
+    }
+    report(...body.split('\n'))
+    if(compare)report(`${edition.otherLabel} ${other.pair}에 남은 ${other.names.length}명`,other.names.join(', '))
+  }
+  // 두 호외를 나란히 실을 때는 사람 그림 자리에 두 명단을 싣는다.
+  const all=names.length+missing.length,few=all<=(body?11:13),size=few?46:34
+  const [tall,inset,gapX,gapY]=compare?[few?72:52,16,10,10]:[few?78:58,20,14,15]
+  if(compare)y+=12
+  else{
+    const step=Math.min(66,(W-2*pad)/all)
+    for(let i=0;i<all;i++){const x=pad+i*step+step*.42,on=i<names.length;g.globalAlpha=on?1:.22;g.fillStyle='#24504a';g.beginPath();g.arc(x,y+14,step*.17,0,7);g.fill();g.beginPath();g.arc(x,y+58,step*.31,Math.PI,0);g.fill()}
+    g.globalAlpha=1;y+=96
+  }
   const chips=(list,style)=>{let x=pad;g.font=`700 ${size}px ${sans}`
-    for(const n of list){const w=g.measureText(n).width+40;if(x+w>W-pad){x=pad;y+=tall+15}
+    for(const n of list){const w=g.measureText(n).width+2*inset;if(x+w>W-pad){x=pad;y+=tall+gapY}
       if(y>1210-tall){g.fillStyle='#535047';g.fillText('…',x,y+tall*.65);break}
       g.setLineDash(style==='out'?[8,8]:[]);g.lineWidth=3;g.strokeStyle=style==='out'?'#7c796a':'#24504a';g.fillStyle=style==='out'?'#e1dfd3':'#f0efeb'
-      g.fillRect(x,y,w,tall);g.strokeRect(x,y,w,tall);g.fillStyle=style==='out'?'#5f5d53':'#132827';g.fillText(n,x+20,y+tall*.7);x+=w+14}
+      g.fillRect(x,y,w,tall);g.strokeRect(x,y,w,tall);g.fillStyle=style==='out'?'#5f5d53':'#132827';g.fillText(n,x+inset,y+tall*.7);x+=w+gapX}
     g.setLineDash([]);y+=tall+36}
   chips(names,'in')
-  if(missing.length){g.fillStyle='#9e2633';g.font=`800 32px ${sans}`;g.fillText('빠진 이름 '+missing.length,pad,y+20);y+=44;chips(missing,'out')}
+  if(missing.length){g.fillStyle='#9e2633';g.font=`800 32px ${sans}`;g.fillText((edition?'내가 뺀 이름 ':'빠진 이름 ')+missing.length,pad,y+20);y+=44;chips(missing,'out')}
   }
-  g.fillStyle='#132827';g.fillRect(0,1228,W,122);g.fillStyle='#f2c16e';g.font=`800 36px ${sans}`;g.fillText(note,pad,1282)
-  g.fillStyle='#e8e6da';g.font=`600 28px ${sans}`;g.fillText('기자의 인생 · 출처: GenRank.com',pad,1324)
+  g.fillStyle='#132827';g.fillRect(0,1228,W,122);g.fillStyle='#f2c16e'
+  if(prediction){
+    const {name,service,guess,services,correct}=prediction
+    g.font=`800 32px ${sans}`;g.fillText(`${name} (${service})　내 예상 ${guess}`,pad,1264,W-2*pad)
+    g.fillStyle='#f0efeb';g.fillText(`${edition.nextDay} 실제 ${services.join(', ')||'0곳'}　${correct?'맞혔다':'빗나갔다'}`,pad,1302,W-2*pad)
+  }else{g.font=`800 36px ${sans}`;g.fillText(note,pad,1282)}
+  g.fillStyle='#e8e6da';g.font=`600 28px ${sans}`;g.fillText('기자의 인생 · 출처: GenRank.com',pad,prediction?1337:1324)
   return c
 }
 

@@ -11,6 +11,15 @@ export function weeksOf(boards,slug){
 const itemsIn=b=>new Map(b.pages.flatMap(p=>p.items).map(x=>[x.slug,x]))
 const consecutive=(a,b)=>Date.parse(b.week)-Date.parse(a.week)===7*864e5
 
+export function pastEditions(boards){
+  const pairs=[]
+  for(const slug of [...new Set(boards.map(b=>b.slug))].sort()){
+    const weeks=weeksOf(boards,slug)
+    for(let i=1;i<weeks.length;i++)if(consecutive(weeks[i-1],weeks[i]))pairs.push([weeks[i-1],weeks[i]])
+  }
+  return pairs.sort(([a],[b])=>b.week.localeCompare(a.week))
+}
+
 // by는 그 주에 이름을 말한 서비스 수. 한 곳만 부르던 이름이 빠진 것을 여섯 곳이 지운 것처럼 말하지 않기 위해 함께 보여 준다.
 export function vanishing(boards,slug){
   const measured=weeksOf(boards,slug),start=measured.findIndex((b,i)=>i>0&&consecutive(measured[i-1],b))
@@ -34,6 +43,19 @@ export const inWords=n=>['','한','두','세','네','다섯','여섯','일곱','
 // 한 사람이 ‘김구’와 ‘김구 독립운동가’처럼 갈려 적힌 이름인지
 export const sameFace=(a,b)=>a===b||a.startsWith(b+' ')||b.startsWith(a+' ')
 
+export function extraMentions(next,tip){
+  return next.pages.filter(p=>p.items.some(x=>x.slug===tip.slug||sameFace(printedName(x),tip.name))).map(p=>p.service)
+}
+
+// 다음 주 결과를 보지 않고 원고 순서대로 한 곳만 언급한 첫 이름을 고른다.
+export function extraTip(before){
+  for(const x of itemsIn(before).values()){
+    const tip={slug:x.slug,name:printedName(x)},by=extraMentions(before,tip)
+    if(by.length===1)return {...tip,service:by[0]}
+  }
+  return null
+}
+
 // null은 비교할 자료가 없는 경우, 빈 배열은 모두 남은 경우다.
 export function goneBetween(before,now){
   if(!now||now.slug!==before.slug||!consecutive(before,now))return null
@@ -42,17 +64,43 @@ export function goneBetween(before,now){
     .map(x=>({slug:x.slug,name:printedName(x),was:before.pages.filter(p=>p.items.some(y=>y.slug===x.slug)).map(p=>p.service)}))
 }
 
+export function tally(b,pair){
+  const m=new Map()
+  for(const p of b.pages)for(const x of p.items)if(!m.has(x.slug))m.set(x.slug,printedName(x))
+  const on=new Set(b.pages.filter(p=>pair.includes(p.letter)).flatMap(p=>p.items.map(x=>x.slug)))
+  return {kept:[...m].filter(([k])=>on.has(k)),missing:[...m].filter(([k])=>!on.has(k)),total:m.size}
+}
+
+export function compareEditions(b,next,pick,rival){
+  const gone=goneBetween(b,next)
+  function edition(choice){
+    const pair=[...choice.toUpperCase()].sort().join(''),{kept}=tally(b,pair)
+    const names=(gone??[]).filter(x=>kept.some(([slug])=>slug===x.slug)).map(x=>x.name)
+    return {pair,total:kept.length,names}
+  }
+  const mine=edition(pick)
+  let other=rival?edition(rival):null
+  if(!rival&&gone?.length){
+    let best=0
+    for(const pair of Object.keys(solve(b).scores).sort()){
+      const candidate=edition(pair)
+      if(candidate.total!==mine.total)continue
+      const diff=mine.names.filter(n=>!candidate.names.includes(n)).length+
+        candidate.names.filter(n=>!mine.names.includes(n)).length
+      if(diff>best){other=candidate;best=diff}
+    }
+  }
+  return {mine,other,gone:gone?.length??null}
+}
+
 // 첫 화면의 신문. 가장 최근 주에 지난주 이름이 가장 많이 사라진 질문을 골라, 이번 주 이름은 찍고 사라진 이름에는 지난주에 말한 곳(was)을 남긴다.
 // 사라진 이름이 없는 주는 건너뛰어 거슬러 올라간다. 새 주가 들어오면 다시 계산된다.
 export function frontPage(boards){
-  const pages=[...new Set(boards.map(b=>b.slug))].sort().flatMap(slug=>{
-    const weeks=weeksOf(boards,slug)
-    return weeks.slice(1).flatMap((now,i)=>{
-      const before=weeks[i],gone=goneBetween(before,now)
-      if(!gone?.length)return []
-      const here=[...itemsIn(now).values()].map(x=>({slug:x.slug,name:printedName(x)}))
-      return [{slug,question:now.question,from:before.week,to:now.week,board:before,gone:gone.length,names:[...here,...gone].sort((a,b)=>a.name.localeCompare(b.name,'ko'))}]
-    })
+  const pages=pastEditions(boards).flatMap(([before,now])=>{
+    const gone=goneBetween(before,now)
+    if(!gone.length)return []
+    const here=[...itemsIn(now).values()].map(x=>({slug:x.slug,name:printedName(x)}))
+    return [{slug:now.slug,question:now.question,from:before.week,to:now.week,board:before,gone:gone.length,names:[...here,...gone].sort((a,b)=>a.name.localeCompare(b.name,'ko'))}]
   })
   return pages.sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:b.gone-a.gone)[0]??null
 }

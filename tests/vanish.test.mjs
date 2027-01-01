@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {frontPage,goneBetween,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,extraBoard,weeksOf} from '../src/vanish.mjs'
+import {frontPage,goneBetween,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,
+  extraBoard,weeksOf,pastEditions,extraTip,extraMentions,tally,compareEditions} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
 const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
 
@@ -72,6 +73,61 @@ test('README에 적은 수는 저장해 둔 원고를 다시 센 값과 같다',
 
 // ---- 첫 화면의 신문: 이번 주에 찍힌 이름과, 지난주에만 있던 빈자리
 const paperBoard=(slug,week,...pages)=>({slug,week,question:slug+'?',revision:'api-'+slug+week,pages:pages.map((names,i)=>({letter:'ABCDEF'[i],service:'AI'+(i+1),items:names.map(n=>({id:n,slug:n.replaceAll(' ','-'),name:n}))}))})
+test('지난 호는 같은 질문을 7일 간격으로 잰 최신 판본끼리 최근 순으로 짝짓는다',()=>{
+  const a=paperBoard('q','2027-01-03',['가']),b=paperBoard('q','2027-01-10',['나'])
+  const fix={...b,revision:'api-fix'},c=paperBoard('q','2027-01-17',['다'])
+  const all=[b,c,a,fix,{...a,revision:'r1'},{...a,week:'2027-01-31'},{...b,slug:'other'}]
+  assert.deepEqual(pastEditions(all),[[fix,c],[a,fix]])
+  const dec=boards.filter(x=>x.week<='2026-12-27')
+  assert.deepEqual(pastEditions(dec).map(([x])=>x.week.slice(-2)),['20','20','20','13','13'])
+})
+test('지난 호에서 한 곳만 말한 석상일은 다음 주 다른 서비스에 남는다',()=>{
+  const [,before,next]=weeksOf(boards,'science-best-general')
+  const tip=extraTip(before)
+  assert.deepEqual(tip,{slug:'석상일-과학자',name:'석상일 (과학자)',service:'Gemini'})
+  assert.deepEqual(extraMentions(next,tip),['구글 AI 개요'])
+  assert.deepEqual(extraMentions(next,{slug:'김기문',name:'김기문'}),[])
+})
+test('예상은 같은 곳의 반복을 한 번만 세고, 표기나 주소 하나가 달라져도 같은 사람을 찾는다',()=>{
+  const before=paperBoard('q','2027-01-03',['김구','김구'],['이순신'],['이순신'])
+  const next=paperBoard('q','2027-01-10',['김구 독립운동가'],['김구','김구'])
+  for(const item of next.pages[1].items)item.name='백범'
+  const tip=extraTip(before)
+  assert.deepEqual(tip,{slug:'김구',name:'김구',service:'AI1'})
+  assert.deepEqual(extraMentions(next,tip),['AI1','AI2'])
+  assert.equal(extraTip(paperBoard('q','2027-01-03',['김구'],['김구 독립운동가'])),null)
+})
+test('호외는 원고 두 장에 겹치는 이름을 한 번만 세고 빠진 이름도 돌려준다',()=>{
+  const b=paperBoard('q','2027-01-03',['가','나'],['나'],['다'])
+  assert.deepEqual(tally(b,'AB'),{total:3,kept:[['가','가'],['나','나']],missing:[['다','다']]})
+})
+test('인류사 BC와 친구 BF는 12명 동점이지만 다음 주에 사라진 5명 중 각각 3명과 0명을 실었다',()=>{
+  const [b,next]=weeksOf(boards,'influential-figures-human-history-ko')
+  const mine={pair:'BC',total:12,names:['찰스 다윈','카를 마르크스','에이브러햄 링컨']}
+  const other={pair:'BF',total:12,names:[]}
+  assert.deepEqual(compareEditions(b,next,'cb','FB'),{mine,other,gone:5})
+  assert.deepEqual(compareEditions(b,next,'BC'),{mine,other,gone:5})
+  assert.equal(compareEditions(b,next,'CD').other,null,'17명을 실은 조합은 하나뿐이다')
+})
+test('혼자서는 같은 인원 중 명단 차이가 가장 큰 조합을 찾고, 친구가 있으면 그 조합을 유지한다',()=>{
+  const [b,next,last]=weeksOf(boards,'historical-best-general')
+  const {mine,other}=compareEditions(b,next,'BD')
+  assert.deepEqual(mine,{pair:'BD',total:9,names:['유일한']})
+  assert.deepEqual(other,{pair:'CF',total:9,names:['박정희 전 대통령','노무현 전 대통령','김대중','정주영']})
+  assert.equal(compareEditions(b,next,'BD','AB').other.total,6)
+  assert.equal(compareEditions(b,last,'BD').gone,null)
+  assert.equal(compareEditions(next,last,'BD').other,null,'BC와 BD의 명단이 같다')
+})
+test('전원 잔류와 미측정은 구별하고, 두 경우 모두 친구의 발행 인원은 남긴다',()=>{
+  const b=paperBoard('q','2027-01-03',['김구'],['나'],['다'])
+  const after=paperBoard('q','2027-01-10',['김구 독립운동가','나','다'])
+  for(const [next,gone] of [[after,0],[null,null]]){
+    assert.deepEqual(compareEditions(b,next,'AB','AC'),{
+      mine:{pair:'AB',total:2,names:[]},other:{pair:'AC',total:2,names:[]},gone
+    })
+    assert.equal(compareEditions(b,next,'AB').other,null)
+  }
+})
 test('호외와 표지는 같은 질문의 정확히 다음 주만 비교하고 한 이름은 한 번만 센다',()=>{
   const b=paperBoard('q','2027-01-03',['김구','안중근'],['안중근'])
   const next=paperBoard('q','2027-01-10',['김구 독립운동가'])

@@ -62,6 +62,7 @@ npm run build
 | `python tests/onboarding.py` | 표지·설명·튜토리얼·연습과 본게임 분리, 한 장 교체와 점수 변화, 미저장 기록 경고 |
 | `python tests/front.py` | 첫 화면의 빈자리를 손가락·마우스·톡 누르기·Enter로 문질러 이름을 찾고 게임으로 이어지는지, 활자 위에서는 화면이 내려가는지 확인 |
 | `python tests/extra.py` | 이번 주 호외, 이름 넣기, 도전장 주소, 그림 저장, 출처 복사를 320·390·1280px에서 확인(먼저 `npm run build`) |
+| `python tests/editions.py` | 지난 호의 예상과 실제 답, 동점 비교, 본편과 취재수첩 보존, 키보드와 그림 저장을 확인합니다. `SITE_ORIGIN`을 지정하지 않고 `npm run build`를 먼저 실행하세요. |
 | `python tests/phone.py` | 본 게임 여덟 화면을 320·360·390·1280px에서 열어 넘침, 누르는 것의 크기, 글자 크기를 재고 기준보다 작으면 실패 |
 | `python tests/press.py` | 1~18호 책상의 단추를 정해진 씨앗으로 마구 누른 뒤에도 오류 없이 인쇄되는지 |
 | `python tests/browser.py` | 화면 폭 320~1280px, 키보드 조작, 제외·취소·교대, 두 장 확정, 원본 복귀 |
