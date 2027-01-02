@@ -147,7 +147,7 @@ export function lifePage(life, coverage) {
     description: `AI 여섯 곳의 답 ${num(life.answers)}건에서 연속으로 두 주 이상 측정한 질문 ${num(comparison.questions)}개를 골랐습니다. 잇단 두 주 ${num(comparison.pairs)}쌍을 견줘 앞 주에 나온 이름 ${num(comparison.observations)}건이 다음 주에도 남았는지 확인했습니다.`,
     body: `<section id="comparison"><h2>몇 곳이 말한 이름이 다음 주에 사라졌나</h2>
     ${life.steps.length ? `<p>측정 기간 ${life.steps[0].week} ~ ${life.steps.at(-1).to} · 같은 질문의 답을 일주일 전과 비교했다.</p>` : ''}
-    <table><thead><tr><th>그 주에 말한 곳</th><th>다음 주에 모두에서 사라짐</th><th>비율</th></tr></thead><tbody>${row('한 곳', 1)}${row('두 곳', 2)}${row('세 곳', 3)}${row('네 곳 이상', 4)}</tbody></table>
+    <table><thead><tr><th>언급한 곳</th><th>다음 주에 사라짐</th><th>비율</th></tr></thead><tbody>${row('한 곳', 1)}${row('두 곳', 2)}${row('세 곳', 3)}${row('네 곳 이상', 4)}</tbody></table>
     ${asked.length ? `<h3>한 곳만 말한 이름 · GenRank.com 질문 원문</h3>
     ${asked.map(list => `<p>${origin('q', list[0].slug, list[0].question)}<br>${list[0].week} ~ ${list.at(-1).to} <b>${times(count(list))} 사라짐</b></p>`).join('')}` : ''}</section>
     ${coverage ? coverageTable(coverage) : ''}

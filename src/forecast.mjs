@@ -54,14 +54,15 @@ export function createForecast(boards){
   }
 
   const button=(key,label)=>`<button type="button" data-job="forecast-${key}">${label}</button>`
-  const source=b=>`<small>${b.week} 측정 · <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문</a></small>`
+  const dateTag=week=>`<time>${week}</time>`
+  const source=b=>`<small>${dateTag(b.week)} 측정 · <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문</a></small>`
   function previous(){
     if(!saved)return ''
     const {b,tip,guess,services}=saved
     const verdict=services?((guess==='나온다')===!!services.length?'맞혔다':'빗나갔다'):'판정 대기'
     const result=services?services.map(safeText).join(', ')||'0곳':'측정 자료가 들어오면 이곳에서 확인하세요.'
     return `<div class="week-row"><div>${b?`<small><b>${verdict}</b> · 내 예상 ‘${guess}’</small>
-      <h3>${safeText(tip.name)}</h3><p>${b.week} ${safeText(tip.service)} → ${due(b)} ${result}</p>
+      <h3>${safeText(tip.name)}</h3><p>${dateTag(b.week)} ${safeText(tip.service)}<br>${dateTag(due(b))} ${result}</p>
       <small>“${safeText(b.question)}”</small>${source(b)}`:'저장한 예상과 원고를 대조할 수 없어 판정을 보류했어요.'}</div>
       <div class="week-options">${button('delete','예상 지우기')}</div></div>`
   }
@@ -71,7 +72,7 @@ export function createForecast(boards){
     return `<div class="week-row"><div><small><b>다음 주 예상</b> · ${safeText(tip.service)} 한 곳만 언급</small>
       <h3><span class="person-name">${safeText(tip.name)},</span> 다음 주에도 나올까?</h3>
       <p>“${safeText(b.question)}”</p>${source(b)}</div>
-      <div class="week-options"><small>${due(b)}에 한 곳이라도 언급할까?</small>
+      <div class="week-options"><small>${dateTag(due(b))}에 한 곳이라도 언급할까?</small>
       ${button('yes','나온다')}${button('no','안 나온다')}<small>${saved?'선택하면 이전 예상을 바꿉니다.':'선택하면 이 브라우저에만 저장합니다.'}</small></div></div>`
   }
   function view(){

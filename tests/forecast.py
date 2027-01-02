@@ -19,6 +19,15 @@ with sync_playwright() as p:
             text=panel.inner_text()
             assert all(term in text for term in terms),text
             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,text)
+            assert panel.evaluate(r"""root=>{
+              const nodes=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+              for(let n;n=nodes.nextNode();)for(const m of n.data.matchAll(/\d{4}-\d{2}-\d{2}/g)){
+                const r=document.createRange()
+                r.setStart(n,m.index);r.setEnd(n,m.index+10)
+                if(r.getClientRects().length>1)return false
+              }
+              return true
+            }"""),(width,text)
             assert not errors,errors
 
         check('다음 주 예상','GenRank.com')
