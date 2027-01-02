@@ -1248,6 +1248,24 @@ dialog:has(.news-desk){width:min(94%,580px)}
 .extra .call-paper .issue-question{margin-top:0;padding-bottom:10px;border-bottom:3px double #7c796a;font:700 20px/1.4 var(--type);word-break:keep-all;text-wrap:balance}
 .duel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
 .same-total{font-weight:700;margin-top:8px}
+.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;max-width:520px;margin:12px auto 0;border-block:1px solid #ccc8b46b}
+#career .shortcuts button{padding:6px 5px;font-size:clamp(14px,3.9vw,17px);white-space:nowrap;font-weight:700}
+.shortcuts button+button:before{content:"";position:absolute;left:0;height:16px;border-left:1px solid #ccc8b466}
+#career .shortcuts [data-job=lead]{color:var(--sun)}
+#career .shortcuts button:hover{text-decoration:underline;text-underline-offset:4px}
+.lead-guide,.press-fact{padding:14px 0;margin:12px auto 18px;border-block:3px double #ccc8b477;line-height:1.62;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
+.lead-guide{color:var(--sun);font-weight:700}
+.press-fact{max-width:880px;text-align:left}
+#career .press-fact h3{font-size:25px;margin:6px 0}
+.press-fact small{color:#d7d4c3}
+.press-fact b,.press-fact a{color:var(--sun)}
+.press-fact a{display:inline-block;padding-top:10px;text-underline-offset:4px}
+#career .edition-report a.kept-name{color:inherit;display:inline;padding:0;border:none;background:none;font:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+@media(max-width:700px){
+ #career .studio:has(.life-cover){padding-top:4px}
+ .shortcuts{margin-top:8px}
+ .life-cover{gap:6px;padding-top:4px}
+}
 .edition-report{display:flex;margin:12px 0;border-block:3px double #ccc8b477;font-weight:700;text-wrap:balance;word-break:keep-all}
 .edition-report p{flex:1;padding:12px 0}
 .edition-report .other-edition{padding-left:18px;border-left:1px solid #ccc8b477;margin-left:18px}
@@ -1301,7 +1319,12 @@ dialog:has(.news-desk){width:min(94%,580px)}
 
 /* 이름 특보: 조회 결과가 아니라 인쇄된 1면 */
 #career .special{background:#e3e2d8;color:#171715;padding:18px 20px 14px;margin-top:14px;box-shadow:0 16px 34px #00000099;transform:rotate(-.5deg)}#career .special .front-name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:900 27px/1.2 var(--title);letter-spacing:-.01em;border-bottom:4px double #171715;padding-bottom:9px}#career .special .front-name span{font:700 14px/1.3 var(--sans);letter-spacing:0;color:#961d2d}
-#career .special h3{font:900 clamp(29px,7.6vw,42px)/1.26 var(--title);letter-spacing:-.01em;margin:15px 0 7px;text-wrap:balance}#career .special .ask{color:#4e4c43;font-size:16px;margin:0}#career .special p{line-height:1.55}
+#career .special h3{font:900 clamp(29px,7.6vw,42px)/1.26 var(--title);letter-spacing:-.01em;margin:15px 0 7px;text-wrap:balance}#career .special .ask{color:#4e4c43;font-size:16px;margin:0}#career .special :is(p,.verdict){line-height:1.55;text-wrap:balance}
+#career .special .verdict{margin-block:1em}
+#career .comparison-source{margin-top:8px;border-top:1px dotted currentColor;padding-top:6px;font:14px/1.5 var(--sans);text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+#career .comparison-source :is(summary,a){display:block;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px;padding-block:7px}
+#career .comparison-source summary{display:list-item}
+#career .weekly-status{max-width:100%;vertical-align:middle}
 .special .lamps i{width:21px;height:21px;border-color:#989482}.special .lamps .on{background:#24504a;border-color:#24504a;box-shadow:none}.special li{min-height:36px;border-bottom:1px solid #17171522}.special li b{font-size:18px}#career .special .stamp{font-size:15px;margin-right:5px}#career .special .stamp.no{color:#a7172e;border-color:#a7172e}#career .special .stamp.ok{color:#24504a;border-color:#24504a}#career .special .citeline{color:#4e4c43}#career .special .tile{font-size:15px;padding:3px 9px;margin:0}
 .ask-name .when{margin:-5px 0 10px;color:#d3d2c8;font-size:16px}.own a{color:inherit;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}#career .next-acts .gold{color:#171715}#career .tile.want{background:var(--sun)}
 @media(prefers-reduced-motion:no-preference){.special{animation:newsprint .45s ease-out}}
@@ -1310,7 +1333,7 @@ dialog:has(.news-desk){width:min(94%,580px)}
 @media(max-width:360px) and (max-height:700px){#career .vitals.small .vital{min-height:34px}#career .typeslot{min-height:32px}#career .mission .goal-name{font-size:13px;letter-spacing:-.05em;white-space:nowrap}#career .galley{padding-block:5px}#career .galley h3{font-size:16px;line-height:1.22}#career .galley .tile{font-size:12px;letter-spacing:-.05em}}
 
 /* 첫 화면의 신문: 빈자리를 문지르면 지난주 이름이 떠오른다 */
-.life-cover{display:grid;gap:9px;padding:9px 0 12px}#career .life-cover header{display:block;padding:0;margin:0;border:0;text-align:center}.rub-idle{display:none}
+.life-cover{display:grid;gap:9px;padding:9px 0 12px}#career .life-cover header{display:block;width:100%;padding:0;margin:0;border:0;text-align:center}.rub-idle{display:none}
 .rub-paper{position:relative;background:linear-gradient(108deg,#e3e1d5 20%,#d9d7c9 85%);color:#1e1d1b;box-shadow:0 2px #888679,0 5px #c3bfa9,0 13px 22px #08181790;padding:13px 16px 11px}
 .rub-paper .front-name{font-size:20px;line-height:1.2;letter-spacing:-.03em;padding-bottom:7px}.rub-paper .front-name span{font-size:13px;color:#8c2a32}
 .rub-paper .ask{color:#42403a;font-size:15px;line-height:1.45;margin:8px 0 2px}
@@ -1330,7 +1353,7 @@ dialog:has(.news-desk){width:min(94%,580px)}
 .rub-share{font:900 38px/1 var(--title);letter-spacing:-.01em;color:var(--sun)}
 .rub-call .gold,.rub-acts,.rub-call .said{grid-column:1/-1}.rub-acts{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:center}#career .rub-acts button{padding:4px 2px;text-decoration:underline;text-underline-offset:5px;font-size:15px}.rub-acts .kept{display:flex;align-items:center;min-height:44px;font-size:15px}.rub-call .said:empty{display:none}.rub-call .said{margin:0 0 4px;font-size:14px;text-align:center}#career .rub-call .gold{margin:4px 0 0;padding-inline:14px}
 #career .ticker{white-space:nowrap}.counted,.to-extra{max-width:880px;margin-inline:auto}
-@media(max-width:700px){.cover-call:has(.rub-call){margin-inline:-4vw;padding-inline:4vw}}
+@media(max-width:700px){.cover-call:has(.rub-call){margin-inline:-4vw;padding-inline:4vw}.cover-call:has(.comparison-source details[open]){position:static}}
 @media(max-width:360px){#career .ticker{font-size:14px;letter-spacing:0}#career .ticker span{font-size:13px}.rub-paper{padding:10px 12px 9px}.rub-names{font-size:17px}.rub-call{grid-template-columns:58px 1fr}.rub-share{font-size:28px}.rub-call q{font-size:17px}#career .rub-call .gold{min-height:46px;padding-block:6px;font-size:18px}}
 @media(min-width:900px){
  .life-cover:has(.rub-paper){grid-template-columns:5fr 7fr;grid-template-rows:auto 1fr;gap:10px 46px;padding:30px 0 26px;align-items:start}#career .life-cover:has(.rub-paper) header{text-align:left}.rub-idle{display:block;width:250px;margin:16px 0 6px}.rub-idle .prop{width:100%;filter:drop-shadow(9px 16px 10px #0716158c)}#career .cover-call>.plain{padding-inline:0}
@@ -1342,6 +1365,92 @@ dialog:has(.news-desk){width:min(94%,580px)}
 #opening-note{box-sizing:border-box;width:min(46rem,92%);margin:14px auto 40px;padding:14px clamp(16px,4vw,38px) 30px;background:linear-gradient(108deg,#e3e1d5 20%,#d9d7c9 85%);color:#1c1d1b;font:16px/1.65 var(--sans)}
 #opening-note h1,#opening-note h2{font-family:var(--title);font-weight:400;line-height:1.25}#opening-note h1{font-size:40px;margin:4px 0 6px}#opening-note h2{font-size:26px;margin:22px 0 6px}#opening-note a{color:inherit}
 html:has(#opening-note),body:has(#opening-note){background:#1a302d}
+
+/* 제목 · 짧은 인용은 무게를 맞추고 본문은 어절을 살려 왼쪽에서 읽는다. */
+#career{line-break:strict;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#career :is(h1,h2,h3,.lure,.ask,.lead-guide,.edition-report p,.edition-report strong,.week-row p,.week-row small,.when,.citeline,.notice,.dialogue,.issue-question,.special p,.lamp-voice,.call-paper p){text-wrap:balance}
+#career :is(button,summary,label){word-break:keep-all;text-wrap:balance;line-height:1.4}
+#career .person-name,#career .kept-name,#career .by-name{display:inline-block;max-width:100%;vertical-align:baseline}
+#career .press-fact p{max-width:56ch;line-height:1.7;text-wrap:pretty;margin:5px 0}
+#career .press-fact p b,.edition-report p>b,.picked-pair,#career time{white-space:nowrap}
+#career .edition-report p>b{font-size:1.16em;color:var(--sun)}
+#career .edition-report .other-edition>b{color:var(--leaf)}
+#career .query-sources{display:grid;border-top:1px solid #ccc8b455;margin-top:12px;padding-top:12px;font-size:14px;color:#d0d4c9}
+#career .query-sources a{display:flex;align-items:center;min-height:44px;padding:4px 0;color:inherit;line-height:1.5}
+#career .notebook{background-image:none}
+#career .notebook li{gap:0 10px;padding:6px 0;border-top:1px solid #a6a28c80}
+#career .notebook li small{grid-column:1/-1;font-size:14px}
+#career .notebook li small a,.steadier small a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
+#career .steadier small{display:block;width:100%;font-size:14px}
+#career .edition-tools{margin-top:12px}
+#career .said:empty{display:none}
+#career .editor .picked-pair{font-weight:800;font-size:17px;color:var(--sun)}
+#career .editor .wire-tag .by{white-space:normal;overflow:visible;text-overflow:clip}
+@media(max-width:700px){
+ #career .life-cover .lure{font-size:clamp(15px,4.55vw,20px);line-height:1.42;letter-spacing:-.03em;margin-top:3px}
+ #career .rub-paper h2{font-size:clamp(26px,7.55vw,35px);line-height:1.23;margin-top:12px}
+ #career .rub-paper .ask{font-size:clamp(14px,3.9vw,17px);margin-block:6px;line-height:1.5}
+ #career .rub-names{font-size:clamp(16px,4.5vw,20px);gap:4px 12px;justify-content:flex-start}
+ #career .rub-paper .citeline{margin-top:10px;padding-top:8px;border-top:1px solid #988f7a;font-size:13px;line-height:1.55}
+ #career .extra.editor{display:flex;flex-direction:column;max-height:calc(100svh - 61px);max-height:calc(100dvh - 61px);padding:0}
+ #career .editor .choice-scroll{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:12px 4px;scroll-padding-block:8px}
+ #career .editor .wire,#career .editor .tip button{scroll-margin-block:0}
+ #career .editor .wire-stack{grid-template-columns:1fr;gap:9px}
+ #career .editor .wire{padding:9px 11px;font-size:15px}
+ #career .editor .wire-tag{gap:10px;line-height:1.45}
+ #career .editor .wire-tag .by{font-size:15px}
+ #career .editor .tile{font-size:14px;line-height:1.45;padding:1px 4px;margin:2px 4px 2px 0}
+ #career .editor .rack.ready{flex:none;position:static;margin:0;box-shadow:none;gap:8px;padding:5px 0 max(5px,env(safe-area-inset-bottom));align-items:center}
+ #career .editor .rack .forecast{min-height:48px;padding:3px 6px;display:flex;align-items:center;gap:10px;font-size:15px}
+ #career .editor .rack .folk{margin:0}
+ #career .editor .rack .folk i{display:none}
+ #career .editor .lever{padding:2px 10px;gap:6px;flex-direction:row;background:var(--sun);color:var(--pine);font-size:16px;min-height:48px;touch-action:manipulation}
+ #career .editor .lever .prop{width:30px;height:38px}
+ #career .lead-guide{margin:10px 0;padding:9px 0;font-size:15px;line-height:1.55}
+ #career .lead-guide b{color:var(--news);white-space:nowrap}
+ #career .extra h2{font-size:clamp(22px,6.2vw,29px);line-height:1.3}
+ #career .edition-report p{line-height:1.65;font-size:clamp(15px,4vw,17px)}
+ #career .edition-report strong{font-size:clamp(17px,4.7vw,21px);line-height:1.55}
+ #career .edition-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:10px}
+ #career .edition-tools button{flex-direction:column;gap:4px;font-size:clamp(13px,3.6vw,16px);padding:9px 2px}
+ #career .edition-tools .ic{font-size:21px}
+ #career .special h3{font-size:clamp(24px,6.8vw,32px);line-height:1.35}
+ #career .press-fact h3,#career .ask-name label{font-size:clamp(20px,5.55vw,26px);line-height:1.4}
+ #career .press-fact p{font-size:16px;line-height:1.7;text-wrap:balance}
+ #career .extra .then{justify-content:flex-start;gap:8px 20px}
+ #career .extra .then button{font-size:15px}
+}
+@media(max-width:360px){
+ #career .rub-paper{padding:11px 12px}
+ #career .extra .then .gold{padding-inline:10px}
+ #career .editor .lever .prop{display:none}
+ #career .notebook{padding-inline:12px}
+ #career .notebook li .lamps{display:none}
+}
+
+/* 다음 주 예상은 호외와 표지에서 같은 단으로 조판한다. */
+.week-pick{margin:16px auto;padding:14px 20px;max-width:960px;color:var(--ink);background:var(--news);border-top:4px double var(--brick);text-align:left}
+.week-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 22px}
+.week-row+.week-row{border-top:1px dashed #777466;margin-top:14px;padding-top:14px}
+.week-pick small{display:block;color:#49473f;font-size:14px;line-height:1.5}
+.week-pick b,.week-pick>p{color:var(--brick);font-weight:800}
+#career .week-pick h3{font:700 clamp(23px,3vw,30px)/1.3 var(--type);margin:4px 0}
+.week-pick p{margin:0 0 5px;font-size:15px;text-wrap:pretty}
+.week-pick a{color:inherit;text-underline-offset:3px}
+.week-options{display:grid;grid-auto-columns:1fr;gap:6px;align-items:center;text-align:center;padding-left:22px;border-left:1px solid #9e998a}
+.week-options small{grid-column:1/3}
+#career .week-options button{min-width:100px;border:1px solid currentColor;font-size:16px}
+#career .week-options button:enabled:hover,#career .week-options button:focus-visible{background:var(--pine);color:var(--news)}
+#career .week-pick :focus-visible{outline-color:var(--brick)}
+@media(max-width:700px){
+ .week-pick{padding:12px}
+ .week-row{grid-template-columns:minmax(0,1fr)}
+ .week-options{padding:0;border:0}
+ .week-pick small{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #career .week-pick button{transition:none;transform:none}
+}
 
 @page{size:A4;margin:16mm}
 @media print{
