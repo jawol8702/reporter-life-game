@@ -30,6 +30,7 @@ td b { color: #9e2633 }
 .asked { border-bottom: 1px solid #1c1d1b33 }
 .asked summary { padding: .65rem 0; cursor: pointer }
 .asked summary b { color: #9e2633; white-space: nowrap }
+#comparison thead th { text-wrap: balance }
 #comparison p b { display: inline-block; color: #9e2633 }
 /* 판별 검산표 */
 #coverage { border-top: 4px double; scroll-margin-top: 1rem }

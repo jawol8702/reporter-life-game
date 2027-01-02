@@ -3410,14 +3410,15 @@ function createForecast(boards){
   }
 
   const button=(key,label)=>`<button type="button" data-job="forecast-${key}">${label}</button>`
-  const source=b=>`<small>${b.week} 측정 · <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문</a></small>`
+  const dateTag=week=>`<time>${week}</time>`
+  const source=b=>`<small>${dateTag(b.week)} 측정 · <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문</a></small>`
   function previous(){
     if(!saved)return ''
     const {b,tip,guess,services}=saved
     const verdict=services?((guess==='나온다')===!!services.length?'맞혔다':'빗나갔다'):'판정 대기'
     const result=services?services.map(safeText).join(', ')||'0곳':'측정 자료가 들어오면 이곳에서 확인하세요.'
     return `<div class="week-row"><div>${b?`<small><b>${verdict}</b> · 내 예상 ‘${guess}’</small>
-      <h3>${safeText(tip.name)}</h3><p>${b.week} ${safeText(tip.service)} → ${due(b)} ${result}</p>
+      <h3>${safeText(tip.name)}</h3><p>${dateTag(b.week)} ${safeText(tip.service)}<br>${dateTag(due(b))} ${result}</p>
       <small>“${safeText(b.question)}”</small>${source(b)}`:'저장한 예상과 원고를 대조할 수 없어 판정을 보류했어요.'}</div>
       <div class="week-options">${button('delete','예상 지우기')}</div></div>`
   }
@@ -3427,7 +3428,7 @@ function createForecast(boards){
     return `<div class="week-row"><div><small><b>다음 주 예상</b> · ${safeText(tip.service)} 한 곳만 언급</small>
       <h3><span class="person-name">${safeText(tip.name)},</span> 다음 주에도 나올까?</h3>
       <p>“${safeText(b.question)}”</p>${source(b)}</div>
-      <div class="week-options"><small>${due(b)}에 한 곳이라도 언급할까?</small>
+      <div class="week-options"><small>${dateTag(due(b))}에 한 곳이라도 언급할까?</small>
       ${button('yes','나온다')}${button('no','안 나온다')}<small>${saved?'선택하면 이전 예상을 바꿉니다.':'선택하면 이 브라우저에만 저장합니다.'}</small></div></div>`
   }
   function view(){
@@ -3686,7 +3687,7 @@ function mountLife(){
       <p class="ask">“${html(frontPaper.question)}”</p>
       <p class="rub-hint"><i class="rub-dots" role="img">${'<i></i>'.repeat(missing.length)}</i><b></b></p>
       <ul class="rub-names">${frontPaper.names.map(x=>`<li>${x.was?'<button type="button" class="rub-gap"><canvas aria-hidden="true"></canvas></button>':`<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(x.slug)}" target="_blank" rel="noopener noreferrer">${html(x.name)}</a>`}</li>`).join('')}</ul>
-      <div class="citeline">출처: <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(frontPaper.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com</a>, ${day(frontPaper.from)}과 ${toDay} 측정.${expected?` <span class="by-name">다음 신문은 ${day(nextWeek)} 측정으로 나옵니다.</span>`:''}</div>
+      <div class="citeline">출처: <a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(frontPaper.slug)}" target="_blank" rel="noopener noreferrer">GenRank.com</a>, <span class="by-name">${day(frontPaper.from)}과 ${toDay} 측정.</span>${expected?` <span class="by-name">다음 신문은 ${day(nextWeek)} 측정으로 나옵니다.</span>`:''}</div>
       <div class="rub-pencil" aria-hidden="true"><svg viewBox="0 0 84 90"><g transform="translate(6 84) rotate(-49)" stroke="#171715" stroke-width="2" stroke-linejoin="round"><path d="M0 0 17-7V7Z" fill="#d2cfbe"/><path d="M0 0 7-3V3Z" fill="#23282b"/><path d="M17-7H78V7H17Z" fill="#d24e56"/><path d="M17-2.4H78M17 2.4H78" stroke="#9a3139" stroke-width="1.6"/><path d="M78-7H86V7H78Z" fill="#c9c5af"/><path d="M86-7H93Q97 0 93 7H86Z" fill="#c43a46"/></g></svg></div></section>`
   }
   // 작은 화면에서 전화 안내가 키보드로 고른 이름을 가리지 않게 한다.
