@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 from PIL import Image, ImageChops
 
@@ -23,10 +24,11 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
     shutil.copy("data/boards.json", data)
     live = json.loads((data / "boards.json").read_text("utf-8"))[0]
     del live["title"]
+    alias = {**live, "revision": "api-copy", "method": "7.2"}
     live["week"] = "2027-01-03"
     live["method"] = "7.3"
     live["revision"] = "api-123456789abc"
-    (data / "live.json").write_text(json.dumps([live]), "utf-8")
+    (data / "live.json").write_text(json.dumps([alias, live]), "utf-8")
     subprocess.run(["node", Path("scripts/build.mjs").resolve()], cwd=root, check=True,
                    env={**os.environ, "SITE_ORIGIN": "https://example.org/contest/"})
     cards = list((root / "dist").rglob("share.svg"))
@@ -39,9 +41,9 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
         for card, source in originals.items():
             assert card.read_bytes() == source
             html = card.with_name("index.html").read_text("utf-8")
-            canonical, = re.findall(r'rel="canonical" href="([^"]+)"', html)
+            png = card.with_suffix(".png").relative_to(root / "dist").as_posix()
             for key in ('property="og:image"', 'name="twitter:image"'):
-                assert re.findall(key + r' content="([^"]+)"', html) == [canonical + "share.png"], card
+                assert re.findall(key + r' content="([^"]+)"', html) == ["https://example.org/contest/" + quote(png)], card
             assert html.count('name="twitter:card" content="summary_large_image"') == 1
             for prop, value in (("type", "image/png"), ("width", "1200"), ("height", "630")):
                 assert html.count(f'property="og:image:{prop}" content="{value}"') == 1

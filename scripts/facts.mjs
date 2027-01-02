@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { leafOf, lifeOf } from '../src/life.mjs'
 
 const load = path => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
-export const savedLife = () => lifeOf([...load('data/history.json'), ...load('data/snapshot.json').map(leafOf)])
+export const savedLife = () => lifeOf([...load('data/history.json'), ...load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json').map(leafOf)])
 const share = ([n, all]) => Math.round(n / all * 100)
 const num = n => n.toLocaleString('ko-KR')
 const times = ([n, all]) => `${num(all)}번 중 ${num(n)}번`

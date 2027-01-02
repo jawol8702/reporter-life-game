@@ -13,7 +13,7 @@
 | 누적된 API 판 | `data/snapshot.json` | `data/live.json` |
 | 기본 검산 표본 또는 로컬 갱신 상태 | `data/verified.json` | `data/status.json` |
 
-빌드는 각 로컬 파일이 없을 때 해당 기본 파일을 읽습니다. 보관판은 별도로 `data/boards.json`에서 읽습니다. [기본 검산 기록](../data/verified.json)의 `checked`에는 첫 수집 때 확인한 12월 27일 한국사와 과학 두 판만 들어 있습니다. 아홉 판 전체의 결과는 [호별 검산표](playtest.md)에서 확인하세요. 갱신 파일은 Git과 배포용 소스 압축본에서 제외합니다.
+빌드는 각 로컬 파일이 없을 때 해당 기본 파일을 읽습니다. 보관판은 별도로 `data/boards.json`에서 읽습니다. [기본 검산 기록](../data/verified.json)의 `checked`에는 2027년 1월 2일 다시 검산한 12월 27일의 네 판을 수록했습니다. 자동 갱신으로 새 판이 추가되면 그 실행의 검산 결과로 교체합니다. 12월 아홉 판 전체의 결과는 [호별 검산표](playtest.md)에서 확인하세요. 갱신 파일은 Git과 배포용 소스 압축본에서 제외합니다.
 
 ## 새 측정 주를 추가할 때
 
@@ -64,3 +64,14 @@ Node.js 26을 사용합니다. 인증이 이미 구성된 비공개 환경에서
 이미 인증된 비공개 실행 환경에서 `npm run watch:weekly`를 실행합니다. Python과 Playwright, Chrome이 필요합니다. 시작 직후와 각 작업 종료 24시간 후에 전국 한국어 완료 회차를 확인합니다. 새 회차가 있으면 수집·검산 후 로컬 HTML과 웹용 파일, 공유용 PNG를 만듭니다. 질문 수집과 이미지 생성까지 마친 뒤에만 `work/weekly-ready.json`에 주차를 남깁니다. 완료 회차는 건너뜁니다. 조회에 실패하면 기존 판에 안내를 붙이고 다음 확인 때 재시도합니다. Ctrl+C로 종료합니다. 외부 배포는 하지 않습니다.
 
 인증이 없으면 파일을 바꾸기 전에 중단합니다. 서비스를 설치하거나 GitHub에 전송하지 않습니다. 웹에 올릴 파일은 별도로 승인한 도메인에서 `npm run build:release`로 검증합니다.
+
+## GitHub의 주간 배포
+
+[주간 워크플로](../.github/workflows/weekly.yml)는 기본 브랜치에서만 실행합니다. 인증이 준비된 경우 월·화 한국 시간 오전 9시에 완료된 회차를 조회합니다. 인증 정보는 수집 단계에서만 사용합니다.
+
+1. 새 판을 검산하면 누적 자료와 검산 기록을 함께 갱신합니다. 로컬에서 `npm run facts`는 게임 빌드와 마찬가지로 `data/live.json`이 있으면 먼저 읽고, 없으면 `data/snapshot.json`을 읽습니다.
+2. 처음 쓰는 한글이 들어오면 `python scripts/fonts.py --weekly`로 [Google Fonts 원본](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl)을 받아 지정한 파일과 일치하는지 검사하고 웹 글꼴을 만듭니다. 로컬에서는 기존 방식으로 TTF 폴더를 지정할 수도 있습니다.
+3. 전체 Node 검사와 배포용 빌드를 통과한 뒤 기본 브랜치와 `gh-pages`를 한 번에 푸시합니다. 어느 브랜치라도 거부되면 두 브랜치 모두 기존 상태를 유지합니다.
+4. 기본 Actions 토큰의 푸시로는 [Pages 빌드가 시작되지 않습니다](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). 따라서 브랜치 배포 방식에서 [빌드를 요청](https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build)하고 최신 빌드가 대상 커밋으로 완료됐는지 확인합니다. 새 자료가 없는 재실행에서도 이전에 밀린 빌드를 확인합니다.
+
+회차를 읽거나 검산하는 데 실패하면 사이트를 덮어쓰지 않습니다. 일부 질문만 실패해도 게시를 중단합니다. 마지막 측정일에서 7일이 지난 뒤에도 새 자료가 없으면 게임 첫 화면에 마지막 측정일과 GitHub의 주간 갱신 상태를 표시합니다. 상태 그림을 읽지 못해도 [갱신 기록](https://github.com/jawol8702/reporter-life-game/actions/workflows/weekly.yml)에서 실패한 단계를 확인할 수 있습니다.

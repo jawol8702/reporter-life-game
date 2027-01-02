@@ -71,7 +71,7 @@ export function tally(b,pair){
   return {kept:[...m].filter(([k])=>on.has(k)),missing:[...m].filter(([k])=>!on.has(k)),total:m.size}
 }
 
-export function compareEditions(b,next,pick,rival){
+export function compareEditions(b,next,pick,rival,firstPrint=false){
   const gone=goneBetween(b,next)
   function edition(choice){
     const pair=[...choice.toUpperCase()].sort().join(''),{kept}=tally(b,pair)
@@ -84,13 +84,30 @@ export function compareEditions(b,next,pick,rival){
     let best=0
     for(const pair of Object.keys(solve(b).scores).sort()){
       const candidate=edition(pair)
-      if(candidate.total!==mine.total)continue
+      const tie=candidate.total===mine.total
+      if(!tie&&!firstPrint)continue
       const diff=mine.names.filter(n=>!candidate.names.includes(n)).length+
         candidate.names.filter(n=>!mine.names.includes(n)).length
-      if(diff>best){other=candidate;best=diff}
+      // 같은 인원의 다른 명단이 한 장이라도 있으면 인원이 다른 신문보다 먼저 고른다.
+      const score=diff+(tie?gone.length:0)
+      if(diff&&score>best){other=candidate;best=score}
     }
   }
   return {mine,other,gone:gone?.length??null}
+}
+
+// 실제 원고에서 다음 주에 남긴 이름 수가 가장 크게 갈리는 동점 두 장을 찾는다.
+export function leadPair(b,next){
+  if(!b||!next)return null
+  let best=null,gap=0
+  for(const pick of Object.keys(solve(b).scores).sort()){
+    const {mine,other}=compareEditions(b,next,pick)
+    if(other&&mine.names.length-other.names.length>gap){
+      best={mine,other}
+      gap=mine.names.length-other.names.length
+    }
+  }
+  return best
 }
 
 // 첫 화면의 신문. 가장 최근 주에 지난주 이름이 가장 많이 사라진 질문을 골라, 이번 주 이름은 찍고 사라진 이름에는 지난주에 말한 곳(was)을 남긴다.

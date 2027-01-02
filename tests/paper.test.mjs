@@ -2,13 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {paperImage} from '../src/paper.mjs'
+import {compareEditions} from '../src/vanish.mjs'
+import {solve} from '../src/round.mjs'
 
 function capture(t){
+  let footer=false
   const printed=[],g={
-    fillRect(){},strokeRect(x,y,w,h){assert.ok(y+h<=1210)},beginPath(){},arc(){},fill(){},setLineDash(){},
+    fillRect(x,y){if(!x)footer=y===1228},strokeRect(x,y,w,h){assert.ok(y+h<=1210&&x+w<=1010)},beginPath(){},arc(){},fill(){},stroke(){},setLineDash(){},
     measureText(text){return {width:[...text].reduce((n,c)=>n+(c>'~'?1:.55),0)*parseInt(this.font.match(/\d+px/)[0])}},
-    fillText(text,x,y){
-      assert.ok(y<1350&&(this.textAlign==='right'?x:x+this.measureText(text).width)<=1010,text)
+    fillText(text,x,y,maxWidth=Infinity){
+      assert.ok(y<(footer?1350:1210)&&(this.textAlign==='right'?x:x+Math.min(maxWidth,this.measureText(text).width))<=1010,text)
       assert.notEqual(text,'…')
       printed.push(text)
     }
@@ -17,13 +20,63 @@ function capture(t){
   t.after(()=>delete globalThis.document)
   return printed
 }
-const b=JSON.parse(readFileSync('data/snapshot.json','utf8')).find(b=>b.week==='2026-12-20'&&b.slug==='influential-figures-human-history-ko')
+const boards=JSON.parse(readFileSync('data/snapshot.json','utf8'))
+const b=boards.find(b=>b.week==='2026-12-20'&&b.slug==='influential-figures-human-history-ko')
 const all=[...new Set(b.pages.flatMap(p=>p.items.map(x=>x.name)))]
 function issueFor(pair){
   const on=new Set(b.pages.filter(p=>pair.includes(p.letter)).flatMap(p=>p.items.map(x=>x.name)))
   return {date:b.week,headline:`17명 가운데 ${on.size}명을 실은 호외`,question:b.question,
     names:all.filter(n=>on.has(n)),missing:all.filter(n=>!on.has(n)),note:'호외'}
 }
+
+test('특보 제목과 설명에서 인명과 측정 주를 온전히 두고 행 길이를 맞춘다',t=>{
+  const printed=capture(t)
+  const question='지난 세 번의 측정 주 가운데 이 사람의 이름을 가장 많이 말한 주는 언제인가요?'
+  paperImage({date:'이름 특보',headline:'‘에이브러햄 링컨’, 4곳에서 1곳으로 줄었다',question,
+    rows:[{label:'12월 27일',by:1}],body:'마지막 주에는 한 곳이 말했어요.',note:'이름 특보'})
+  assert.deepEqual(printed.slice(2,4),['‘에이브러햄 링컨’,','4곳에서 1곳으로 줄었다'])
+  const lines=printed.slice(4,printed.indexOf('12월 27일'))
+  assert.equal(lines.join(' '),question)
+  assert.ok(lines.some(line=>line.includes('측정 주')))
+  assert.ok(Math.abs(lines[0].length-lines[1].length)<6)
+})
+
+test('표지에서 고른 15가지 호외의 비교 명단과 전체 이름을 빠짐없이 인쇄한다',t=>{
+  const printed=capture(t),next=boards.find(x=>x.slug===b.slug&&x.week==='2026-12-27')
+  const picks=Object.keys(solve(b).scores)
+  assert.equal(picks.length,15)
+  for(const pick of picks){
+    printed.length=0
+    const edition={...compareEditions(b,next,pick,null,true),otherLabel:'다른 선택',nextDay:'12월 27일'}
+    const {mine,other}=edition
+    const title=`12월 27일 AI 답에서 빠진 5명 중 내 호외에 남은 ${mine.names.length}명`
+    const c=paperImage({...issueFor(pick),edition,body:[title,mine.names.join(', ')].join('\n')})
+    assert.deepEqual([c.width,c.height],[1080,1350])
+    const lines=printed.slice(0,printed.indexOf(all[0]))
+    for(const group of [mine,other]){
+      assert.ok(lines.join(' ').includes(group.pair+' '+group.total+'명'),pick)
+      assert.ok(lines.join(' ').includes(group.names.join(', ')),pick)
+      for(const n of group.names)assert.ok(lines.some(line=>line.includes(n)),n)
+    }
+    for(const n of all)assert.ok(printed.includes(n),pick+' '+n)
+  }
+})
+
+test('다섯 주의 이름 특보도 설명을 출처 띠 위에 싣는다',t=>{
+  const printed=capture(t)
+  const body='마지막 주에는 어느 AI도 말하지 않았어요. 전체 기록에서 한 곳만 말한 이름은 100번 중 47번 다음 주에 사라졌어요.'
+  const rows=Array.from({length:5},(_,i)=>({label:'제'+(i+1)+'주',by:4-i}))
+  paperImage({date:'특보',headline:'‘에이브러햄 링컨’, 1주째 어디에도 없다',question:b.question,rows,body,note:'특보'})
+  assert.equal(printed.slice(printed.indexOf('0곳')+1,-2).join(' '),body)
+})
+
+test('긴 설명과 인명이 겹쳐도 빠진 이름을 줄임표로 생략하지 않는다',t=>{
+  const printed=capture(t),issue=issueFor('AC')
+  issue.question+=' '+issue.question
+  issue.names=issue.names.map(n=>n+' 대학원 선임 연구위원')
+  paperImage(issue)
+  for(const n of [...issue.names,...issue.missing])assert.ok(printed.includes(n),n)
+})
 
 test('호외 그림에 다음 주 비교와 이름을 온전히 싣고 출처 위에서 끝낸다',t=>{
   const printed=capture(t)

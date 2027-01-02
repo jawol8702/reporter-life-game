@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { globSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Script } from 'node:vm'
 import boards from '../data/boards.json' with { type: 'json' }
 import editorial from '../data/editorial.json' with { type: 'json' }
+import current from '../data/snapshot.json' with { type: 'json' }
+import snapshot from './fixtures/december.mjs'
 
 const origin = 'https://example.org'
 const play = '/play/2026-12-27/historical-best-general/r1/'
@@ -21,8 +23,22 @@ function setup(t) {
   const build = (site=origin, ...args) => execFileSync(process.execPath, [resolve('scripts/build.mjs'), ...args], {
     cwd, env: { ...process.env, SITE_ORIGIN: site, GENRANK_API_KEY: 'sensitive-test-marker' }, stdio: 'pipe'
   })
-  return { save, build, read, html: path => read('dist' + path + 'index.html') }
+  return { cwd, save, build, read, html: path => read('dist' + path + 'index.html') }
 }
+
+test('긴 표지를 읽기 전에도 로딩 실패를 알리고 실제 재검증 상태와 기록 주소를 보여 준다',t=>{
+  const {build,save,html,read}=setup(t)
+  save('snapshot',snapshot)
+  save('status',{state:'retained',message:'수집 실패. 보관판 유지.'})
+  build()
+  const home=html('/')
+  assert.ok(home.indexOf('id="loading"')<home.indexOf('id="opening-note"'))
+  assert.ok(home.includes('수집 실패. 보관판 유지.'))
+  assert.ok(home.includes('/life/#coverage'))
+  assert.match(home,/2026-12-13.*2026-12-27.*25번 중 16번.*href="\/life\/#comparison"/)
+  assert.ok(html('/life/').includes('id="comparison"'))
+  assert.ok(read('dist/boards.js').includes('"fixed":85'))
+})
 
 test('모든 판과 자료 페이지가 고유한 설명, 공유 그림과 출처를 포함한다', t => {
   const { build, read, html } = setup(t)
@@ -84,7 +100,7 @@ test('로컬 기본 주소는 허용하고 배포 빌드는 공개 HTTPS 도메�
   assert.ok(read('dist/sitemap.xml').includes('<loc>' + origin + '/contest' + play + '</loc>'))
 })
 
-test('동일한 보관판의 옛 주소를 유지하면서 검색·공유·목록은 API 판으로 통합한다', t => {
+test('동일한 보관판의 검색·목록은 API 판으로 통합하고 공유 그림은 판본에 맞춘다', t => {
   const { save, build, read, html } = setup(t)
   const copy = structuredClone(boards[1])
   copy.revision = 'api-copy'
@@ -97,7 +113,7 @@ test('동일한 보관판의 옛 주소를 유지하면서 검색·공유·목�
     const target = origin + '/contest' + path.replace('r1/', 'api-copy/')
     assert.ok(html(path).includes('rel="canonical" href="' + target + '"'))
     assert.ok(html(path).includes('property="og:url" content="' + target + '"'))
-    assert.ok(html(path).includes('property="og:image" content="' + target + 'share.svg"'))
+    assert.ok(html(path).includes('property="og:image" content="' + origin + '/contest' + path + 'share.svg"'))
     assert.ok(!sitemap.includes(path))
     assert.ok(sitemap.includes('<loc>' + target + '</loc>'))
   }
@@ -210,6 +226,9 @@ test('검토한 판과 여섯 출처가 일치할 때만 표기 실험을 API �
   save('live',[live])
   build()
   const reviewPage=review.replace('r1/','api-aaa/')
+  assert.ok(html('/life/').includes('id="coverage"'))
+  assert.ok(html('/life/').includes(reviewPage))
+  assert.ok(!html('/life/').includes('다음 주에 0%'))
   assert.match(html(reviewPage),/표기를 묶는다면/)
   assert.match(html(reviewPage),/CD 조합이 12개 중 12개/)
   live.pages[0].items.pop()
@@ -264,8 +283,38 @@ test('두 주의 API 판이 보관판과 겹치면 최신 주 동점에서 표�
   }
 })
 
+test('배포 빌드는 현재 스냅샷의 모든 판을 사이트맵과 웹·단일 파일에 싣는다', t => {
+  const { cwd, build, save, read, html } = setup(t)
+  const site = origin + '/contest'
+  save('snapshot', current)
+  save('editorial', editorial)
+  build(site, '--release')
+  assert.match(html('/'), /id="opening-note"/)
+  const sitemap = read('dist/sitemap.xml')
+  const web = read('dist/boards.js'), offline = read('기자의 인생.html')
+  const files = globSync('**/index.html', {cwd:join(cwd,'dist')})
+  const titles = new Set(), descriptions = new Set(), cards = new Set(), canonical = new Set()
+  for (const file of files) {
+    const page = read('dist/' + file)
+    titles.add(page.match(/<title>(.+?)<\/title>/)[1])
+    descriptions.add(page.match(/name="description" content="(.+?)"/)[1])
+    canonical.add(page.match(/rel="canonical" href="(.+?)"/)[1])
+    const path = file.replaceAll('\\','/').replace(/index\.html$/, 'share.svg')
+    assert.ok(page.includes('property="og:image" content="' + site + '/' + encodeURI(path) + '"'), file)
+    cards.add(read('dist/' + path))
+  }
+  for (const set of [titles, descriptions, cards]) assert.equal(set.size, files.length)
+  assert.equal(canonical.size, sitemap.match(/<loc>/g).length)
+  assert.match(html('/life/'), /id="coverage"/)
+  for (const { week, slug, revision } of current) {
+    const path = `/play/${week}/${slug}/${revision}/`
+    assert.ok(sitemap.includes(`<loc>${site}${encodeURI(path)}</loc>`), path)
+    assert.ok(web.includes(revision) && offline.includes(revision), path)
+  }
+})
+
 test('새 측정 주가 들어오면 첫 화면의 신문과 빈자리가 그 주로 바뀐다', t => {
-  const { build, save, html } = setup(t), snapshot = JSON.parse(readFileSync('data/snapshot.json', 'utf8'))
+  const { build, save, html } = setup(t)
   save('snapshot', snapshot); build()
   assert.match(html('/'), /12월 27일, AI 서비스 여섯 곳에 “인류 역사상/)
   save('live',snapshot.map(b=>b.week==='2026-12-20'?{...b,week:'2026-11-29'}:b));build()

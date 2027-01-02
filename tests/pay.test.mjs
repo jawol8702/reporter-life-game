@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import data from '../data/snapshot.json' with {type:'json'}
+import data from './fixtures/december.mjs'
 import {careerRun,lifeIssue} from '../src/ledger.mjs'
 import {payReview} from '../src/pay.mjs'
 

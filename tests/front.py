@@ -61,6 +61,8 @@ try:
         t.locator('.cover-call .gold').click();go(t,'exit');assert t.locator('.rub-gap.found').count()==4
         gap(t,'카를 마르크스').tap();t.wait_for_timeout(1500)
         odds=t.evaluate("()=>LIFE.next[1][1].toLocaleString('ko-KR')+'번중'+LIFE.next[1][0].toLocaleString('ko-KR')+'번사라졌다'");say=t.inner_text('.cover-call');assert t.locator('.rub-gap.found').count()==5 and odds in say.replace(' ','').replace('\xa0','') and '한 곳만' in say,say
+        assert '2026-12-13' in say and '2026-12-27' in say
+        assert t.locator('.cover-call .comparison-source a[href*="/q/"]').count()==3
         # 찾은 이름을 다시 누르면 그 이름으로 바뀌고, 그 이름이 걸린 한 판과 본게임으로 이어진다
         assert 'Claude 1곳' in say and '27일 0곳' in say and '전체' in say,say
         gap(t,'나폴레옹').tap();assert 'Gemini 1곳' in t.inner_text('.cover-call')

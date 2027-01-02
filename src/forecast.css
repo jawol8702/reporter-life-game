@@ -1,0 +1,23 @@
+/* 다음 주 예상은 호외와 표지에서 같은 단으로 조판한다. */
+.week-pick{margin:16px auto;padding:14px 20px;max-width:960px;color:var(--ink);background:var(--news);border-top:4px double var(--brick);text-align:left}
+.week-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 22px}
+.week-row+.week-row{border-top:1px dashed #777466;margin-top:14px;padding-top:14px}
+.week-pick small{display:block;color:#49473f;font-size:14px;line-height:1.5}
+.week-pick b,.week-pick>p{color:var(--brick);font-weight:800}
+#career .week-pick h3{font:700 clamp(23px,3vw,30px)/1.3 var(--type);margin:4px 0}
+.week-pick p{margin:0 0 5px;font-size:15px;text-wrap:pretty}
+.week-pick a{color:inherit;text-underline-offset:3px}
+.week-options{display:grid;grid-auto-columns:1fr;gap:6px;align-items:center;text-align:center;padding-left:22px;border-left:1px solid #9e998a}
+.week-options small{grid-column:1/3}
+#career .week-options button{min-width:100px;border:1px solid currentColor;font-size:16px}
+#career .week-options button:enabled:hover,#career .week-options button:focus-visible{background:var(--pine);color:var(--news)}
+#career .week-pick :focus-visible{outline-color:var(--brick)}
+@media(max-width:700px){
+ .week-pick{padding:12px}
+ .week-row{grid-template-columns:minmax(0,1fr)}
+ .week-options{padding:0;border:0}
+ .week-pick small{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #career .week-pick button{transition:none;transform:none}
+}

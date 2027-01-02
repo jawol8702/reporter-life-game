@@ -7,17 +7,20 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency: weekly
 jobs:
   refresh:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     env:
-      GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
       SITE_ORIGIN: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
     steps:
       - name: 키가 있는지 확인
         id: key
-        run: echo "ready=${GENRANK_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
+        env:
+          READY: ${{ secrets.GENRANK_API_KEY != '' && 'yes' || '' }}
+        run: echo "ready=$READY" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.key.outputs.ready
       - uses: actions/setup-node@v4
@@ -25,17 +28,56 @@ jobs:
         with: { node-version: 26 }
       - name: 새 주를 받아 검산한다. 실패하면 마지막으로 검산한 자료를 그대로 둔다
         if: steps.key.outputs.ready
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: npm run refresh
-      - name: 새로 받은 주가 있을 때만 자료를 저장하고 다시 배포한다
+      - name: 새로 받은 판이 있을 때만 자료와 배포본을 함께 저장한다
         if: steps.key.outputs.ready
         run: |
-          [ -f data/live.json ] && ! cmp -s data/live.json data/snapshot.json || exit 0
+          state=$(node -p 'const s=require("./data/status.json"); s.failedCount ? "partial" : s.state')
+          if [[ "$state" != updated && "$state" != verified ]]; then
+            echo "::error::새 측정 주 검산에 실패해 기존 배포본을 유지합니다."
+            exit 1
+          fi
+          git fetch --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+          git worktree add -b gh-pages ../site origin/gh-pages
+          if [[ "$state" == verified ]]; then exit 0; fi
           mv data/live.json data/snapshot.json
+          mv data/status.json data/verified.json
           npm run facts
-          node --test tests/genrank.test.mjs tests/refresh.test.mjs tests/build.test.mjs
-          pip install -q playwright && npm run build:release
+          if ! node --test tests/fonts.test.mjs; then
+            python -m pip install -q 'fonttools[woff]'
+            python scripts/fonts.py --weekly
+            git add src/fonts
+          fi
+          npm test
+          python -m pip install -q playwright
+          npm run build:release
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/snapshot.json README.md && git commit -m 'Add the newest measured week' && git push
-          git fetch origin gh-pages && git worktree add ../site gh-pages
-          cp -r dist/. ../site/ && cd ../site && git add -A && git commit -m 'Publish the newest measured week' && git push
+          git add data/snapshot.json data/verified.json README.md
+          git commit -m 'Add the newest measured week'
+          cp -r dist/. ../site/
+          git -C ../site add -A
+          git -C ../site diff --cached --quiet || git -C ../site commit -m 'Publish the newest measured week'
+          git push --atomic origin "HEAD:$GITHUB_REF" gh-pages:refs/heads/gh-pages
+      - name: Pages에 반영되지 않은 판은 다시 빌드하고 배포 커밋을 확인한다
+        if: steps.key.outputs.ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target=$(git rev-parse gh-pages)
+          builds="repos/$GITHUB_REPOSITORY/pages/builds"
+          latest_build() { gh api "$builds/latest" --jq '[.commit, .status] | join(" ")'; }
+          latest=$(latest_build)
+          if [[ "$latest" == "$target built" ]]; then exit 0; fi
+          if [[ "$latest" != "$target queued" && "$latest" != "$target building" ]]; then
+            gh api -X POST "$builds"
+          fi
+          for attempt in {1..30}; do
+            sleep 10
+            latest=$(latest_build)
+            if [[ "$latest" == "$target built" ]]; then exit 0; fi
+          done
+          echo "::error::Pages에서 $target 빌드 완료를 확인하지 못했습니다."
+          exit 1

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import snapshot from '../data/snapshot.json' with {type:'json'}
+import december from './fixtures/december.mjs'
 import boards from '../data/boards.json' with {type:'json'}
 import {trios, explain, solve, openingTrio, flipTrio, doubleAnswer} from '../src/round.mjs'
 import {page, gradingExample} from '../src/page.mjs'
@@ -24,7 +25,7 @@ test('첫 문제는 숫자 표기를 피하고 한 이름을 바꿀 때 15쌍 �
  }
 })
 
-test('아홉 판의 세 이름을 15쌍과 직접 대조한다',()=>{
+test('모든 판의 세 이름을 15쌍과 직접 대조하고 12월 아홉 판의 합계를 확인한다',()=>{
  let total=0, missed=0
  for(const b of snapshot){
    const proof=trios(b)
@@ -37,8 +38,10 @@ test('아홉 판의 세 이름을 15쌍과 직접 대조한다',()=>{
    assert.equal(proof.blocked,count)
    assert.equal(proof.total,ids.length*(ids.length-1)*(ids.length-2)/6)
    assert.equal(proof.pairs.length>0,count===0)
-   total+=proof.total
-   missed+=proof.blocked
+   if(december.includes(b)){
+     total+=proof.total
+     missed+=proof.blocked
+   }
  }
  assert.deepEqual([total,missed],[2981,116])
 })

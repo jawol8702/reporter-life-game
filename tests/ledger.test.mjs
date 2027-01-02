@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import data from '../data/snapshot.json' with {type:'json'}
+import data from './fixtures/december.mjs'
 import {careerSeason,pressFacts,pressLedger,careerRun,lifeBrief,lifeIssue,contactsFor,adCut,adHurt,subscription,adPrice,soughtName,copyFee,readerLetter,plateCost,adOffer,adWorn,slipping} from '../src/ledger.mjs'
 
 const [first,second,last]=data.filter(b=>b.slug==='historical-best-general').sort((a,b)=>a.week.localeCompare(b.week))

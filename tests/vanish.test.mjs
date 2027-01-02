@@ -1,10 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import boards from './fixtures/december.mjs'
 import {frontPage,goneBetween,headlineOf,lastingOdds,steadyNames,traces,vanishStory,vanishing,presence,
   extraBoard,weeksOf,pastEditions,extraTip,extraMentions,tally,compareEditions} from '../src/vanish.mjs'
 import {solve} from '../src/round.mjs'
-const boards=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url),'utf8'))
+
+test('표지에서 시작한 15개 선택 모두 다른 실제 신문을 보여 주되 동점과 친구 선택을 우선한다',()=>{
+  const [b,next]=weeksOf(boards,'influential-figures-human-history-ko')
+  for(const pick of Object.keys(solve(b).scores)){
+    const normal=compareEditions(b,next,pick)
+    const first=compareEditions(b,next,pick,null,true)
+    assert.ok(first.other,pick)
+    if(normal.other)assert.deepEqual(first.other,normal.other)
+    else assert.notEqual(first.other.total,first.mine.total)
+    assert.deepEqual(first.other,compareEditions(b,next,first.other.pair).mine)
+    assert.notDeepEqual(first.other.names,first.mine.names)
+    assert.equal(compareEditions(b,next,pick,'AD',true).other.pair,'AD')
+  }
+  assert.equal(compareEditions(b,null,'AC',null,true).other,null)
+})
 
 test('위인 질문에서는 13명 가운데 5명이 다음 주 여섯 곳 모두에서 사라지고 3명이 돌아온다',()=>{
   const s=vanishStory(boards)
@@ -58,7 +72,7 @@ test('특보 제목은 주마다 말한 곳의 수를 그대로 옮긴다',()=>{
 })
 
 // README의 ‘이 자료에서 찾은 사실’을 원고에서 바로 다시 센다. 한 판에서 같은 이름은 한 번만 센다.
-test('README에 적은 수는 저장해 둔 원고를 다시 센 값과 같다',()=>{
+test('12월 아홉 판의 통계를 저장해 둔 원고에서 다시 센다',()=>{
   const voices=b=>{const by=new Map();for(const p of b.pages)for(const slug of new Set(p.items.map(x=>x.slug)))by.set(slug,[...by.get(slug)??[],p.service]);return by}
   const all=boards.flatMap(b=>[...voices(b).values()]),alone=all.filter(v=>v.length===1),of=name=>[alone.filter(v=>v[0]===name).length,all.filter(v=>v.includes(name)).length]
   assert.deepEqual([all.length,alone.length,all.filter(v=>v.length===6).length],[117,50,18])

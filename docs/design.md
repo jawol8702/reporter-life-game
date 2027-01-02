@@ -44,6 +44,8 @@
 
 ## 휴대폰에서 달라지는 것
 
+글의 시작점을 맞추기 위해 설명과 원고는 왼쪽으로 정렬하고, 제호와 짧은 행동 안내는 가운데에 둡니다. 제목과 짧은 설명은 띄어쓰기에서 줄을 나누고 두 줄의 길이를 고르게 맞춥니다. 결과에서 가장 먼저 읽을 숫자와 이름만 금색으로 강조합니다. 질문 원문을 펼치면 아래쪽 안내가 스크롤을 따라가도록 고정을 풀어 신문을 가리지 않게 했습니다.
+
 빈자리는 손가락 높이 44px이고, 빈자리에서 시작한 손짓만 문지르기가 된다. 활자 위에서 밀면 화면이 그대로 내려간다.
 
 <!-- 코드: src/career.css -->
@@ -67,7 +69,7 @@
 ```css
 .cover-call{display:grid;justify-items:center}.cover-call:has(.rub-call){position:sticky;bottom:0;z-index:4;padding:9px 0 12px;background:linear-gradient(#0f1f1ef2,#0f1f1e);border-top:1px solid #ccc8b477}
 /* … */
-@media(max-width:700px){.cover-call:has(.rub-call){margin-inline:-4vw;padding-inline:4vw}}
+@media(max-width:700px){.cover-call:has(.rub-call){margin-inline:-4vw;padding-inline:4vw}.cover-call:has(.comparison-source details[open]){position:static}}
 /* … */
 @media(max-width:360px){#career .ticker{font-size:14px;letter-spacing:0}#career .ticker span{font-size:13px}
 /* … */

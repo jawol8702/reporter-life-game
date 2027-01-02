@@ -69,6 +69,13 @@ try:
             go('x-D');go('x-E');go('extra-print');assert '내가 이겼다' in t.inner_text('.duel')
             go('extra-dare');link=t.evaluate('navigator.clipboard.readText()').split()[-1];assert link.endswith('&p=DE'),link
             t.goto(link);t.locator('.extra h2').wait_for();assert '친구는 10명' in t.inner_text('.extra h2')
+            t.goto(f'http://127.0.0.1:{PORT}/?name=찰스 다윈')
+            src=t.locator('.special .comparison-source')
+            assert '2026-12-13' in src.inner_text() and '2026-12-27' in src.inner_text()
+            assert src.locator('a[href="/life/#comparison"]').count()==1
+            src.locator('summary').click()
+            assert src.locator('a[href^="https://www.genrank.com/ko-kr/q/"]:visible').count()==3
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
             # 이름, 질문, 분야마다 따로 열리는 주소가 첫 화면에서 이어진다
             t.goto(f'http://127.0.0.1:{PORT}/?name=정주영');assert '흔들리는 이름' in t.inner_text('.found')
             t.goto(f'http://127.0.0.1:{PORT}/');links=t.locator('.shelves a').evaluate_all('a=>a.map(x=>x.href)');assert len(links)>70 and sum('/e/' in x for x in links)==69,len(links)
@@ -89,8 +96,13 @@ try:
         def broken(expect,body=None,clock=None,after=None):
             c=browser.new_context(viewport={'width':390,'height':844});t=c.new_page();t.set_default_timeout(6000)
             if body is not None:t.route('**/boards.js',lambda r:r.fulfill(body=body,content_type='text/javascript'))
-            if clock:t.clock.set_fixed_time(clock)
+            if clock:
+                t.clock.set_fixed_time(clock)
+                t.route('**/weekly.yml/badge.svg*',lambda r:r.abort())
             t.goto(f'http://127.0.0.1:{PORT}/')
+            if clock:
+                assert '실패' in t.inner_text('.notice')
+                assert t.locator('.notice a[href$="/actions/workflows/weekly.yml"]').count()==1
             if after:t.locator('.life-cover').wait_for();t.evaluate(after)
             t.get_by_text(expect).first.wait_for(timeout=3000);c.close()
         broken('측정 기록이 비어 있거나 깨져',body='globalThis.BOARDS=[];globalThis.FEED_STATUS="";globalThis.SITE_BASE="";')

@@ -24,3 +24,23 @@ td b { color: #9e2633 }
 .asked { border-bottom: 1px solid #1c1d1b33 }
 .asked summary { padding: .65rem 0; cursor: pointer }
 .asked summary b { color: #9e2633; white-space: nowrap }
+#comparison p b { display: inline-block; color: #9e2633 }
+/* 판별 검산표 */
+#coverage { border-top: 4px double; scroll-margin-top: 1rem }
+#coverage h2 { font-size: clamp(1.45rem, 4.5vw, 2rem); text-wrap: balance }
+#coverage caption { padding: .6rem 0; text-align: left }
+#coverage th:not(:first-child), #coverage td { text-align: right }
+#coverage th a { padding-block: .25rem }
+#coverage tfoot { border-top: 2px solid; font-weight: bold }
+#coverage span { display: inline-block; min-width: 3.5rem; font: .9rem/1.3 var(--sans) }
+@media (max-width: 30rem) {
+  #coverage table { font-size: .9rem }
+  #coverage th, #coverage td { padding: .4rem .15rem; vertical-align: middle }
+  #coverage tbody th { font-size: 1rem }
+  #coverage time, #coverage span { display: block }
+  #coverage span { min-width: 0 }
+}
+/* 날짜와 수치는 한 덩어리로 읽고, 질문과 문장은 어절 경계에서 나눈다. */
+html body{word-break:keep-all;line-break:strict;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body :where(h1,h2,h3,summary,p,li,caption){text-wrap:balance}
+body p{max-width:62ch;line-height:1.72}

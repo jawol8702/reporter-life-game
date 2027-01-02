@@ -7,7 +7,7 @@ import { page, printedName, safeText as esc } from '../src/page.mjs'
 import { frontPage, headlineOf, inWords, sameFace, traces, vanishStory, vanishing } from '../src/vanish.mjs'
 import { leafOf, lifeOf } from '../src/life.mjs'
 import { notices, watchLoading } from '../src/notice.mjs'
-import { categoryPages, lifePage, namePages, pageHead, questionPages, tabTitle } from './pages.mjs'
+import { categoryPages, coverageOf, lifePage, namePages, pageHead, questionPages, tabTitle } from './pages.mjs'
 import { solve, explain, spotlight, sameSources, currentIndices } from '../src/round.mjs'
 
 const site = URL.parse(process.env.SITE_ORIGIN || 'http://localhost:8080')
@@ -69,6 +69,7 @@ function reviewedBoard(raw) {
 }
 const apiBoards = load(existsSync('data/live.json') ? 'data/live.json' : 'data/snapshot.json', []).map(reviewedBoard)
 const boards = [...archiveBoards.map(publish), ...apiBoards]
+const coverage = coverageOf(apiBoards)
 // 이름의 수명은 더 받아 둔 지난 주(npm run history)까지 함께 센다. 게임에는 센 수만 넣는다.
 const life = lifeOf([...load('data/history.json', []), ...apiBoards.map(leafOf)])
 // Keep every previous URL stable. Prefer the most instructive case in the latest API week.
@@ -77,7 +78,8 @@ const latestChoice=candidates.sort((a,b)=>b.live-a.live || b.week.localeCompare(
   Number(!!boards[b.i].aliases)-Number(!!boards[a.i].aliases) ||
   (b.lesson?.twoCost??0)-(a.lesson?.twoCost??0) || (b.lesson?.oneCost??0)-(a.lesson?.oneCost??0) || b.i-a.i)[0]?.i??0
 const start=candidates.find(x=>x.live && x.lesson && boards[x.i].slug===boards[latestChoice].slug && needsOverlap(boards[x.i]))?.i??latestChoice
-const { message, checkedAt } = load(existsSync('data/status.json') ? 'data/status.json' : 'data/verified.json', {})
+const { message, checkedAt, state, failedCount } = load(existsSync('data/status.json') ? 'data/status.json' : 'data/verified.json', {})
+const feedWarning = state==='retained'||state==='unavailable'||!!failedCount||/실패|오류|지연|보관판 유지/.test(message)
 const checked = new Date(checkedAt)
 let status = typeof message === 'string' ? message : ''
 if (status && typeof checkedAt === 'string' && Number.isFinite(checked.getTime())) {
@@ -96,7 +98,7 @@ const playLink = b => `<a href="/play/${key(b)}">${esc(label(b))} 풀기</a>`
 const itemsOf = b => new Map(b.pages.flatMap(p => p.items.map(item => [item.slug, item])))
 const itemLinks = b => [...itemsOf(b)].map(([slug, item]) => `<a href="/e/${slug}/">${esc(printedName(item))}</a>`).join(' · ')
 
-const css = src('fonts.css') + '\n' + src('game.css') + '\n' + src('tutorial.css') + '\n' + src('press.css') + '\n' + src('career.css') + '\n' + src('print.css')
+const css = ['fonts','game','tutorial','press','career','forecast','print'].map(name=>src(name+'.css')).join('\n')
 // shortcut: local named imports only, replace with a bundler if module syntax expands.
 const artFile = join(import.meta.dirname, '../src/woodcut.webp')
 const art = existsSync(artFile) ? readFileSync(artFile) : null
@@ -104,12 +106,13 @@ const assets = [['woodcut.webp', 'image/webp', art], ...['title', 'type', 'text'
 // 한 파일짜리 게임에는 그림과 글꼴을 그대로 넣어 인터넷 없이도 같은 모양으로 보이게 한다
 const offlineCSS = assets.reduce((text, [name, type, file]) => text.replace(`url(${name})`, `url(data:${type};base64,${file.toString('base64')})`), css)
 for (const [name, , file] of assets) write('dist/' + name, file)
-const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'rub', 'vanish', 'paper', 'career'].map(name => src(name + '.mjs')
+const js = ['round', 'play', 'discovery', 'newsroom', 'page', 'tutorial', 'press', 'ui', 'ledger', 'pay', 'desk-art', 'street', 'music', 'foley', 'motion', 'rub', 'vanish', 'forecast', 'paper', 'career'].map(name => src(name + '.mjs')
   .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/[^'"]+['"];?/gm, '')
   .replace(/^export\s+(?=function|const|let|class|async)/gm, '')).join('\n;\n')
 new Script(js)
 const json = x => JSON.stringify(x).replaceAll('<', '\\u003c')
-const data = `globalThis.BOARDS=${json(boards)};\nglobalThis.FEED_STATUS=${json(status)};\nglobalThis.SITE_BASE=${json(base)};\nglobalThis.LIFE=${json({ next: life.next, answers: life.answers })};\n`
+const comparison = life.steps.length ? {from:life.steps[0].week,to:life.steps.at(-1).to,sources:life.sources} : null
+const data = `globalThis.BOARDS=${json(boards)};\nglobalThis.FEED_STATUS=${json(status)};\nglobalThis.FEED_WARNING=${feedWarning};\nglobalThis.SITE_BASE=${json(base)};\nglobalThis.LIFE=${json({ next: life.next, answers: life.answers, comparison, coverage:coverage?.summary })};\n`
 const game = (i, offline = false) => {
   const index = `globalThis.START_INDEX=${i};`
   const script = offline ? `<script>${data}${index}\n${js.replace(/<\/script/gi, '<\\/script')}</script>`
@@ -118,7 +121,7 @@ const game = (i, offline = false) => {
   const cover = !offline && series.length && i === start
   const markup = cover ? '' : page(boards, i, undefined, false, '', '', false, status, !offline)
   const prologue=series.length&&i===start?`<section id="opening-note">${front(offline)}</section>`:''
-  return `${prologue}${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}<div id="app"${cover ? ' class="later"' : ''}>${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
+  return `${offline?'':'<div id="loading" role="status" hidden>로딩 중 <a href="" onclick="location.reload();return false">다시 불러오기</a></div>'}${prologue}<div id="app"${cover ? ' class="later"' : ''}>${markup}</div><noscript>두 장을 선택하려면 자바스크립트를 켜 주세요.</noscript>${script}`
 }
 
 // 여러 주를 잰 질문에서 사라지고 돌아온 이름. 자바스크립트 없이도 읽히게 글로 적는다.
@@ -130,11 +133,13 @@ function front(offline) {
   const names = [...entities()].sort((a, b) => a[1].localeCompare(b[1], 'ko'))
   const once = f => [...new Map(apiBoards.map(f))]
   return `<h1>기자의 인생</h1><p>AI 여섯 곳의 실제 답으로 신문을 만드는 게임. 스물네 살 수습기자가 되어 원고 여섯 장 가운데 두 장만 싣습니다. 오늘 지운 이름은 훗날 돌아옵니다.</p>
+    ${status?`<p role="status">${esc(status)}</p>`:''}
+    ${coverage?`<p><a href="/life/#coverage">같은 두 장으로 ${coverage.summary.fixed}건, 판마다 고르면 ${coverage.summary.best}건. 전체 조합 확인</a></p>`:''}
     ${tornNote(frontPage(boards))}
     <form action="./"><label for="first-name">이름을 주면 1면으로 찍어 드려요. 내일 발표에 쓸 이름이라면, 오늘 밤 먼저 취재하세요.</label> <input id="first-name" name="name" maxlength="40" placeholder="예: 정주영"> <button>인쇄</button></form>
     ${specials()}
     ${one[1] ? `<h2>한 곳만 말한 이름은 다음 주에 ${Math.round(one[0] / one[1] * 100)}%가 사라졌다</h2>
-    <p>AI 서비스 여섯 곳 가운데 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번${many[1] ? `, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번` : ''} 다음 주에 어느 곳의 답에도 없었습니다. 출처: <a href="${source}">GenRank.com</a>. <a href="/life/">센 ${one[1]}번을 모두 보기</a></p>` : ''}
+    <p>${life.steps[0].week}부터 ${life.steps.at(-1).to}까지 AI 여섯 곳의 답을 비교했습니다. 한 곳만 말한 이름은 ${one[1]}번 중 ${one[0]}번${many[1] ? `, 네 곳 이상이 말한 이름은 ${many[1]}번 중 ${many[0]}번` : ''} 다음 주에 어느 곳의 답에도 없었습니다. <a href="/life/#comparison">GenRank.com 질문 원문과 ${one[1]}건의 기록 보기</a></p>` : ''}
     ${vanishNote(vanishStory(boards))}
     <h2>질문별 기록</h2><p>${once(b => [b.slug, b.question]).map(([k, q]) => `<a href="/q/${k}/">${esc(q)}</a>`).join(' · ')}</p>
     <h2>분야별 기록</h2><p>${once(b => [b.category, b.categoryName]).map(([k, q]) => `<a href="/c/${k}/">${esc(q)}</a>`).join(' · ')}</p>
@@ -248,7 +253,7 @@ for (const [i, b] of boards.entries()) {
   indexedBoards.push(b)
 }
 // 따로 열리는 쪽: 이름, 질문, 분야, 이름의 수명 (만드는 코드는 pages.mjs)
-for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length ? [lifePage(life)] : [])]) archive(page.path, page.title, page.description, page.body)
+for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length || coverage ? [lifePage(life,coverage)] : [])]) archive(page.path, page.title, page.description, page.body)
 write('dist/404.html', rooted(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>판을 찾지 못했습니다 | 마지막 두 장</title><link rel="stylesheet" href="/archive.css"></head><body><main><h1>판을 찾지 못했습니다</h1><p>주소를 확인하거나 다른 판을 선택하세요.</p><a href="/">첫 화면으로</a></main></body></html>`))
 const sitemap = [...routes].filter(path => !canonicalPaths.has(path))
 write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(path => `<url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>`)

@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import boards from './fixtures/december.mjs'
 import {leafOf,lifeOf} from '../src/life.mjs'
 import {EventEmitter} from 'node:events'
 import {askKey,collect,typedKey,whyRefused} from '../scripts/history.mjs'
 import {SourceError} from '../scripts/genrank.mjs'
-const boards=JSON.parse(readFileSync('data/snapshot.json','utf8'))
 
 test('저장해 둔 아홉 판에서 몇 곳이 말했느냐에 따라 다음 주에 사라진 수를 센다',()=>{
   const life=lifeOf(boards.map(leafOf))
   assert.deepEqual(life.next,{1:[16,25],2:[2,10],3:[0,4],4:[0,23]})
   assert.deepEqual([life.papers,life.answers,life.questions,life.weeks],[9,54,4,3])
+  assert.equal(life.sources.length,3)
   assert.deepEqual(life.comparison,{questions:3,pairs:5,observations:62,uniqueOne:20})
   // 한 곳만 말한 경우를 하나도 빼지 않고 적는다
   assert.equal(life.cases.length,25);assert.equal(life.cases.filter(x=>x.gone).length,16)

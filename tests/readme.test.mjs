@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
+import boards from './fixtures/december.mjs'
 import {factsBlock,factsOf,savedLife} from '../scripts/facts.mjs'
 import {leafOf,lifeOf} from '../src/life.mjs'
 const times=([n,all])=>`${all.toLocaleString('ko-KR')}번 중 ${n.toLocaleString('ko-KR')}번`
@@ -12,7 +13,6 @@ for(const doc of ['README.md','docs/design.md'])test(doc+'에 실은 코드는 �
   for(const [,file,code] of blocks)for(const part of code.split(/\n *(?:\/\/|\/\*) … ?(?:\*\/)?\n/))assert.ok(text(file).includes(part),file+'와 다릅니다:\n'+part)
 })
 test('README는 이름별 누적 건수와 연속해서 측정한 경우를 구별한다',()=>{
-  const boards=JSON.parse(text('data/snapshot.json'))
   const block=factsBlock(lifeOf(boards.map(leafOf)))
   for(const n of ['69개','117건','질문 3개','5쌍','62건','25건','20개'])assert.ok(block.includes(n),n)
   const single=lifeOf([leafOf(boards[0])])

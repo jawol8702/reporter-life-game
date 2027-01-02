@@ -1,8 +1,8 @@
 # 기자의 인생
 
-**AI의 답에서 사라진 이름을 되찾는 신문 게임입니다.** 첫 화면 신문의 빈자리를 연필로 문지르면, 지난주에는 있던 이름이 떠오릅니다. 그 이름을 들고 책상에 앉으면 이번에는 내 차례입니다. 스물네 살 수습기자가 되어 AI 여섯 곳의 실제 답 가운데 두 장만 싣습니다. 오늘 지운 이름은 스물한 해 뒤 돌아오고, 예순다섯 살 은퇴하는 날 내가 낸 신문 열여덟 장이 눈앞을 지나갑니다.
+**12명씩 실은 두 신문 중 왜 한쪽에만 다윈이 남았을까요?** AI의 답에서 사라진 이름을 되찾는 신문 게임입니다. 첫 화면 신문의 빈자리를 연필로 문지르면, 지난주에는 있던 이름이 떠오릅니다. 그 이름을 들고 책상에 앉으면 이번에는 내 차례입니다. 스물네 살 수습기자가 되어 AI 여섯 곳의 실제 답 가운데 두 장만 싣습니다. 오늘 지운 이름은 스물한 해 뒤 돌아오고, 예순다섯 살 은퇴하는 날 내가 낸 신문 열여덟 장이 눈앞을 지나갑니다.
 
-**[지금 바로 하기](https://jawol8702.github.io/reporter-life-game/)**, 설치와 가입이 없습니다. [게임 시연과 GenRank API 활용 설명 2분 1초 · 1080p60](https://youtu.be/rlNsY1zwWsA). 자료 출처: GenRank.com
+**[지금 바로 하기](https://jawol8702.github.io/reporter-life-game/)**, 설치와 가입이 없습니다. [게임 시연과 GenRank API 활용 설명 2분 20초 · 1080p60 · 한국어 자막](https://youtu.be/s6FtLUuiVAU). 자료 출처: GenRank.com
 
 | 첫 화면 | 이름을 찾음 | 원고 고르기 | 은퇴 |
 |---|---|---|---|
@@ -10,16 +10,24 @@
 
 휴대폰 390×844의 실제 화면입니다. 움직이는 화면과 넓은 화면은 [화면을 정한 까닭과 코드](docs/design.md)에 있습니다.
 
+## 첫 신문을 인쇄해 보세요
+
+1. **두 신문 비교**에서 B와 C를 누르고 인쇄합니다. [B와 F를 선택한 친구의 도전장](https://jawol8702.github.io/reporter-life-game/?extra=2026-12-20~influential-figures-human-history-ko&p=BF)에서도 같은 원고로 겨룰 수 있습니다. 2026년 12월 20일에는 12명 대 12명으로 비겼지만 일주일 뒤 사라진 이름을 각각 3명과 0명 남겼습니다.
+2. **발표 준비**에서 ‘찰스 다윈’을 입력해 원문을 열고 측정일과 질문 주소가 있는 문장을 복사합니다.
+3. **다음 주 예상**에서는 최신 판의 한 곳만 언급한 인물에 한 표를 남깁니다. 같은 브라우저에서 열면 같은 질문의 정확히 7일 뒤 자료로만 판정합니다. 측정이 누락되면 보류하며, 저장한 한 건을 직접 지울 수 있습니다. [예상 화면](docs/screens/forecast.png) · [구현](src/forecast.mjs) · [브라우저 검사](tests/forecast.py)
+4. [전체 조합 검산](https://jawol8702.github.io/reporter-life-game/life/#coverage)에서 고정 조합과 매번 바꾼 조합이 담는 이름 수를 비교하세요. 12월 아홉 판에서 가장 많은 이름을 담은 고정 조합은 어느 한 판에서도 1위가 아니었습니다. [계산 과정](docs/edition-evidence.md)
+
 ## 무엇을 어디서 보나
 
 | 보고 싶은 것 | 여는 곳 | 나오는 것 |
 |---|---|---|
 | 첫 화면에서 바로 쓰기 | [첫 화면](https://jawol8702.github.io/reporter-life-game/)의 빈자리를 문지르기 | 지난주 이름과 “12월 20일 Claude 1곳, 27일 0곳”, 이어서 할 일 셋 |
-| 센 근거 모두 | [/life/](https://jawol8702.github.io/reporter-life-game/life/) | 한 곳만 말한 이름이 다음 주에 어떻게 됐는지 하나씩 |
+| 집계 기간과 질문별 원문 | [세 질문 비교](https://jawol8702.github.io/reporter-life-game/life/#comparison) | 한 곳만 말한 이름이 다음 주에 어떻게 됐는지 하나씩 |
 | 이름을 다시 싣는 한 판 | ‘찰스 다윈 다시 싣기’ → 원고 두 장 → 인쇄 | 실었는지 놓쳤는지, 남은 이름과 빠진 이름 |
 | 지난 호 다시 펴기 | 첫 화면에서 날짜와 질문 선택 → 다음 주 예상 → 원고 두 장 인쇄 | 실제로 그 이름을 언급한 서비스와 두 신문에 남은 이름 비교 |
 | 인생 열여덟 호 | 한 판 뒤 ‘기자의 인생 시작하기’ | 빠진 이름, 손님의 반응, 돈과 신뢰 |
 | 내 이름 넣어 보기 | 신문 아래 이름 칸에 ‘정주영’ | 1면 제목 “‘정주영’, 2주째 어디에도 없다”와 주마다 말한 곳의 수 |
+| 이번 주 예상과 지난 호 | [저장과 판정](src/forecast.mjs) · [측정 원문](https://www.genrank.com/ko-kr/q/influential-figures-human-history-ko) | 발표 준비와 예상을 마친 뒤 같은 브라우저에서 재확인 |
 | 이름 하나만 보기 | [/e/공자/](https://jawol8702.github.io/reporter-life-game/e/%EA%B3%B5%EC%9E%90/) | “‘공자’, 6곳에서 2곳으로 줄었다” |
 | API를 부르는 코드 | [genrank.mjs](scripts/genrank.mjs), [refresh.mjs](scripts/refresh.mjs) | 아래 [쓴 API 경로](#쓴-genrankcom-api-경로) |
 | 휴대폰과 오류 안내 | [phone.py](tests/phone.py), [extra.py](tests/extra.py), [states.py](tests/states.py) | 아래 [휴대폰에서 잰 값](#휴대폰에서-잰-값)과 [안 될 때 나오는 말](#안-될-때-화면에-나오는-말) |
@@ -46,12 +54,16 @@
 
 ### 지난 호에서 두 신문 비교하기
 
+**[친구가 실은 12명에 도전하기](https://jawol8702.github.io/reporter-life-game/?extra=2026-12-20~influential-figures-human-history-ko&p=BF)**
+
+두 신문에 똑같이 12명씩 실어도 일주일 뒤 사라진 인물을 몇 명 남겼는지는 달라집니다. [두 사람이 함께 해 보는 방법](docs/playtest.md#친구와-같은-원고로-실험하기)
+
 첫 화면에서 **지난 호 다시 펴기**를 누르면 같은 질문을 일주일 간격으로 측정한 원고를 펼칠 수 있습니다. 2026년 12월 자료로 다섯 판을 해 볼 수 있습니다.
 
 - **12월 20일 인류 역사**에서 B와 C를 인쇄하세요. B와 F를 고른 신문과 똑같이 12명을 실었지만, 27일 여섯 곳의 답에서 빠진 다섯 사람 중 내 신문에는 찰스 다윈, 카를 마르크스, 에이브러햄 링컨이 남고 다른 신문에는 한 명도 남지 않습니다.
 - **12월 20일 국내 과학자**에서 석상일이 다시 등장할지 예상해 보세요. 20일에는 Gemini만 언급했고 27일에는 구글 AI 개요에 나왔습니다. 여섯 곳 중 한 곳이라도 언급하면 ‘나온다’가 맞습니다. 예상을 건너뛰어도 인쇄할 수 있습니다.
 
-친구 도전에서는 전체 인원으로 승패를 가립니다. 혼자 할 때는 실은 인원은 같아도 다음 주에 사라진 이름을 다르게 남긴 조합이 있을 때만, 그 차이가 가장 큰 신문을 ‘다른 선택’으로 보여 줍니다. 출처 문장과 저장 그림에 결과가 함께 들어갑니다. 본편 기록은 그대로입니다. [동점인 두 신문의 휴대폰 화면](docs/screens/editions.png)과 [비교 계산](src/vanish.mjs), [실제 조작 검사](tests/editions.py)를 확인할 수 있습니다.
+친구 도전에서는 전체 인원으로 승패를 가립니다. 혼자 할 때는 같은 인원 중 남긴 이름의 차이가 가장 큰 조합을 우선합니다. 첫 신문에서 시작한 비교에 동점 조합이 없으면 두 신문의 인원 차이도 표시합니다. 출처 문장과 저장 그림에 결과가 함께 들어갑니다. 본편 기록은 그대로입니다. [동점인 두 신문의 휴대폰 화면](docs/screens/editions.png)과 [비교 계산](src/vanish.mjs), [실제 조작 검사](tests/editions.py)를 확인할 수 있습니다.
 
 ## 쓴 GenRank.com API 경로
 
@@ -69,7 +81,7 @@
 | `influential-figures-human-history-ko` 인류 역사상 가장 영향력 있는 인물은 누구인가? | 12월 20일, 27일 |
 | `arts-best-general` 세계적으로 인정받는 국내 미술 작가 누구야? | 12월 27일 |
 
-호출은 [genrank.mjs](scripts/genrank.mjs), 저장과 주간 갱신은 [refresh.mjs](scripts/refresh.mjs)가 맡습니다. 받은 응답은 [snapshot.json](data/snapshot.json)에 저장해 두고 쓰므로, 게임을 여는 동안에는 API를 부르지 않습니다. 키는 환경 변수 `GENRANK_API_KEY`로만 읽으며 저장소와 화면에는 없습니다. 이름마다 GenRank.com 원본으로 이어지고 측정 주를 함께 적습니다. 지난 주들을 더 받아 근거를 넓히는 명령은 [npm run history](scripts/history.mjs)입니다.
+호출은 [genrank.mjs](scripts/genrank.mjs), 저장과 주간 갱신은 [refresh.mjs](scripts/refresh.mjs)가 맡습니다. 받은 응답은 [snapshot.json](data/snapshot.json)에 저장해 두고 쓰므로, 게임을 여는 동안에는 API를 부르지 않습니다. 과거 질문 목록만 추가로 받을 때는 `GET /api/v2/categories/people/questions`를 사용합니다. 키는 환경 변수 `GENRANK_API_KEY`로만 읽으며 저장소와 화면에는 없습니다. 이름마다 GenRank.com 원본으로 이어지고 측정 주를 함께 적습니다. 지난 주들을 더 받아 근거를 넓히는 명령은 [npm run history](scripts/history.mjs)입니다.
 
 ## 실행 방법
 
@@ -106,11 +118,13 @@ npm run weekly                                       # 새 측정 주 받기(키
 
 GenRank.com 원본 주소가 같으면 같은 이름으로 보고, 한 판에서 한 번만 셌습니다([계산](src/life.mjs), [검산](tests/life.test.mjs)).
 
+**늘 같은 두 곳을 고르면 어떻게 될까요?** 2026년 12월 아홉 판의 원고 조합 135가지를 모두 비교했습니다. 매번 같은 두 곳을 고를 때 누적 1위인 네이버 AI 브리핑과 Gemini는 개별 판에서 한 번도 1위를 하지 못했습니다. 이 두 곳은 117건 중 85건을 실었고, 매번 가장 많은 이름을 담은 조합을 고르면 109건이 됩니다. [판별 집계와 15가지 조합의 근거](docs/edition-evidence.md)
+
 ## 코드로 확인하기
 
 아래는 저장소에서 그대로 옮긴 코드입니다. 코드가 바뀌면 [검사](tests/readme.test.mjs)가 실패해 이 글도 함께 고치게 됩니다.
 
-**쪽마다 제목, 설명, 공유 그림이 다릅니다.** 값은 쪽을 만드는 함수가 이름과 측정값으로 채우고, 102쪽의 제목과 설명과 그림이 모두 다른지 [검사](tests/pages.test.mjs)합니다.
+**이름과 질문마다 제목, 설명, 공유 그림을 따로 만듭니다.** [자료 페이지 검사](tests/pages.test.mjs)와 [배포 빌드 검사](tests/build.test.mjs)에서 모든 쪽의 제목, 설명과 공유 그림을 대조합니다. 같은 내용을 담은 옛 보관판은 API판과 대표 주소를 함께 쓰고, 공유 그림에는 보관판 제목을 넣습니다.
 
 <!-- 코드: scripts/pages.mjs -->
 ```js
@@ -124,7 +138,7 @@ export function pageHead({ title, description, path, canonical = path, css = 'ar
 <meta property="og:title" content="${full}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url(canonical)}">
-<meta property="og:image" content="${url(canonical + 'share.svg')}">
+<meta property="og:image" content="${url(path + 'share.svg')}">
 <meta property="og:image:alt" content="${full}">
 <link rel="stylesheet" href="/${css}.css">`
 }
@@ -143,7 +157,7 @@ export function namePages(boards, playLink) {
 
 <!-- 코드: scripts/build.mjs -->
 ```js
-for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length ? [lifePage(life)] : [])]) archive(page.path, page.title, page.description, page.body)
+for (const page of [...namePages(indexedBoards, playLink), ...questionPages(indexedBoards, playLink, slug => vanishNote(vanishing(boards, slug))), ...categoryPages(indexedBoards, playLink), ...(life.cases.length || coverage ? [lifePage(life,coverage)] : [])]) archive(page.path, page.title, page.description, page.body)
 ```
 
 **새 측정 주가 끝났는지 확인하고, 있으면 다시 읽어 저장합니다.** 실패하면 마지막으로 검산한 자료를 그대로 씁니다.
@@ -171,7 +185,7 @@ export function completedWeek({ runs }, week) {
     reason = error instanceof SourceError ? error.message : '자료를 확인하거나 저장할 수 없습니다.'
 ```
 
-저장소에 키를 비밀값으로 넣어 두면 매주 월요일과 화요일 아침에 [자동으로 확인](.github/workflows/weekly.yml)하고, 새 주가 있을 때만 다시 배포합니다. 새 주가 들어오면 첫 화면의 신문이 바뀌는지도 [검사](tests/build.test.mjs)합니다.
+인증이 설정된 저장소에서는 월요일과 화요일 오전 9시(한국 시간)에 [주간 갱신](.github/workflows/weekly.yml)을 예약합니다. 새 판을 받으면 통계와 글꼴을 확인하고 전체 단위 검사와 배포용 빌드를 마친 뒤 소스와 사이트를 함께 갱신합니다. Pages가 배포한 커밋까지 대조합니다. [검사](tests/build.test.mjs)에서 12월 사례를 재현하는 한편 새로 받은 판이 사이트맵과 게임에 들어갔는지도 따로 확인합니다.
 
 <!-- 코드: .github/workflows/weekly.yml -->
 ```yaml
